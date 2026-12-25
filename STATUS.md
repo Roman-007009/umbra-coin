@@ -82,8 +82,11 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
    нужен CORS-список доменов в `gateway.json` на сервере и перезапуск (сейчас пустой = CORS off).
 2. **Smoke-скрипты на боевом сервере** — после передеплоя прогнать health/invoice/explorer против прода.
 3. **crypto-core**: убрать неиспользуемые `serde`/`thiserror` (бэклог этапа 1).
-4. **Эксплорер**: Lighthouse mobile ≥ 80 (бэклог этапа 2). Автообновление polling'ом — сделано
-   (30s + мгновенное обновление при возврате на вкладку).
+4. ~~**Эксплорер**: Lighthouse mobile ≥ 80~~ — **сделано**: Lighthouse 13.9 (mobile, 127.0.0.1):
+   performance 99, accessibility 100, best-practices 100, SEO 100. Автообновление polling'ом —
+   сделано (30s + мгновенное обновление при возврате на вкладку). Попутно dev-сервер сайта теперь
+   проксирует `/obsidian/api/*` → локальный шлюз (как nginx на проде), иначе виджеты/эксплорер
+   локально получали 404 и падали в консоль.
 5. ~~**Мульти-аккаунт**: задержки при переключении seed в кошельке~~ — **сделано**: инкрементальный
    скан с кэшем в localStorage (`obsidian-scan-cache`, до 4 аккаунтов): `get_info` → при совпадении
    head `scan {from: head+1}` + merge дедупом по `txid:out_idx` + `get_utxo` для флага траты;
@@ -102,8 +105,8 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
 D:\newcoin\target\debug\obsidian-node.exe --db D:\newcoin\.local-demo\chain.redb --rpc 127.0.0.1:18089 --no-p2p
 # шлюз (конфиг .local-demo\gateway.json: 127.0.0.1:18099, upstream 18089)
 D:\newcoin\target\debug\obsidian-gateway.exe --config D:\newcoin\.local-demo\gateway.json
-# сайт
-node D:\newcoin\site\.dev-server.cjs   # http://127.0.0.1:8791
+# сайт (раздаёт site/ и проксирует /obsidian/api/* на шлюз 18099)
+node D:\newcoin\site\widgets\.dev-server.cjs   # http://127.0.0.1:8791
 ```
 
 Инвойсы для виджетов: `http://127.0.0.1:8791/widgets/?gateway=http://127.0.0.1:18099`.
