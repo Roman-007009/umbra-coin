@@ -1,0 +1,18 @@
+{
+  "listen": "127.0.0.1:18099",
+  "upstream": "http://127.0.0.1:18089",
+  "allowed_origins": [
+    "https://ceet.fun",
+    "https://www.ceet.fun"
+  ],
+  "api_keys": [
+    { "key": "ЗАМЕНИТЕ_НА_СЛУЧАЙНЫЙ_КЛЮЧ_ОТ_24_СИМВОЛОВ", "name": "partner-1", "rate_limit_per_minute": 120 }
+  ],
+  "require_api_key": true,
+  "rate_limit_per_minute": 60,
+  "invoice_poll_sec": 2,
+  "invoice_ttl_sec": 3600,
+  "invoice_default_confirmations": 1,
+  "invoice_allow_private_callbacks": false,
+  "webhooks": []
+}

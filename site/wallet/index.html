@@ -557,6 +557,10 @@ function applyLang(l) {
 
 const LS_WALLET = "obsidian-wallet";
 const LS_RPC = "obsidian-rpc-url";
+// Кэш скана: { <secret>: { head, outputs, ts } } — чтобы при обновлении/переключении
+// кошелька сканировать только новые блоки, а не всю цепь заново (backlog #5, задержки).
+const LS_SCAN = "obsidian-scan-cache";
+const SCAN_CACHE_MAX = 4; // максимум хранимых аккаунтов в кэше
 const HEX128 = /^[0-9a-fA-F]{128}$/;
 
 let pendingWallet = null; // { seed, secret, address } — только в памяти, до подтверждения
@@ -570,6 +574,23 @@ function loadWallet() {
 }
 function saveWallet(w) { localStorage.setItem(LS_WALLET, JSON.stringify(w)); }
 function clearWallet() { try { localStorage.removeItem(LS_WALLET); } catch (e) { /* ignore */ } }
+
+// Кэш скана: хранит по одному сегменту на secret (head + известные выходы).
+// При блокировке кошелька его запись удаляется — секреты не копятся в localStorage.
+function loadScanCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(LS_SCAN));
+    return (c && typeof c === "object" && !Array.isArray(c)) ? c : {};
+  } catch (e) { return {}; }
+}
+function saveScanCache(cache) {
+  try { localStorage.setItem(LS_SCAN, JSON.stringify(cache)); } catch (e) { /* ignore */ }
+}
+function dropScanCache(secret) {
+  if (!secret) return;
+  const cache = loadScanCache();
+  if (cache[secret]) { delete cache[secret]; saveScanCache(cache); }
+}
 
 function defaultRpcUrl() {
   return ((window.OBSIDIAN_GATEWAY || "/obsidian/api").replace(/\/+$/, "")) + "/rpc";
@@ -713,24 +734,75 @@ function renderWallet(w) {
 
 /* ============================== wallet actions ============================== */
 
+// Защита от наложений: если ушёл новый refresh, старый результат игнорируется.
+let refreshSeq = 0;
+
 async function refreshWallet(w) {
+  const seq = ++refreshSeq;
   $("#balance-status").textContent = t("loading");
   $("#history-body").innerHTML = '<tr><td colspan="5" class="muted">' + esc(t("loading")) + "</td></tr>";
   $("#history-msg").textContent = "";
   try {
-    const [bal, scan] = await Promise.all([
-      rpc("get_balance", { secret: w.secret }),
-      rpc("scan", { secret: w.secret })
-    ]);
-    $("#wallet-balance").textContent = fmtNum(bal.balance);
+    // Высота цепи — чтобы понять, есть ли что сканировать инкрементально.
+    const info = await rpc("get_info", {});
+    const head = (info && info.head && typeof info.head.height === "number") ? info.head.height : 0;
+
+    const cache = loadScanCache();
+    const c = cache[w.secret];
+    let outputs;
+    if (c && Array.isArray(c.outputs) && head >= c.head) {
+      // Инкрементально: только новые блоки (from = head кэша + 1) +
+      // обновление spent-статусов уже известных выходов через get_utxo.
+      outputs = c.outputs.slice();
+      const fresh = (await rpc("scan", { secret: w.secret, from: c.head + 1 })).outputs || [];
+      const seen = new Set(outputs.map((o) => o.txid + ":" + o.out_idx));
+      fresh.forEach((o) => {
+        const k = o.txid + ":" + o.out_idx;
+        if (!seen.has(k)) { seen.add(k); outputs.push(o); }
+      });
+      outputs = await refreshSpentFlags(w.secret, outputs);
+    } else {
+      // Полное сканирование: кэша нет, он устарел или цепь «откатилась» (head < кэша).
+      outputs = (await rpc("scan", { secret: w.secret })).outputs || [];
+    }
+    if (seq !== refreshSeq) return; // уже есть более свежий refresh
+
+    cache[w.secret] = { head, outputs, ts: Date.now() };
+    // Ограничиваем кэш: не больше SCAN_CACHE_MAX аккаунтов, старые вытесняются.
+    Object.keys(cache)
+      .sort((a, b) => (cache[b].ts || 0) - (cache[a].ts || 0))
+      .slice(SCAN_CACHE_MAX)
+      .forEach((k) => delete cache[k]);
+    saveScanCache(cache);
+
+    // Баланс считаем на клиенте из unspent-выходов — второй полный скан (get_balance) не нужен.
+    const balance = outputs.reduce((s, o) => s + (o.spent ? 0 : o.amount), 0);
+    $("#wallet-balance").textContent = fmtNum(balance);
     $("#balance-status").textContent = "";
-    renderHistory(scan.outputs || []);
+    renderHistory(outputs);
   } catch (e) {
+    if (seq !== refreshSeq) return;
+    // Кэш мог помешать (например, несовместимый формат) — сбрасываем запись,
+    // следующий refresh сделает полное сканирование.
+    dropScanCache(w.secret);
     $("#balance-status").textContent = "";
     $("#wallet-balance").textContent = t("dash");
     $("#history-body").innerHTML = "";
     $("#history-msg").textContent = e.message || String(e);
   }
+}
+
+// Обновляем spent-статусы известных выходов через get_utxo (выходов обычно мало,
+// запросы параллельные; при ошибке оставляем как есть — непортим кэш).
+async function refreshSpentFlags(secret, outputs) {
+  await Promise.all(outputs.map(async (o) => {
+    if (o.spent) return;
+    try {
+      const u = await rpc("get_utxo", { txid: o.txid, out_idx: o.out_idx });
+      o.spent = !!u.spent;
+    } catch (e) { /* UTXO исчез или RPC недоступен — оставим как есть */ }
+  }));
+  return outputs;
 }
 
 function renderHistory(outputs) {
@@ -794,7 +866,8 @@ function bindEvents() {
   // create
   $("#btn-create").addEventListener("click", async () => {
     try {
-      const mnemonic = ObsdBip39.generateMnemonic(12);
+      // generateMnemonic асинхронная — без await в walletFromMnemonic уйдёт Promise.
+      const mnemonic = await ObsdBip39.generateMnemonic(12);
       const w = await ObsdBip39.walletFromMnemonic(mnemonic, "");
       pendingWallet = { seed: w.seed, mnemonic: w.mnemonic, secret: w.secret, address: w.address, mode: "full" };
       location.hash = "#/backup";
@@ -886,6 +959,8 @@ function bindEvents() {
     if (w && w.mode !== "watch") doSend(w);
   });
   $("#btn-lock").addEventListener("click", () => {
+    const w = loadWallet();
+    if (w) dropScanCache(w.secret); // чистим кэш скана за ушедшим аккаунтом
     clearWallet();
     walletRenderedFor = null;
     location.hash = "#/";

@@ -705,6 +705,13 @@ function scheduleRefresh() {
   }, 30000);
 }
 
+/* При возврате на вкладку — мгновенное обновление, не ждём следующего тика. */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  const r = parseRoute();
+  if (r.name === "home") viewHome($("#app"));
+});
+
 /* ============================== block ============================== */
 
 async function viewBlock(app, id) {
