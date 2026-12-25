@@ -1,0 +1,12 @@
+/target
+**/*.rs.bk
+Cargo.lock.bak
+
+# рантайм-данные и локальные демо-артефакты (цепочка, ключи, node_modules, логи)
+/.local-demo
+
+# рабочие логи проверок
+/check*.txt
+/check_out.txt
+/expand.txt
+/smoke/

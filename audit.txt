@@ -1,0 +1,179 @@
+﻿cargo :     Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
+At line:1 char:199
++ ... ROFILE\.cargo\bin"; Set-Location D:\newcoin; cargo audit 2>&1 | Out-F ...
++                                                  ~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Fetching ad...dvisory-db.git`:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+      Loaded 1691 security advisories (from C:\Users\Roman\.cargo\advisory-db)
+    Updating crates.io index
+    Scanning Cargo.lock for vulnerabilities (382 crate dependencies)
+Crate:     curve25519-dalek
+Version:   4.1.3
+Title:     Scalar Multiplication Arithmetic Bug in AVX-512 Backend
+Date:      2026-11-29
+ID:        RUSTSEC-2026-0620
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0620
+Solution:  Upgrade to >=5.1.0 (patched)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     NSEC3 closest-encloser proof validation enters unbounded loop on cross-zone responses
+Date:      2026-05-01
+ID:        RUSTSEC-2026-0118
+URL:       https://github.com/hickory-dns/hickory-dns/pull/3597
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     CPU exhaustion during message encoding due to O(n²) name compression
+Date:      2026-05-01
+ID:        RUSTSEC-2026-0119
+URL:       https://github.com/hickory-dns/hickory-dns/pull/3613
+Solution:  Upgrade to >=0.26.1 (patched)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Panic on a malformed `alpn` value when parsing SVCB or HTTPS records from text
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0487
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0487
+Solution:  Upgrade to >=0.26.2 (patched)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Panic when an SVCB or HTTPS parameter value is a single quote character
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0489
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0489
+Solution:  Upgrade to >=0.26.2 (patched)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Zone file lexer panics on a token of 4096 or more characters
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0490
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0490
+Solution:  Upgrade to >=0.26.2 (patched)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Memory amplification from record counts in the DNS message header
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0491
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0491
+Solution:  Upgrade to >=0.26.2 (patched)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     NSEC3 owner names not checked against the zone in DNSSEC validation (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0505
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0505
+Severity:  7.5 (high)
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     NXDOMAIN accepted for a proven empty non-terminal (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0511
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0511
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     DNSSEC validation accepted an unrelated signed RRset as the answer (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0512
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0512
+Severity:  5.3 (medium)
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Parent-side NSEC at a zone cut accepted as proof of nonexistence (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0530
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0530
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Child-side NSEC or NSEC3 record accepted as proof that a delegation has no DS record (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0531
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0531
+Severity:  5.9 (medium)
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     NSEC3 NODATA at a zone apex accepted without an NSEC3 record matching the query name (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0549
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0549
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Unsigned NSEC or NSEC3 record used in a nonexistence proof (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0550
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0550
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-proto
+Version:   0.25.0-alpha.5
+Title:     Records with a DNS class other than the query's marked secure without being validated (hickory-proto)
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0551
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0551
+Solution:  Upgrade to >=0.26.0-beta.1 (unaffected)
+
+Crate:     hickory-resolver
+Version:   0.25.0-alpha.5
+Title:     `Resolver::lookup` and `lookup_ip` returned records that failed DNSSEC validation
+Date:      2026-09-03
+ID:        RUSTSEC-2026-0514
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0514
+Severity:  7.5 (high)
+Solution:  Upgrade to >=0.26.2 (patched)
+
+Crate:     libp2p-quic
+Version:   0.12.0
+Title:     Remote panic when a peer certificate expires during the QUIC handshake
+Date:      2026-07-10
+ID:        RUSTSEC-2026-0525
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0525
+Solution:  Upgrade to >=0.13.1 (patched)
+
+Crate:     paste
+Version:   1.0.15
+Warning:   unmaintained
+Title:     paste - no longer maintained
+Date:      2024-10-07
+ID:        RUSTSEC-2024-0436
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0436
+Solution:  No fixed upgrade is available!
+
+Crate:     lru
+Version:   0.12.5
+Warning:   unsound
+Title:     `IterMut` violates Stacked Borrows by invalidating internal pointer
+Date:      2026-01-07
+ID:        RUSTSEC-2026-0002
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0002
+Solution:  Upgrade to >=0.16.3 (patched)
+
+Crate:     lru
+Version:   0.12.5
+Warning:   unsound
+Title:     Potential use-after-free due to lack of panic safety in `LruCache::pop()`
+Date:      2026-05-12
+ID:        RUSTSEC-2026-0253
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0253
+Solution:  Upgrade to >=0.18.2 (patched)
+
+error: 17 vulnerabilities found!
+warning: 3 allowed warnings found

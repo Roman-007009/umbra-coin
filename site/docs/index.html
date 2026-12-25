@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Obsidian JSON-RPC API — документация: методы, примеры на curl, Python, JavaScript, Go и Rust, OpenAPI-схема.">
+<title>OBSIDIAN — API (JSON-RPC)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0A0B0F;
+    --surface: #12141B;
+    --surface-2: #171A23;
+    --text: #ECEEF4;
+    --muted: #98A0B3;
+    --accent: #E8613C;
+    --accent-soft: rgba(232, 97, 60, .14);
+    --line: rgba(255, 255, 255, .08);
+    --radius: 14px;
+    --maxw: 1080px;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10, 11, 15, .82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-in { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text); font-weight: 800; letter-spacing: .14em; font-size: 15px;
+  }
+  .logo:hover { text-decoration: none; color: var(--accent); }
+  .logo svg { width: 22px; height: 22px; flex: none; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .nav-link { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .nav-link:hover { color: var(--accent); text-decoration: none; }
+
+  header.hero { padding: 52px 0 8px; }
+  h1 { margin: 0 0 10px; font-size: 32px; letter-spacing: .02em; }
+  .sub { color: var(--muted); max-width: 70ch; margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 220px 1fr; gap: 34px; padding: 26px 0 60px; }
+  aside.toc { position: sticky; top: 78px; align-self: start; font-size: 13.5px; }
+  aside.toc a { display: block; color: var(--muted); padding: 3px 0; }
+  aside.toc a:hover { color: var(--accent); text-decoration: none; }
+  aside.toc .grp { color: var(--text); font-weight: 700; margin: 12px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+
+  main { min-width: 0; }
+  section { margin: 0 0 46px; scroll-margin-top: 80px; }
+  h2 { font-size: 22px; margin: 0 0 6px; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p.note { color: var(--muted); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin: 14px 0;
+  }
+  .card h3 { margin-top: 0; }
+  .m-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .m-head code { font-family: var(--mono); font-size: 16px; color: var(--accent); font-weight: 700; }
+  .chip { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); }
+  .chip.ro { background: rgba(120, 200, 120, .13); color: #7ec97e; }
+  .chip.wr { background: rgba(232, 97, 60, .14); color: var(--accent); }
+  .chip.priv { background: rgba(150, 120, 220, .16); color: #b39af0; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; }
+  td code, p code, li code { font-family: var(--mono); font-size: 13px; background: var(--surface-2); padding: 1px 6px; border-radius: 6px; }
+
+  pre {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.8px;
+    line-height: 1.5;
+    margin: 8px 0;
+  }
+  pre code { background: none; padding: 0; }
+  .lang { font-size: 11.5px; color: var(--muted); font-family: var(--mono); margin: 10px 0 -4px; text-transform: uppercase; letter-spacing: .06em; }
+
+  footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--muted); font-size: 13.5px; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--accent); }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.toc { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="../" title="Obsidian">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="#0A0B0F" stroke="#E8613C" stroke-width="2"/></svg>
+      OBSIDIAN
+    </a>
+    <span class="tag">API</span>
+    <div class="nav-right">
+      <a class="nav-link" href="../explorer/">Обозреватель</a>
+      <a class="nav-link" href="../wallets/">Кошельки</a>
+      <a class="nav-link" href="../">Главная</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <h1>Obsidian JSON-RPC API</h1>
+    <p class="sub">
+      Единственный эндпоинт — <code>POST</code> с телом JSON-RPC 2.0.
+      Все методы описаны на этой странице; машинночитаемая схема —
+      <a href="openapi.json">openapi.json</a>.
+    </p>
+  </header>
+
+  <div class="layout">
+    <aside class="toc">
+      <div class="grp">Основы</div>
+      <a href="#base">Базовый URL</a>
+      <a href="#conventions">Соглашения</a>
+      <a href="#errors">Коды ошибок</a>
+      <div class="grp">Чтение</div>
+      <a href="#get_info">get_info</a>
+      <a href="#get_recent_blocks">get_recent_blocks</a>
+      <a href="#get_block">get_block</a>
+      <a href="#get_tx">get_tx</a>
+      <a href="#get_utxo">get_utxo</a>
+      <a href="#get_txpool">get_txpool</a>
+      <div class="grp">Кошелёк</div>
+      <a href="#get_balance">get_balance</a>
+      <a href="#scan">scan</a>
+      <div class="grp">Сеть и запись</div>
+      <a href="#submit_tx">submit_tx</a>
+      <a href="#mine_block">mine_block</a>
+      <a href="#add_peer">add_peer</a>
+      <div class="grp">Интеграция</div>
+      <a href="#integration">Интеграция</a>
+      <a href="#openapi">OpenAPI</a>
+    </aside>
+
+    <main>
+      <!-- ============ ОСНОВЫ ============ -->
+      <section id="base">
+        <h2>Базовый URL</h2>
+        <div class="card">
+          <table>
+            <tr><th>Окружение</th><th>URL</th></tr>
+            <tr>
+              <td>Публичная сеть (шлюз)</td>
+              <td><code>https://ceet.fun:9443/obsidian/api/rpc</code></td>
+            </tr>
+            <tr>
+              <td>Локальный узел (по умолчанию)</td>
+              <td><code>http://127.0.0.1:18089/</code></td>
+            </tr>
+          </table>
+          <p class="note">
+            Всегда <code>POST</code>, заголовок <code>Content-Type: application/json</code>,
+            HTTP-статус всегда 200 — об ошибках сообщает поле <code>error</code> в теле.
+          </p>
+          <p class="note">
+            <b>Доступность методов.</b> Публичный шлюз отдаёт только белый список для чтения:
+            <code>get_info</code>, <code>get_block</code>, <code>get_tx</code>,
+            <code>get_recent_blocks</code>, <code>get_utxo</code>, <code>get_txpool</code>,
+            <code>get_balance</code>. Методы <code>submit_tx</code>, <code>mine_block</code>,
+            <code>add_peer</code> и <code>scan</code> доступны только на локальном узле
+            (<code>http://127.0.0.1:18089/</code>) и через публичный шлюз возвращают
+            <code>-32601</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="conventions">
+        <h2>Соглашения</h2>
+        <ul>
+          <li>Суммы — в <b>атомах</b> (целые, <code>u64</code>): 1 OBSIDIAN = 1&nbsp;000&nbsp;000 атомов.</li>
+          <li>Хэши, ключи и id — <b>hex-строки</b> без префикса <code>0x</code>.</li>
+          <li>Время — unix-секунды (UTC).</li>
+          <li><code>params</code> — объект (dict); необязательные параметры можно не передавать.</li>
+          <li>Секреты (<code>secret</code>) — 128 hex-символов: 64 байта <code>view || spend</code>. Никогда не публикуйте их.</li>
+        </ul>
+      </section>
+
+      <section id="errors">
+        <h2>Коды ошибок</h2>
+        <div class="card">
+          <table>
+            <tr><th>Код</th><th>Значение</th></tr>
+            <tr><td><code>-32700</code></td><td>Не удалось разобрать JSON запроса.</td></tr>
+            <tr><td><code>-32601</code></td><td>Метод не найден.</td></tr>
+            <tr><td><code>-32602</code></td><td>Неверные параметры (нет поля, не-hex, не прошла валидацию).</td></tr>
+            <tr><td><code>-32000</code></td><td>Внутренняя ошибка: БД, mempool, майнинг, «P2P выключен».</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ ЧТЕНИЕ ============ -->
+      <section id="get_info">
+        <h2>Чтение</h2>
+
+        <div class="card">
+          <div class="m-head"><code>get_info</code><span class="chip ro">read-only</span></div>
+          <p>Состояние узла: версия, голова цепи, число UTXO, peer id (если включён P2P).</p>
+          <h3>Параметры</h3>
+          <p class="note">Нет — передавайте <code>params: {}</code> или не передавайте вовсе.</p>
+          <h3>Ответ</h3>
+<pre><code>{
+  "jsonrpc": "2.0", "id": 1,
+  "result": {
+    "version": "0.1.0",
+    "head": {
+      "id": "c90300f78eb35f8cb5ff5097da97ef708480517dceba6efe2dd4d2597deabd95",
+      "height": 3,
+      "timestamp": 1798761600,
+      "difficulty": 1
+    },
+    "utxo_count": 2,
+    "p2p": { "peer_id": "12D3KooW..." }   // только если P2P включён
+  }
+}</code></pre>
+
+          <div class="lang">curl</div>
+<pre><code>curl -s https://ceet.fun:9443/obsidian/api/rpc \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"get_info"}'</code></pre>
+
+          <div class="lang">Python</div>
+<pre><code>import requests
+
+RPC = "https://ceet.fun:9443/obsidian/api/rpc"
+
+def rpc(method, params=None, rid=1):
+    r = requests.post(RPC, json={
+        "jsonrpc": "2.0", "id": rid, "method": method, "params": params or {},
+    }, timeout=15)
+    j = r.json()
+    if "error" in j:
+        raise RuntimeError(f'{j["error"]["code"]}: {j["error"]["message"]}')
+    return j["result"]
+
+print(rpc("get_info")["head"]["height"])</code></pre>
+
+          <div class="lang">JavaScript</div>
+<pre><code>const RPC = "https://ceet.fun:9443/obsidian/api/rpc";
+
+async function rpc(method, params = {}) {
+  const res = await fetch(RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const j = await res.json();
+  if (j.error) throw new Error(`${j.error.code}: ${j.error.message}`);
+  return j.result;
+}
+
+const info = await rpc("get_info");
+console.log(info.head.height);</code></pre>
+
+          <div class="lang">Go</div>
+<pre><code>package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+)
+
+const rpcURL = "https://ceet.fun:9443/obsidian/api/rpc"
+
+type req struct {
+	JSONRPC string      `json:"jsonrpc"`
+	ID      int         `json:"id"`
+	Method  string      `json:"method"`
+	Params  interface{} `json:"params"`
+}
+
+func call(method string, params map[string]interface{}) (map[string]interface{}, error) {
+	body, _ := json.Marshal(req{"2.0", 1, method, params})
+	res, err := http.Post(rpcURL, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	var out struct {
+		Result map[string]interface{} `json:"result"`
+		Error  *struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	if out.Error != nil {
+		return nil, fmt.Errorf("%d: %s", out.Error.Code, out.Error.Message)
+	}
+	return out.Result, nil
+}
+
+func main() {
+	info, err := call("get_info", nil)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(info["head"])
+}</code></pre>
+
+          <div class="lang">Rust</div>
+<pre><code>// Cargo.toml: tokio = { version = "1", features = ["full"] },
+// reqwest = { version = "0.12", features = ["json"] }, serde_json = "1"
+
+use serde_json::{json, Value};
+
+#[tokio::main]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let client = reqwest::Client::new();
+    let body = json!({
+        "jsonrpc": "2.0", "id": 1, "method": "get_info", "params": {}
+    });
+    let j: Value = client
+        .post("https://ceet.fun:9443/obsidian/api/rpc")
+        .json(&amp;body)
+        .send()
+        .await?
+        .json()
+        .await?;
+    if let Some(err) = j.get("error") {
+        println!("ошибка: {err}");
+        return Ok(());
+    }
+    println!("высота: {}", j["result"]["head"]["height"]);
+    Ok(())
+}</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="get_recent_blocks">get_recent_blocks</code><span class="chip ro">read-only</span></div>
+          <p>Последние блоки, от головы к генезису.</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>limit</code></td><td>u64</td><td>сколько блоков вернуть (максимум 100)</td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"get_recent_blocks","params":{"limit":3}}</code></pre>
+          <div class="lang">Ответ (сокращено)</div>
+<pre><code>{
+  "result": {
+    "count": 3,
+    "blocks": [
+      {
+        "height": 3,
+        "id": "c90300f7...",
+        "prev_hash": "ed10dec2...",
+        "timestamp": 1798761600,
+        "difficulty": 1,
+        "nonce": "00000000",
+        "merkle_root": "f682c9f8...",
+        "tx_count": 0,
+        "total_fees": 0,
+        "version": 1,
+        "miner_tx": {
+          "txid": "f682c9f8...",
+          "version": 1,
+          "unlock_time": 0,
+          "fee": 0,
+          "inputs": [],
+          "outputs": [{ "public_key": "00…00", "view_tag": 0, "amount": 3500 }],
+          "extra": "0120…"
+        },
+        "txs": []
+      }
+    ]
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="get_block">get_block</code><span class="chip ro">read-only</span></div>
+          <p>Один блок по высоте или по id. Нужен ровно один из параметров: <code>height</code> или <code>id</code>.</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>height</code></td><td>u64</td><td>высота блока</td></tr>
+            <tr><td><code>id</code></td><td>string (hex)</td><td>id блока (hash заголовка)</td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"get_block","params":{"height":3}}</code></pre>
+          <div class="lang">Ответ (сокращено)</div>
+<pre><code>{
+  "result": {
+    "height": 3,
+    "id": "c90300f78eb35f8cb5ff5097da97ef708480517dceba6efe2dd4d2597deabd95",
+    "prev_hash": "ed10dec2b5d114b785214ce4d0f21f026cfa9626f4c18160ab9d73dd1eb48741",
+    "timestamp": 1798761600,
+    "difficulty": 1,
+    "nonce": "00000000",
+    "merkle_root": "f682c9f84d1b023401f67f8108db51387acc099510ac51fa071e244bf28e3c3b",
+    "tx_count": 0,
+    "total_fees": 0,
+    "miner_tx": { "txid": "f682c9f8…", "outputs": [ /* … */ ] },
+    "txs": []
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="get_tx">get_tx</code><span class="chip ro">read-only</span></div>
+          <p>Транзакция по txid: ищет и в mempool, и в применённой цепи.</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>txid</code></td><td>string (hex)</td><td>идентификатор транзакции</td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"get_tx",
+ "params":{"txid":"f682c9f84d1b023401f67f8108db51387acc099510ac51fa071e244bf28e3c3b"}}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{
+  "result": {
+    "txid": "f682c9f84d1b023401f67f8108db51387acc099510ac51fa071e244bf28e3c3b",
+    "version": 1,
+    "unlock_time": 0,
+    "fee": 0,
+    "inputs": [],
+    "outputs": [
+      { "public_key": "0000000000000000000000000000000000000000000000000000000000000000",
+        "view_tag": 0, "amount": 3500 }
+    ],
+    "extra": "0120…"
+  }
+}</code></pre>
+          <p class="note">Ошибка <code>-32000</code> — «не найдено», если tx нет ни в mempool, ни в цепи.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="get_utxo">get_utxo</code><span class="chip ro">read-only</span></div>
+          <p>Один выход (UTXO) по txid и индексу.</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>txid</code></td><td>string (hex)</td><td>txid транзакции-владельца выхода</td></tr>
+            <tr><td><code>out_idx</code></td><td>u64</td><td>индекс выхода в <code>outputs</code></td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"get_utxo","params":{
+  "txid":"f682c9f84d1b023401f67f8108db51387acc099510ac51fa071e244bf28e3c3b",
+  "out_idx":0}}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{
+  "result": {
+    "txid": "f682c9f8…",
+    "out_idx": 0,
+    "public_key": "0000…0000",
+    "view_tag": 0,
+    "amount": 3500,
+    "spent": false,
+    "spent_height": null
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="get_txpool">get_txpool</code><span class="chip ro">read-only</span></div>
+          <p>Txid, ожидающие включения в блок.</p>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"get_txpool"}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{ "result": { "count": 0, "txs": [] } }</code></pre>
+        </div>
+      </section>
+
+      <!-- ============ КОШЕЛЁК ============ -->
+      <section id="get_balance">
+        <h2>Кошелёк</h2>
+        <p class="note">
+          <span class="chip priv">приватно</span>
+          Методы <code>get_balance</code> и <code>scan</code> требуют секрет аккаунта
+          (128 hex-символов, <code>view || spend</code>). Передавайте его только своему узлу.
+        </p>
+
+        <div class="card">
+          <div class="m-head"><code>get_balance</code><span class="chip ro">read-only</span><span class="chip priv">secret</span></div>
+          <p>Баланс аккаунта: сканирование с высоты <code>from</code> и сумма доступных выходов.</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>secret</code></td><td>string (hex, 128)</td><td><code>view || spend</code>, каноничные скаляры</td></tr>
+            <tr><td><code>from</code></td><td>u64</td><td>высота начала скана (по умолчанию 0)</td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"get_balance","params":{
+  "secret":"&lt;128 hex-символов&gt;", "from": 0}}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{ "result": { "balance": 3500 } }   // атомы</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="scan">scan</code><span class="chip ro">read-only</span><span class="chip priv">secret</span></div>
+          <p>Полный скан аккаунта: список выходов с деталями (для построения кошелька/истории).</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>secret</code></td><td>string (hex, 128)</td><td><code>view || spend</code></td></tr>
+            <tr><td><code>from</code></td><td>u64</td><td>высота начала скана (по умолчанию 0)</td></tr>
+          </table>
+          <h3>Ответ</h3>
+<pre><code>{
+  "result": {
+    "outputs": [
+      {
+        "txid": "…", "out_idx": 0,
+        "public_key": "…", "view_tag": 0,
+        "amount": 3500,
+        "height": 3,
+        "spent": false,
+        "spent_height": null
+      }
+    ],
+    "balance": 3500
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- ============ СЕТЬ И ЗАПИСЬ ============ -->
+      <section id="submit_tx">
+        <h2>Сеть и запись</h2>
+
+        <div class="card">
+          <div class="m-head"><code>submit_tx</code><span class="chip wr">write</span></div>
+          <p>
+            Проверить транзакцию (правила consensus для следующего блока), положить в mempool
+            и ретранслировать пирам. Тело tx — собранный кошельком сериализованный hex.
+          </p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>tx</code></td><td>string (hex)</td><td>сериализованная транзакция</td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"submit_tx","params":{"tx":"&lt;hex tx&gt;"}}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{ "result": { "txid": "ab12…", "accepted": true } }</code></pre>
+          <p class="note">
+            Ошибки: <code>-32602</code> — tx не-hex / не разбирается / не прошла валидацию;
+            <code>-32000</code> — key image уже потратен, mempool отклонил, цепь пуста.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="mine_block">mine_block</code><span class="chip wr">write</span></div>
+          <p>
+            майнинг следующего блока: упаковка mempool, miner-выход с наградой, PoW,
+            применение к цепи, рассылка пирам. Для dev-сетей и личных узлов.
+          </p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>address</code></td><td>string (hex, 64)</td><td>публичный ключ получателя награды (32 байта)</td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"mine_block","params":{
+  "address":"&lt;64 hex-символа&gt;"}}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{
+  "result": {
+    "block_id": "…",
+    "height": 4,
+    "nonce": "00000000",
+    "timestamp": 1798761600,
+    "reward_atoms": 3500,
+    "fees_atoms": 10,
+    "txs_packed": 1
+  }
+}</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <div class="m-head"><code id="add_peer">add_peer</code><span class="chip wr">write</span></div>
+          <p>Подключиться к пиру по multiaddr.</p>
+          <h3>Параметры</h3>
+          <table>
+            <tr><th>Поле</th><th>Тип</th><th>Описание</th></tr>
+            <tr><td><code>addr</code></td><td>string</td><td>multiaddr, например <code>/ip4/1.2.3.4/tcp/19001</code></td></tr>
+          </table>
+          <h3>Пример</h3>
+          <div class="lang">Запрос</div>
+<pre><code>{"jsonrpc":"2.0","id":1,"method":"add_peer",
+ "params":{"addr":"/ip4/127.0.0.1/tcp/19001"}}</code></pre>
+          <div class="lang">Ответ</div>
+<pre><code>{ "result": { "ok": true, "peer_id": "12D3KooW…" } }</code></pre>
+          <p class="note"><code>-32000</code> — «P2P выключен», если узел запущен без P2P.</p>
+        </div>
+      </section>
+
+      <!-- ============ ИНТЕГРАЦИЯ ============ -->
+      <section id="integration">
+        <h2>Интеграция</h2>
+        <div class="card">
+          <h3>Быстрый старт за 3 шага</h3>
+          <ol>
+            <li>Проверьте узел: <code>get_info</code> — убедитесь, что <code>head.height</code> растёт.</li>
+            <li>Чтение данных: <code>get_recent_blocks</code> → <code>get_block</code> / <code>get_tx</code> / <code>get_utxo</code>.</li>
+            <li>Кошелёк: <code>scan</code> со своим секретом — получите выходы и баланс; <code>submit_tx</code> — отправка.</li>
+          </ol>
+          <h3>Практические советы</h3>
+          <ul>
+            <li><b>Свой узел.</b> Публичный шлюз удобен для чтения; для <code>secret</code>-методов и <code>submit_tx</code> поднимайте собственный узел (<code>obsidian-node</code>) и ходите в <code>http://127.0.0.1:18089/</code>.</li>
+            <li><b>Сканы.</b> Полные сканы дорогие: сохраняйте последнюю обработанную высоту и передавайте <code>from</code>, чтобы сканировать только хвост цепи.</li>
+            <li><b>Повторы.</b> RPC не идемпотентен для <code>submit_tx</code>: узел сам отклоняет дубликаты txid/key image, но при таймауте проверяйте <code>get_tx</code>, прежде чем повторять отправку.</li>
+            <li><b>Лимиты.</b> <code>get_recent_blocks</code> отдаёт максимум 100 блоков за вызов; пагинация — через <code>get_block</code> по убывающей высоте.</li>
+            <li><b>Обработчик ошибок.</b> HTTP-статус всегда 200; ориентируйтесь на <code>error.code</code> (см. «Коды ошибок»).</li>
+          </ul>
+          <h3>Где ещё используется API</h3>
+          <ul>
+            <li><a href="../explorer/">Обозреватель</a> — <code>get_info</code>, <code>get_recent_blocks</code>, <code>get_block</code>, <code>get_tx</code>, <code>get_utxo</code>, <code>get_txpool</code>.</li>
+            <li><a href="../wallets/">Кошельки</a> — <code>scan</code>, <code>get_balance</code>, <code>submit_tx</code>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="openapi">
+        <h2>OpenAPI</h2>
+        <div class="card">
+          <p>
+            Машинночитаемая схема эндпоинта — файл
+            <a href="openapi.json"><code>openapi.json</code></a> (OpenAPI 3.0).
+            Подходит для генерации клиентов и вставки в Swagger UI / Postman:
+            укажите его как External spec.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      OBSIDIAN · JSON-RPC 2.0 ·
+      <a href="../explorer/">обозреватель</a> ·
+      <a href="../wallets/">кошельки</a> ·
+      <a href="../">главная</a> ·
+      <a href="openapi.json">openapi.json</a>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>

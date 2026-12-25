@@ -1,0 +1,270 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Obsidian JSON-RPC API",
+    "description": "Obsidian privacy coin node API. Single endpoint: POST with a JSON-RPC 2.0 envelope. Amounts are in atoms (1 OBSIDIAN = 1_000_000 atoms); hashes and keys are lowercase hex strings; timestamps are unix seconds (UTC). HTTP status is always 200; errors are reported in the response body via the `error` object.\n\nIMPORTANT — availability: the public gateway (https://ceet.fun:9443/obsidian/api/rpc) exposes ONLY a whitelist of read methods: get_info, get_block, get_tx, get_recent_blocks, get_utxo, get_txpool, get_balance. Methods submit_tx, mine_block, add_peer and scan are available only on a local node (http://127.0.0.1:18089) and return -32601 through the public gateway.",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "https://ceet.fun:9443/obsidian/api",
+      "description": "Public network gateway (CEET infrastructure)"
+    },
+    {
+      "url": "http://127.0.0.1:18089",
+      "description": "Local node (default)"
+    }
+  ],
+  "paths": {
+    "/rpc": {
+      "post": {
+        "operationId": "rpc",
+        "summary": "JSON-RPC 2.0 endpoint",
+        "description": "All methods are dispatched by the `method` field of the request body. Parameters go in the `params` object. On success the response contains `result`; on failure it contains `error` with one of the codes: -32700 (parse error), -32601 (method not found), -32602 (invalid params), -32000 (internal: database, mempool, mining, 'P2P disabled').",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RpcRequest" },
+              "examples": {
+                "get_info": {
+                  "summary": "get_info",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_info" }
+                },
+                "get_recent_blocks": {
+                  "summary": "get_recent_blocks",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_recent_blocks", "params": { "limit": 3 } }
+                },
+                "get_block_by_height": {
+                  "summary": "get_block by height",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_block", "params": { "height": 3 } }
+                },
+                "get_tx": {
+                  "summary": "get_tx",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_tx", "params": { "txid": "f682c9f84d1b023401f67f8108db51387acc099510ac51fa071e244bf28e3c3b" } }
+                },
+                "get_utxo": {
+                  "summary": "get_utxo",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_utxo", "params": { "txid": "f682c9f84d1b023401f67f8108db51387acc099510ac51fa071e244bf28e3c3b", "out_idx": 0 } }
+                },
+                "get_txpool": {
+                  "summary": "get_txpool",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_txpool" }
+                },
+                "get_balance": {
+                  "summary": "get_balance (requires secret)",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "get_balance", "params": { "secret": "<128 hex chars>", "from": 0 } }
+                },
+                "scan": {
+                  "summary": "scan (requires secret)",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "scan", "params": { "secret": "<128 hex chars>" } }
+                },
+                "submit_tx": {
+                  "summary": "submit_tx",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "submit_tx", "params": { "tx": "<serialized tx hex>" } }
+                },
+                "mine_block": {
+                  "summary": "mine_block",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "mine_block", "params": { "address": "<64 hex chars>" } }
+                },
+                "add_peer": {
+                  "summary": "add_peer",
+                  "value": { "jsonrpc": "2.0", "id": 1, "method": "add_peer", "params": { "addr": "/ip4/127.0.0.1/tcp/19001" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response. On success: `result` field. On failure: `error` field. HTTP status is always 200.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RpcResponse" },
+                "examples": {
+                  "error_method_not_found": {
+                    "summary": "Method not found (-32601)",
+                    "value": { "jsonrpc": "2.0", "id": 1, "error": { "code": -32601, "message": "method not found" } }
+                  },
+                  "error_invalid_params": {
+                    "summary": "Invalid params (-32602)",
+                    "value": { "jsonrpc": "2.0", "id": 1, "error": { "code": -32602, "message": "invalid params" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RpcRequest": {
+        "type": "object",
+        "required": ["jsonrpc", "id", "method"],
+        "properties": {
+          "jsonrpc": { "type": "string", "enum": ["2.0"] },
+          "id": { "description": "Client-chosen request id, echoed back in the response.", "oneOf": [{ "type": "integer" }, { "type": "string" }] },
+          "method": {
+            "type": "string",
+            "enum": [
+              "get_info",
+              "get_recent_blocks",
+              "get_block",
+              "get_tx",
+              "get_utxo",
+              "get_txpool",
+              "get_balance",
+              "scan",
+              "submit_tx",
+              "mine_block",
+              "add_peer"
+            ],
+            "description": "Method name. See the `method` description entries below for parameters."
+          },
+          "params": {
+            "type": "object",
+            "description": "Method parameters. See per-method parameter tables in the documentation (https://ceet.fun:9443/obsidian/docs/).",
+            "additionalProperties": true
+          }
+        }
+      },
+      "RpcResponse": {
+        "type": "object",
+        "required": ["jsonrpc", "id"],
+        "properties": {
+          "jsonrpc": { "type": "string", "enum": ["2.0"] },
+          "id": { "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "null" }] },
+          "result": {
+            "description": "Method result. Shape depends on `method`: get_info -> InfoResult, get_recent_blocks -> {blocks, count}, get_block -> Block, get_tx -> Transaction, get_utxo -> Utxo, get_txpool -> {count, txs}, get_balance -> {balance}, scan -> {outputs, balance}, submit_tx -> {txid, accepted}, mine_block -> MineBlockResult, add_peer -> {ok, peer_id}.",
+            "oneOf": [
+              { "$ref": "#/components/schemas/InfoResult" },
+              { "$ref": "#/components/schemas/Block" },
+              { "$ref": "#/components/schemas/Transaction" },
+              { "$ref": "#/components/schemas/Utxo" },
+              { "type": "object", "additionalProperties": true }
+            ]
+          },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "integer",
+                "enum": [-32700, -32601, -32602, -32000],
+                "description": "-32700 parse error; -32601 method not found; -32602 invalid params; -32000 internal (database, mempool, mining, P2P disabled)."
+              },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      },
+      "InfoResult": {
+        "type": "object",
+        "description": "Result of get_info.",
+        "properties": {
+          "version": { "type": "string", "description": "Node protocol version, e.g. 0.1.0" },
+          "head": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/BlockHeader" }]
+          },
+          "utxo_count": { "type": "integer", "format": "int64", "description": "Number of unspent outputs in the database." },
+          "p2p": {
+            "type": "object",
+            "description": "Present only when the node runs with P2P enabled.",
+            "properties": {
+              "peer_id": { "type": "string", "description": "libp2p peer id." }
+            }
+          }
+        }
+      },
+      "BlockHeader": {
+        "type": "object",
+        "description": "Block header summary returned in get_info.",
+        "properties": {
+          "id": { "type": "string", "description": "Block id (hex)." },
+          "height": { "type": "integer", "format": "int64" },
+          "timestamp": { "type": "integer", "format": "int64", "description": "Unix seconds (UTC)." },
+          "difficulty": { "type": "integer", "format": "int64" }
+        }
+      },
+      "Block": {
+        "type": "object",
+        "description": "Full block returned by get_block and get_recent_blocks.",
+        "properties": {
+          "height": { "type": "integer", "format": "int64" },
+          "id": { "type": "string", "description": "Block id (hex)." },
+          "prev_hash": { "type": "string", "description": "Hash of the previous block (hex)." },
+          "timestamp": { "type": "integer", "format": "int64" },
+          "difficulty": { "type": "integer", "format": "int64" },
+          "nonce": { "type": "string", "description": "PoW nonce (hex)." },
+          "merkle_root": { "type": "string", "description": "Merkle root of txids (hex)." },
+          "tx_count": { "type": "integer" },
+          "total_fees": { "type": "integer", "format": "int64", "description": "Sum of fees in atoms." },
+          "version": { "type": "integer" },
+          "miner_tx": { "$ref": "#/components/schemas/Transaction" },
+          "txs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Transaction" }
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "description": "Transaction returned by get_tx, get_recent_blocks, get_block.",
+        "properties": {
+          "txid": { "type": "string", "description": "Transaction id (hex)." },
+          "version": { "type": "integer" },
+          "unlock_time": { "type": "integer", "format": "int64" },
+          "fee": { "type": "integer", "format": "int64", "description": "Fee in atoms." },
+          "inputs": {
+            "type": "array",
+            "description": "Inputs (key image + source).",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "outputs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TxOut" }
+          },
+          "extra": { "type": "string", "description": "Serialized extra field (hex)." }
+        }
+      },
+      "TxOut": {
+        "type": "object",
+        "description": "Transaction output.",
+        "properties": {
+          "public_key": { "type": "string", "description": "Target key / key image commitment (hex)." },
+          "view_tag": { "type": "integer", "description": "View tag for fast scanning." },
+          "amount": { "type": "integer", "format": "int64", "description": "Amount in atoms." }
+        }
+      },
+      "Utxo": {
+        "type": "object",
+        "description": "Unspent output returned by get_utxo.",
+        "properties": {
+          "txid": { "type": "string" },
+          "out_idx": { "type": "integer", "description": "Output index." },
+          "public_key": { "type": "string" },
+          "view_tag": { "type": "integer" },
+          "amount": { "type": "integer", "format": "int64", "description": "Amount in atoms." },
+          "spent": { "type": "boolean" },
+          "spent_height": { "nullable": true, "type": "integer", "format": "int64" }
+        }
+      },
+      "MineBlockResult": {
+        "type": "object",
+        "description": "Result of mine_block.",
+        "properties": {
+          "block_id": { "type": "string" },
+          "height": { "type": "integer", "format": "int64" },
+          "nonce": { "type": "string" },
+          "timestamp": { "type": "integer", "format": "int64" },
+          "reward_atoms": { "type": "integer", "format": "int64", "description": "Block reward in atoms." },
+          "fees_atoms": { "type": "integer", "format": "int64", "description": "Packed transaction fees in atoms." },
+          "txs_packed": { "type": "integer", "description": "Number of mempool transactions packed into the block." }
+        }
+      }
+    }
+  }
+}

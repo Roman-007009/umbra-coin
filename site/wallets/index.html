@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obsidian — Кошельки и интеграции</title>
+<style>
+  :root {
+    --bg:#0A0B0F; --surface:#12141B; --surface-2:#171A23;
+    --text:#ECEEF4; --muted:#98A0B3; --accent:#E8613C;
+    --accent-soft:rgba(232,97,60,.14); --line:rgba(255,255,255,.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:0 20px; }
+  header { border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(10,11,15,.9); backdrop-filter:blur(8px); z-index:5; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; }
+  .logo { font-weight:800; font-size:17px; text-decoration:none; color:var(--text); }
+  .logo b { color:var(--accent); }
+  nav { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+  nav a:hover { color:var(--text); }
+  nav a.on { color:var(--accent); font-weight:600; }
+  .lang button { background:var(--surface-2); color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer; }
+  .lang button.on { color:var(--accent); border-color:var(--accent); }
+  .hero { padding:56px 0 28px; }
+  .tag { display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:3px 12px; font-size:12px; font-weight:700; margin-bottom:12px; }
+  h1 { font-size:32px; margin:0 0 10px; }
+  .lede { color:var(--muted); font-size:16px; max-width:640px; }
+  section { padding:28px 0; }
+  h2 { font-size:20px; margin:0 0 14px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 8px; font-size:15px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:720px) { .grid2 { grid-template-columns:1fr; } h1 { font-size:26px; } }
+  pre { background:#07080C; border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:12.5px; line-height:1.5; }
+  code { font-family:ui-monospace,Consolas,monospace; }
+  .k { color:var(--accent); } .c { color:#5B6478; }
+  a { color:var(--accent); }
+  ul { margin:0; padding-left:20px; color:var(--muted); }
+  li { margin-bottom:6px; }
+  .qrbox { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+  .qrbox input { flex:1; min-width:220px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; color:var(--text); padding:10px 12px; font:14px ui-monospace,Consolas,monospace; }
+  .qrbox input:focus { outline:none; border-color:var(--accent); }
+  #qrout { background:#fff; border-radius:10px; padding:10px; width:190px; height:190px; display:flex; align-items:center; justify-content:center; }
+  #qrout svg { width:100%; height:100%; }
+  #qrout .hint { color:#555; font-size:12px; text-align:center; }
+  .btn { background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent); border-radius:10px; padding:9px 16px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn:hover { background:var(--accent); color:#fff; }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:13px; padding:22px 0 30px; margin-top:30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="../">OBSID<b>IAN</b></a>
+    <nav>
+      <a href="../" data-i18n="nav_home">Главная</a>
+      <a href="../explorer/" data-i18n="nav_explorer">Обозреватель</a>
+      <a href="./" class="on" data-i18n="nav_wallets">Кошельки</a>
+      <a href="../exchange/" data-i18n="nav_exchange">Биржам</a>
+      <div class="lang">
+        <button data-lang="ru">RU</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="tag" data-i18n="tag">экосистема OBSD</span>
+    <h1 data-i18n="title">Кошельки и интеграции</h1>
+    <p class="lede" data-i18n="lede">Способы принимать и отправлять OBSD: CLI-кошелёк, платёжный виджет для сайтов, Telegram Mini App и прямой доступ к JSON-RPC. Плюс генератор QR-кодов и правила безопасности.</p>
+  </div>
+
+  <section>
+    <h2 data-i18n="methods_h">Способы работы с сетью</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i18n="c1_t">CLI-кошелёк</h3>
+        <p data-i18n="c1_d">Полный контроль: приватный ключ хранится у вас. Отправка — из CLI-кошелька, проверка баланса и истории — через обозреватель или RPC. Никому не передавайте seed-фразу и приватный ключ.</p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="c2_t"><a href="../widget/">Платёжный виджет</a></h3>
+        <p data-i18n="c2_d">SDK <code>ObsidianPay</code> для приёма платежей на вашем сайте: создаёт ссылку на оплату, показывает QR и статус подтверждения в реальном времени.</p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="c3_t"><a href="../miniapp/">Telegram Mini App</a></h3>
+        <p data-i18n="c3_d">Лёгкий клиент внутри Telegram: баланс, история, отправка. Работает как web-app; не запрашивает и не хранит приватные ключи.</p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="c4_t">JSON-RPC напрямую</h3>
+        <p data-i18n="c4_d">Read-only эндпоинт <code>POST /obsidian/api/rpc</code> для своих ботов и сервисов. Документация методов — на странице <a href="../exchange/">для бирж и интеграторов</a>.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="c5_t">Виджет: подключение за 3 строки</h3>
+      <pre><code><span class="c" data-i18n="w_c1">&lt;!-- на странице мерчанта --&gt;</span>
+&lt;script src=<span class="k">"https://ceet.fun:9443/obsidian/widget/widget.js"</span>&gt;&lt;/script&gt;
+&lt;script&gt;
+  ObsidianPay.<span class="k">open</span>({ amount: 10, currency: <span class="k">"OBSD"</span>, onSuccess: fn });
+&lt;/script&gt;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="qr_h">QR-код для адреса или транзакции</h2>
+    <div class="card">
+      <div class="qrbox">
+        <div style="flex:1; min-width:220px;">
+          <input id="qrin" type="text" maxlength="512" placeholder="" data-i18n-ph="qr_ph" aria-label="address or txid">
+          <p style="margin:10px 0 0;"><button class="btn" id="qrcopy" data-i18n="qr_copy">Скопировать текст</button></p>
+          <p style="margin:8px 0 0; color:var(--muted); font-size:13px;" data-i18n="qr_note">Вставьте адрес получателя или txid — QR сгенерируется локально в браузере, данные никуда не отправляются.</p>
+        </div>
+        <div id="qrout"><span class="hint" data-i18n="qr_hint">QR появится здесь</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="sec_h">Безопасность: как не потерять средства</h2>
+    <ul>
+      <li data-i18n="s1"><b>Никогда</b> не вводите seed-фразу или приватный ключ на страницах, пришедших из ссылки в чате. Официальные страницы: этот сайт и обозреватель.</li>
+      <li data-i18n="s2">Проверяйте адрес в URL: <code>ceet.fun:9443/obsidian/</code>. Фишинговые копии живут на похожих доменах — сверяйте символ в символ.</li>
+      <li data-i18n="s3">Перед крупной отправкой проверяйте получателя по txid/адресу в <a href="../explorer/">обозревателе</a> и ждите 6 подтверждений.</li>
+      <li data-i18n="s4">Виджет и Mini App <b>не просят</b> вашу seed-фразу. Если что-то просит ключ — это мошенничество, закрывайте страницу.</li>
+      <li data-i18n="s5">Храните основные суммы в «холодном» кошельке (без подключения к интернету), для трат держите небольшой остаток.</li>
+      <li data-i18n="s6">Подозрение на взлом? Немедленно переведите остатки на новый адрес и не переходите по ссылкам из подозрительных сообщений.</li>
+    </ul>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">© 2026 Obsidian · <a href="../" data-i18n="foot_home">на главную</a> · <a href="../explorer/" data-i18n="foot_explorer">обозреватель</a> · <a href="../exchange/" data-i18n="foot_exchange">биржам</a></div>
+</footer>
+
+<script src="qrcode.min.js"></script>
+<script>
+"use strict";
+var I18N = {
+  ru: {
+    nav_home: "Главная", nav_explorer: "Обозреватель", nav_wallets: "Кошельки", nav_exchange: "Биржам",
+    tag: "экосистема OBSD", title: "Кошельки и интеграции",
+    lede: "Способы принимать и отправлять OBSD: CLI-кошелёк, платёжный виджет для сайтов, Telegram Mini App и прямой доступ к JSON-RPC. Плюс генератор QR-кодов и правила безопасности.",
+    methods_h: "Способы работы с сетью",
+    c1_t: "CLI-кошелёк",
+    c1_d: "Полный контроль: приватный ключ хранится у вас. Отправка — из CLI-кошелька, проверка баланса и истории — через обозреватель или RPC. Никому не передавайте seed-фразу и приватный ключ.",
+    c2_t: "Платёжный виджет",
+    c2_d: "SDK ObsidianPay для приёма платежей на вашем сайте: создаёт ссылку на оплату, показывает QR и статус подтверждения в реальном времени.",
+    c3_t: "Telegram Mini App",
+    c3_d: "Лёгкий клиент внутри Telegram: баланс, история, отправка. Работает как web-app; не запрашивает и не хранит приватные ключи.",
+    c4_t: "JSON-RPC напрямую",
+    c4_d: "Read-only эндпоинт POST /obsidian/api/rpc для своих ботов и сервисов. Документация методов — на странице для бирж и интеграторов.",
+    c5_t: "Виджет: подключение за 3 строки",
+    w_c1: "<!-- на странице мерчанта -->",
+    qr_h: "QR-код для адреса или транзакции",
+    qr_ph: "Вставьте адрес или txid…", qr_copy: "Скопировать текст",
+    qr_note: "Вставьте адрес получателя или txid — QR сгенерируется локально в браузере, данные никуда не отправляются.",
+    qr_hint: "QR появится здесь",
+    sec_h: "Безопасность: как не потерять средства",
+    s1: "Никогда не вводите seed-фразу или приватный ключ на страницах, пришедших из ссылки в чате. Официальные страницы: этот сайт и обозреватель.",
+    s2: "Проверяйте адрес в URL: ceet.fun:9443/obsidian/. Фишинговые копии живут на похожих доменах — сверяйте символ в символ.",
+    s3: "Перед крупной отправкой проверяйте получателя по txid/адресу в обозревателе и ждите 6 подтверждений.",
+    s4: "Виджет и Mini App не просят вашу seed-фразу. Если что-то просит ключ — это мошенничество, закрывайте страницу.",
+    s5: "Храните основные суммы в «холодном» кошельке (без подключения к интернету), для трат держите небольшой остаток.",
+    s6: "Подозрение на взлом? Немедленно переведите остатки на новый адрес и не переходите по ссылкам из подозрительных сообщений.",
+    foot_home: "на главную", foot_explorer: "обозреватель", foot_exchange: "биржам",
+    copied: "Скопировано"
+  },
+  en: {
+    nav_home: "Home", nav_explorer: "Explorer", nav_wallets: "Wallets", nav_exchange: "Exchanges",
+    tag: "OBSD ecosystem", title: "Wallets & integrations",
+    lede: "Ways to receive and send OBSD: CLI wallet, merchant payment widget, Telegram Mini App and direct JSON-RPC access. Plus a QR generator and security rules.",
+    methods_h: "Ways to use the network",
+    c1_t: "CLI wallet",
+    c1_d: "Full control: the private key stays with you. Send from the CLI wallet, check balance and history via the explorer or RPC. Never share your seed phrase or private key.",
+    c2_t: "Payment widget",
+    c2_d: "ObsidianPay SDK for accepting payments on your site: creates a payment link, shows a QR code and live confirmation status.",
+    c3_t: "Telegram Mini App",
+    c3_d: "Light client inside Telegram: balance, history, sending. Runs as a web app; never asks for or stores private keys.",
+    c4_t: "JSON-RPC directly",
+    c4_d: "Read-only endpoint POST /obsidian/api/rpc for your own bots and services. Method docs are on the exchanges & integrators page.",
+    c5_t: "Widget: integrate in 3 lines",
+    w_c1: "<!-- on the merchant page -->",
+    qr_h: "QR code for an address or transaction",
+    qr_ph: "Paste an address or txid…", qr_copy: "Copy text",
+    qr_note: "Paste a recipient address or txid — the QR is generated locally in your browser; nothing is sent anywhere.",
+    qr_hint: "QR will appear here",
+    sec_h: "Security: how not to lose your funds",
+    s1: "Never enter a seed phrase or private key on pages that arrived via a chat link. Official pages: this site and the explorer.",
+    s2: "Check the URL: ceet.fun:9443/obsidian/. Phishing copies live on lookalike domains — compare character by character.",
+    s3: "Before a large send, verify the recipient by txid/address in the explorer and wait for 6 confirmations.",
+    s4: "The widget and Mini App never ask for your seed phrase. Anything that asks for a key is a scam — close the page.",
+    s5: "Keep the bulk of funds in a cold wallet (offline); keep a small balance for spending.",
+    s6: "Suspect a compromise? Move the remainder to a fresh address immediately and don't follow links from suspicious messages.",
+    foot_home: "home", foot_explorer: "explorer", foot_exchange: "exchanges",
+    copied: "Copied"
+  }
+};
+function currentLang() {
+  try { var l = localStorage.getItem("obsidian-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
+  return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
+}
+function applyLang(lang) {
+  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  var dict = I18N[lang] || I18N.ru;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(function (n) {
+    var k = n.getAttribute("data-i18n");
+    if (dict[k] != null) n.textContent = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function (n) {
+    var k = n.getAttribute("data-i18n-ph");
+    if (dict[k] != null) n.setAttribute("placeholder", dict[k]);
+  });
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.classList.toggle("on", b.getAttribute("data-lang") === lang);
+  });
+}
+document.querySelectorAll(".lang button").forEach(function (b) {
+  b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang")); });
+});
+applyLang(currentLang());
+
+/* QR generator (local, qrcode-generator MIT) */
+var qrout = document.getElementById("qrout");
+var qrin = document.getElementById("qrin");
+function renderQR() {
+  var v = (qrin.value || "").trim();
+  qrout.textContent = "";
+  if (!v) {
+    var s = document.createElement("span");
+    s.className = "hint";
+    s.setAttribute("data-i18n", "qr_hint");
+    s.textContent = (I18N[currentLang()] || I18N.ru).qr_hint;
+    qrout.appendChild(s);
+    return;
+  }
+  try {
+    var qr = qrcode(0, "M");
+    qr.addData(v);
+    qr.make();
+    var holder = document.createElement("div");
+    holder.innerHTML = qr.createSvgTag({ scalable: true, cellSize: 4, margin: 2 });
+    var svg = holder.firstChild;
+    while (qrout.firstChild) qrout.removeChild(qrout.firstChild);
+    qrout.appendChild(svg);
+  } catch (e) {
+    qrout.textContent = "!";
+  }
+}
+var qrTimer = null;
+qrin.addEventListener("input", function () {
+  if (qrTimer) clearTimeout(qrTimer);
+  qrTimer = setTimeout(renderQR, 200);
+});
+document.getElementById("qrcopy").addEventListener("click", function () {
+  var v = (qrin.value || "").trim();
+  if (!v) return;
+  var btn = this;
+  function done() {
+    var old = (I18N[currentLang()] || I18N.ru).qr_copy;
+    btn.textContent = (I18N[currentLang()] || I18N.ru).copied;
+    setTimeout(function () { btn.textContent = old; }, 1200);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(v).then(done, function () {});
+  }
+});
+</script>
+</body>
+</html>

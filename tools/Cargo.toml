@@ -1,0 +1,17 @@
+[package]
+name = "tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "obsidian-tools"
+path = "src/main.rs"
+
+[dependencies]
+crypto-core = { workspace = true }
+consensus = { workspace = true }
+storage = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Obsidian — веб-кошелёк: генерация ключей в браузере, приватные адреса, отправка и история транзакций.">
+<title>OBSIDIAN — кошелёк</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0A0B0F;
+    --surface: #12141B;
+    --surface-2: #171A23;
+    --text: #ECEEF4;
+    --muted: #98A0B3;
+    --accent: #E8613C;
+    --accent-soft: rgba(232, 97, 60, .14);
+    --line: rgba(255, 255, 255, .08);
+    --ok: #4CAF7D;
+    --warn-bg: rgba(232, 97, 60, .10);
+    --warn-line: rgba(232, 97, 60, .45);
+    --radius: 14px;
+    --maxw: 1080px;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+
+  /* ---- nav ---- */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10, 11, 15, .82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-in { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text); font-weight: 800; letter-spacing: .14em; font-size: 15px;
+  }
+  .logo:hover { text-decoration: none; color: var(--accent); }
+  .logo svg { width: 22px; height: 22px; flex: none; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .lang { display: flex; gap: 6px; }
+  .lang button {
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 600;
+    padding: 5px 12px; border-radius: 8px; cursor: pointer;
+  }
+  .lang button:hover { color: var(--text); }
+  .lang button.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+  /* ---- layout ---- */
+  main { padding: 26px 0 70px; min-height: 60vh; }
+  .page-title { font-size: clamp(22px, 3.4vw, 30px); letter-spacing: -.01em; margin: 4px 0 6px; }
+  .page-sub { color: var(--muted); margin: 0 0 22px; max-width: 70ch; }
+  .sec-title { font-size: 19px; letter-spacing: -.01em; margin: 26px 0 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px 22px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.01em; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+
+  /* ---- warning ---- */
+  .warn {
+    background: var(--warn-bg); border: 1px solid var(--warn-line);
+    border-radius: var(--radius); padding: 14px 18px; margin: 0 0 22px;
+    font-size: 14px;
+  }
+  .warn b { color: var(--accent); }
+  .warn ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+  .warn li { margin: 3px 0; }
+
+  /* ---- forms ---- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--accent); color: #1a0a05;
+    border: none; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700;
+    padding: 12px 22px; cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .5; cursor: default; filter: none; }
+  .btn-ghost {
+    background: none; border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
+    padding: 10px 20px; cursor: pointer;
+  }
+  .btn-ghost:hover { border-color: rgba(255, 255, 255, .25); }
+  .btn-sm { padding: 7px 14px; font-size: 13.5px; border-radius: 8px; }
+  label.f { display: block; font-size: 13.5px; color: var(--muted); margin: 12px 0 5px; }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--text); font: inherit; font-size: 14.5px;
+    padding: 11px 14px; outline: none;
+  }
+  input.mono, textarea.mono { font-family: var(--mono); font-size: 13px; }
+  input:focus, textarea:focus { border-color: rgba(232, 97, 60, .55); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea { resize: vertical; min-height: 74px; word-break: break-all; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; font-size: 14.5px; cursor: pointer; }
+  .check input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .radio-row { display: flex; gap: 18px; margin: 6px 0 2px; font-size: 14.5px; }
+  .radio-row label { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+  .radio-row input { accent-color: var(--accent); }
+
+  .msg { margin-top: 12px; font-size: 14px; min-height: 20px; }
+  .msg.err { color: #ff8a70; }
+  .msg.ok { color: var(--ok); }
+
+  /* ---- hex / address ---- */
+  .hex {
+    font-family: var(--mono); font-size: 13px; word-break: break-all;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; line-height: 1.7;
+  }
+  .addr-box { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  .addr-box .hex { flex: 1 1 340px; }
+  .qr {
+    flex: none; width: 168px; height: 168px; background: #fff;
+    border-radius: 10px; padding: 8px;
+  }
+  .qr svg { width: 100%; height: 100%; display: block; }
+
+  /* ---- stats / balance ---- */
+  .big-num { font-size: 30px; font-weight: 800; letter-spacing: -.01em; font-family: var(--mono); overflow-wrap: anywhere; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+
+  /* ---- table ---- */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tbl th {
+    text-align: left; color: var(--muted); font-weight: 600; font-size: 12.5px;
+    text-transform: uppercase; letter-spacing: .06em;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+  }
+  .tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px;
+    border-radius: 999px; font-family: system-ui, sans-serif;
+  }
+  .badge.unspent { background: rgba(76, 175, 125, .15); color: var(--ok); }
+  .badge.spent { background: rgba(152, 160, 179, .15); color: var(--muted); }
+  .tbl-wrap { overflow-x: auto; }
+
+  .hide { display: none !important; }
+  footer { border-top: 1px solid var(--line); padding: 22px 0 34px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="../">
+      <svg viewBox="0 0 32 32"><path d="M16 2 28 12 16 30 4 12Z" fill="#0A0B0F" stroke="#E8613C" stroke-width="2"/></svg>
+      OBSIDIAN
+    </a>
+    <span class="tag" data-i18n="nav_wallet">кошелёк</span>
+    <div class="nav-right">
+      <div class="lang">
+        <button id="btn-ru">RU</button>
+        <button id="btn-en">EN</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+
+    <!-- ==================== LANDING ==================== -->
+    <section id="view-landing">
+      <h1 class="page-title" data-i18n="landing_title">Кошелёк Obsidian</h1>
+      <p class="page-sub" data-i18n="landing_sub">Ключи генерируются и хранятся в вашем браузере. Кошелёк подключается к узлу по JSON-RPC: баланс и история считаются узлом, отправка транзакции — узлом.</p>
+
+      <div class="warn">
+        <b data-i18n="warn_title">⚠ Удалённый кошелёк — читайте перед использованием</b>
+        <ul>
+          <li data-i18n="warn_1">Секретный ключ отправляется узлу при каждом запросе (scan / send). Владелец узла технически может его получить.</li>
+          <li data-i18n="warn_2">Используйте только доверенные узлы. Для крупных сумм — локальный узел и свой RPC-адрес ниже.</li>
+          <li data-i18n="warn_3">Секрет хранится в localStorage этого браузера. очищайте его на чужих машинах (кнопка «Заблокировать»).</li>
+        </ul>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3 data-i18n="create_title">Создать кошелёк</h3>
+          <p data-i18n="create_desc">Случайная сид-фраза (12 слов, BIP39) генерируется в браузере. Запишите её — это единственный способ восстановления.</p>
+          <button class="btn" id="btn-create" data-i18n="create_btn">Создать</button>
+        </div>
+        <div class="card">
+          <h3 data-i18n="import_title">Импортировать</h3>
+          <p data-i18n="import_desc">Вставьте секретный ключ (128 hex-символов) или сид-фразу (12/15/18/21/24 слова, BIP39).</p>
+          <textarea id="import-secret" class="mono" spellcheck="false" data-i18n-ph="import_ph" placeholder="128 hex или сид-фраза…"></textarea>
+          <label class="f" style="margin-top:12px" data-i18n="passphrase_label">Семейная фраза (опционально)</label>
+          <input type="password" id="import-passphrase" class="mono" autocomplete="off" spellcheck="false">
+          <div class="radio-row">
+            <label><input type="radio" name="imode" value="full" checked> <span data-i18n="import_full">полный кошелёк</span></label>
+            <label><input type="radio" name="imode" value="watch"> <span data-i18n="import_watch">только чтение</span></label>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="btn-import" data-i18n="import_btn">Импортировать</button>
+          </div>
+          <div class="msg err" id="import-msg"></div>
+        </div>
+      </div>
+
+      <h2 class="sec-title" data-i18n="settings_title">Подключение к узлу</h2>
+      <div class="card">
+        <label class="f" for="rpc-url" data-i18n="rpc_label">RPC-адрес узла (JSON-RPC 2.0)</label>
+        <div class="row">
+          <input type="text" id="rpc-url" class="mono" spellcheck="false" style="flex:1 1 320px">
+          <button class="btn-ghost" id="btn-rpc-save" data-i18n="rpc_save">Сохранить</button>
+          <button class="btn-ghost" id="btn-rpc-reset" data-i18n="rpc_reset">По умолчанию</button>
+        </div>
+        <div class="msg ok" id="rpc-msg"></div>
+      </div>
+    </section>
+
+    <!-- ==================== BACKUP ==================== -->
+    <section id="view-backup" class="hide">
+      <h1 class="page-title" data-i18n="backup_title">Сохраните сид-фразу</h1>
+      <p class="page-sub" data-i18n="backup_desc">Это единственная копия ключей. Запишите её офлайн и не отправляйте никому. Кошелёк не будет сохранён в браузере, пока вы не подтвердите, что записали сид.</p>
+
+      <div class="card">
+        <label class="f" data-i18n="backup_mnemonic_label">Сид-фраза (12 слов BIP39)</label>
+        <div class="hex" id="backup-mnemonic"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn-ghost btn-sm" id="btn-copy-mnemonic" data-i18n="copy">Копировать</button>
+        </div>
+        <label class="f" style="margin-top:18px" data-i18n="backup_seed_label">Сид в hex (запасной вариант)</label>
+        <div class="hex" id="backup-seed"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn-ghost btn-sm" id="btn-copy-seed" data-i18n="copy">Копировать</button>
+        </div>
+        <label class="f" style="margin-top:18px" data-i18n="backup_addr_label">Адрес кошелька (128 hex: view || spend)</label>
+        <div class="hex" id="backup-address"></div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="backup-confirm">
+        <span data-i18n="backup_confirm">Я записал(а) сид-фразу и понимаю, что без неё доступ к средствам восстановить невозможно.</span>
+      </label>
+
+      <div class="row">
+        <button class="btn" id="btn-backup-save" disabled data-i18n="backup_save">Сохранить кошелёк</button>
+        <a class="btn-ghost" href="#/" style="display:inline-flex" data-i18n="backup_leave">Отмена</a>
+      </div>
+      <div class="msg err" id="backup-msg"></div>
+    </section>
+
+    <!-- ==================== WALLET ==================== -->
+    <section id="view-wallet" class="hide">
+      <h1 class="page-title" data-i18n="wallet_title">Кошелёк</h1>
+      <p class="page-sub">
+        <span id="wallet-mode-tag" class="tag hide" data-i18n="watch_tag">режим: только чтение</span>
+      </p>
+
+      <div class="warn" style="font-size:13px">
+        <span data-i18n="warn_inline">Узел видит ваш секретный ключ при каждом запросе. Используйте доверенный узел.</span>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="wallet_addr_title">Ваш адрес</h3>
+        <div class="addr-box">
+          <div class="hex" id="wallet-address"></div>
+          <div class="qr" id="wallet-qr"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn-ghost btn-sm" id="btn-copy-addr" data-i18n="copy">Копировать</button>
+          <span class="muted" id="copy-status"></span>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <h3 data-i18n="wallet_balance_title">Баланс</h3>
+          <div class="big-num" id="wallet-balance">—</div>
+          <div class="muted" data-i18n="atoms_hint">атомы — делимое монеты</div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn-ghost btn-sm" id="btn-refresh" data-i18n="wallet_refresh">Обновить</button>
+            <span class="muted" id="balance-status"></span>
+          </div>
+        </div>
+
+        <div class="card" id="send-card">
+          <h3 data-i18n="send_title">Отправить</h3>
+          <label class="f" for="send-address" data-i18n="send_addr_label">Адрес получателя (128 hex)</label>
+          <input type="text" id="send-address" class="mono" spellcheck="false" data-i18n-ph="send_addr_ph" placeholder="view||spend, 128 hex…">
+          <div class="grid2" style="gap:10px">
+            <div>
+              <label class="f" for="send-amount" data-i18n="send_amount_label">Сумма, атомы</label>
+              <input type="number" id="send-amount" min="1" step="1" placeholder="0">
+            </div>
+            <div>
+              <label class="f" for="send-fee" data-i18n="send_fee_label">Комиссия</label>
+              <input type="number" id="send-fee" min="0" step="1" placeholder="10">
+            </div>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="btn-send" data-i18n="send_btn">Отправить</button>
+          </div>
+          <div class="msg" id="send-msg"></div>
+        </div>
+
+        <div class="card hide" id="watch-note-card">
+          <h3 data-i18n="watch_title">Режим только чтения</h3>
+          <p data-i18n="watch_desc">Отправка отключена интерфейсом. Секрет всё равно хранится в этом браузере — настоящий view-only требует поддержки на стороне узла (в планах).</p>
+        </div>
+      </div>
+
+      <h2 class="sec-title" data-i18n="history_title">История выходов</h2>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th data-i18n="col_height">Высота</th>
+                <th data-i18n="col_tx">Транзакция</th>
+                <th data-i18n="col_idx">Вых.</th>
+                <th data-i18n="col_amount">Сумма</th>
+                <th data-i18n="col_status">Статус</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="5" class="muted" data-i18n="loading">Загрузка…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="msg err" id="history-msg"></div>
+      </div>
+
+      <div class="row" style="margin-top:26px">
+        <button class="btn-ghost" id="btn-lock" data-i18n="lock_btn">Заблокировать кошелёк</button>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../" data-i18n="foot_home">Главная</a>
+    <a href="../explorer/" data-i18n="foot_explorer">Обозреватель</a>
+    <a href="../docs/" data-i18n="foot_docs">API</a>
+    <span style="margin-left:auto">OBSIDIAN · CryptoNote-style · <span data-i18n="foot_testnet">тестовая сеть</span></span>
+  </div>
+</footer>
+
+<script src="js/blake2b.js"></script>
+<script src="js/ed25519.js"></script>
+<script src="js/obsidian-crypto.js"></script>
+<script src="js/bip39-wordlist.js"></script>
+<script src="js/obsidian-bip39.js"></script>
+<script src="qrcode.js"></script>
+<script>
+"use strict";
+
+/* ============================== i18n ============================== */
+
+const I18N = {
+  ru: {
+    page_title: "OBSIDIAN — кошелёк",
+    nav_wallet: "кошелёк",
+    landing_title: "Кошелёк Obsidian",
+    landing_sub: "Ключи генерируются в вашем браузере и не покидают его, кроме как в запросах к вашему узлу. Баланс и история — через scan, отправка — через send.",
+    warn_title: "⚠ Удалённый кошелёк — читайте перед использованием",
+    warn_1: "Секретный ключ отправляется узлу при каждом запросе (scan / send). Владелец узла технически может его получить.",
+    warn_2: "Используйте только доверенные узлы. Для крупных сумм — локальный узел и свой RPC-адрес.",
+    warn_3: "Секрет хранится в localStorage этого браузера. На чужих машинах нажимайте «Заблокировать».",
+    create_title: "Создать кошелёк",
+    create_desc: "Случайная сид-фраза (12 слов, BIP39) генерируется в браузере. Запишите её — это единственный способ восстановления.",
+    create_btn: "Создать",
+    import_title: "Импортировать",
+    import_desc: "Вставьте секретный ключ (128 hex-символов) или сид-фразу (12/15/18/21/24 слова, BIP39).",
+    import_ph: "128 hex или сид-фраза…",
+    import_full: "полный кошелёк",
+    import_watch: "только чтение",
+    import_btn: "Импортировать",
+    err_bad_secret: "Неверный ключ: 128 hex-символов с каноничными скалярами (< L) либо корректная сид-фраза (12/15/18/21/24 слова с верной контрольной суммой).",
+    settings_title: "Подключение к узлу",
+    rpc_label: "RPC-адрес узла (JSON-RPC 2.0)",
+    rpc_save: "Сохранить",
+    rpc_reset: "По умолчанию",
+    rpc_saved: "Сохранено",
+    rpc_default: "Адрес узла сброшен на значение по умолчанию.",
+    backup_title: "Сохраните сид-фразу",
+    backup_desc: "Это единственная копия ключей. Запишите её офлайн и никому не отправляйте. Кошелёк не сохраняется, пока вы не подтвердите, что записали сид.",
+    backup_seed_label: "Сид в hex (запасной вариант)",
+    backup_mnemonic_label: "Сид-фраза (12 слов BIP39)",
+    passphrase_label: "Семейная фраза (опционально)",
+    backup_addr_label: "Адрес кошелька (128 hex: view || spend)",
+    backup_confirm: "Я записал(а) сид-фразу и понимаю, что без неё доступ к средствам восстановить невозможно.",
+    backup_save: "Сохранить кошелёк",
+    backup_leave: "Отмена",
+    wallet_title: "Кошелёк",
+    watch_tag: "режим: только чтение",
+    warn_inline: "Узел видит ваш секретный ключ при каждом запросе. Используйте доверенный узел.",
+    wallet_addr_title: "Ваш адрес",
+    copy: "Копировать",
+    copied: "Скопировано",
+    wallet_balance_title: "Баланс",
+    atoms_hint: "атомы — делимое монеты",
+    wallet_refresh: "Обновить",
+    send_title: "Отправить",
+    send_addr_label: "Адрес получателя (128 hex)",
+    send_addr_ph: "view||spend, 128 hex…",
+    send_amount_label: "Сумма, атомы",
+    send_fee_label: "Комиссия",
+    send_btn: "Отправить",
+    send_sending: "Отправка…",
+    send_ok: "Транзакция принята: ",
+    err_bad_addr: "Адрес получателя: нужно 128 hex-символов.",
+    err_bad_amount: "Сумма: целое число атомов, больше нуля.",
+    watch_title: "Режим только чтения",
+    watch_desc: "Отправка отключена интерфейсом. Секрет всё равно хранится в этом браузере — настоящий view-only требует поддержки на стороне узла.",
+    history_title: "История выходов",
+    col_height: "Высота",
+    col_tx: "Транзакция",
+    col_idx: "Вых.",
+    col_amount: "Сумма",
+    col_status: "Статус",
+    st_spent: "потрачен",
+    st_unspent: "доступен",
+    empty_history: "Выходов не найдено. Баланс: 0.",
+    loading: "Загрузка…",
+    lock_btn: "Заблокировать кошелёк",
+    http_err: "Ошибка сети",
+    rpc_err: "Ошибка узла",
+    foot_home: "Главная",
+    foot_explorer: "Обозреватель",
+    foot_docs: "API",
+    foot_testnet: "тестовая сеть",
+    dash: "—"
+  },
+  en: {
+    page_title: "OBSIDIAN — wallet",
+    nav_wallet: "wallet",
+    landing_title: "Obsidian Wallet",
+    landing_sub: "Keys are generated in your browser and leave it only as requests to your node. Balance and history via scan, sending via send.",
+    warn_title: "⚠ Remote wallet — read before use",
+    warn_1: "The secret key is sent to the node on every request (scan / send). The node operator could technically obtain it.",
+    warn_2: "Use trusted nodes only. For meaningful amounts, run a local node and set your own RPC address.",
+    warn_3: "The secret is stored in this browser's localStorage. On shared machines, always press “Lock”.",
+    create_title: "Create wallet",
+    create_desc: "A random 12-word seed phrase (BIP39) is generated in the browser. Write it down — it is the only way to recover funds.",
+    create_btn: "Create",
+    import_title: "Import",
+    import_desc: "Paste the secret key (128 hex chars) or a seed phrase (12/15/18/21/24 BIP39 words).",
+    import_ph: "128 hex chars or seed phrase…",
+    import_full: "full wallet",
+    import_watch: "read-only",
+    import_btn: "Import",
+    err_bad_secret: "Invalid key: 128 hex chars with canonical scalars (< L), or a valid seed phrase (12/15/18/21/24 words with a correct checksum).",
+    settings_title: "Node connection",
+    rpc_label: "Node RPC address (JSON-RPC 2.0)",
+    rpc_save: "Save",
+    rpc_reset: "Default",
+    rpc_saved: "Saved",
+    rpc_default: "Node address reset to default.",
+    backup_title: "Write down the seed phrase",
+    backup_desc: "This is the only copy of your keys. Write it offline and never share it. The wallet is not saved until you confirm you stored the seed.",
+    backup_seed_label: "Seed in hex (fallback)",
+    backup_mnemonic_label: "Seed phrase (12 BIP39 words)",
+    passphrase_label: "Passphrase (optional)",
+    backup_addr_label: "Wallet address (128 hex: view || spend)",
+    backup_confirm: "I wrote the seed phrase down and understand that without it the funds cannot be recovered.",
+    backup_save: "Save wallet",
+    backup_leave: "Cancel",
+    wallet_title: "Wallet",
+    watch_tag: "mode: read-only",
+    warn_inline: "The node sees your secret key on every request. Use a trusted node.",
+    wallet_addr_title: "Your address",
+    copy: "Copy",
+    copied: "Copied",
+    wallet_balance_title: "Balance",
+    atoms_hint: "atoms — smallest unit",
+    wallet_refresh: "Refresh",
+    send_title: "Send",
+    send_addr_label: "Recipient address (128 hex)",
+    send_addr_ph: "view||spend, 128 hex…",
+    send_amount_label: "Amount, atoms",
+    send_fee_label: "Fee",
+    send_btn: "Send",
+    send_sending: "Sending…",
+    send_ok: "Transaction accepted: ",
+    err_bad_addr: "Recipient address: 128 hex chars required.",
+    err_bad_amount: "Amount: a positive integer number of atoms.",
+    watch_title: "Read-only mode",
+    watch_desc: "Sending is disabled in the UI. The secret is still stored in this browser — true view-only requires node-side support.",
+    history_title: "Output history",
+    col_height: "Height",
+    col_tx: "Transaction",
+    col_idx: "Out",
+    col_amount: "Amount",
+    col_status: "Status",
+    st_spent: "spent",
+    st_unspent: "available",
+    empty_history: "No outputs found. Balance: 0.",
+    loading: "Loading…",
+    lock_btn: "Lock wallet",
+    http_err: "Network error",
+    rpc_err: "Node error",
+    foot_home: "Home",
+    foot_explorer: "Explorer",
+    foot_docs: "API",
+    foot_testnet: "testnet",
+    dash: "—"
+  }
+};
+
+const $ = (s) => document.querySelector(s);
+let lang = "ru";
+let booted = false;
+const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+const loc = () => (lang === "ru" ? "ru-RU" : "en-US");
+
+function detectLang() {
+  try {
+    const saved = localStorage.getItem("obsidian-lang");
+    if (saved === "ru" || saved === "en") return saved;
+  } catch (e) { /* ignore */ }
+  return (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
+}
+
+function applyLang(l) {
+  lang = l === "en" ? "en" : "ru";
+  try { localStorage.setItem("obsidian-lang", lang); } catch (e) { /* ignore */ }
+  document.documentElement.lang = lang;
+  document.title = t("page_title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.getAttribute("data-i18n-ph")); });
+  $("#btn-ru").classList.toggle("on", lang === "ru");
+  $("#btn-en").classList.toggle("on", lang === "en");
+  if (booted) route();
+}
+
+/* ============================== storage ============================== */
+
+const LS_WALLET = "obsidian-wallet";
+const LS_RPC = "obsidian-rpc-url";
+const HEX128 = /^[0-9a-fA-F]{128}$/;
+
+let pendingWallet = null; // { seed, secret, address } — только в памяти, до подтверждения
+
+function loadWallet() {
+  try {
+    const w = JSON.parse(localStorage.getItem(LS_WALLET));
+    if (w && typeof w.secret === "string" && HEX128.test(w.secret)) return w;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+function saveWallet(w) { localStorage.setItem(LS_WALLET, JSON.stringify(w)); }
+function clearWallet() { try { localStorage.removeItem(LS_WALLET); } catch (e) { /* ignore */ } }
+
+function defaultRpcUrl() {
+  return ((window.OBSIDIAN_GATEWAY || "/obsidian/api").replace(/\/+$/, "")) + "/rpc";
+}
+function rpcUrl() {
+  try {
+    const u = localStorage.getItem(LS_RPC);
+    if (u && /^https?:\/\//i.test(u)) return u;
+  } catch (e) { /* ignore */ }
+  return defaultRpcUrl();
+}
+
+/* ============================== RPC ============================== */
+
+let rpcId = 0;
+async function rpc(method, params) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const res = await fetch(rpcUrl(), {
+      method: "POST",
+      signal: ctl.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params: params || {} })
+    });
+    if (!res.ok) throw new Error(t("http_err") + " (" + res.status + ")");
+    const j = await res.json();
+    if (j.error) throw new Error((j.error && j.error.message) || (t("rpc_err") + " " + (j.error && j.error.code)));
+    return j.result;
+  } finally {
+    clearTimeout(to);
+  }
+}
+
+/* ============================== helpers ============================== */
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function fmtNum(n) {
+  try { return Number(n).toLocaleString(loc()); } catch (e) { return String(n); }
+}
+
+async function copyText(text, statusEl) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e2) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  if (statusEl) {
+    statusEl.textContent = t("copied");
+    setTimeout(() => { statusEl.textContent = ""; }, 1800);
+  }
+}
+
+function explorerTxUrl(txid) { return "../explorer/#/tx/" + encodeURIComponent(txid); }
+
+/* QR: kazuhikoarase qrcode-generator -> own SVG renderer */
+function qrSvg(text) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  const m = 2; // quiet zone в модулях
+  const size = n + m * 2;
+  let d = "";
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (qr.isDark(r, c)) d += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
+    }
+  }
+  return '<svg viewBox="0 0 ' + size + " " + size + '" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">' +
+    '<rect width="' + size + '" height="' + size + '" fill="#ffffff"/>' +
+    '<path d="' + d + '" fill="#0A0B0F"/></svg>';
+}
+
+/* ============================== views / routing ============================== */
+
+function showView(id) {
+  ["view-landing", "view-backup", "view-wallet"].forEach((v) => {
+    $("#" + v).classList.toggle("hide", v !== id);
+  });
+}
+
+function route() {
+  const h = (location.hash || "#/").replace(/^#\/?/, "");
+  const w = loadWallet();
+  if (h === "backup") {
+    if (!pendingWallet) { location.hash = "#/"; return; }
+    showView("view-backup");
+    renderBackup();
+  } else if (h === "wallet") {
+    if (!w) { location.hash = "#/"; return; }
+    showView("view-wallet");
+    renderWallet(w);
+  } else {
+    showView("view-landing");
+    renderLanding();
+  }
+}
+
+function renderLanding() {
+  $("#rpc-url").value = rpcUrl();
+}
+
+function renderBackup() {
+  $("#backup-mnemonic").textContent = pendingWallet.mnemonic || "";
+  $("#backup-seed").textContent = pendingWallet.seed;
+  $("#backup-address").textContent = pendingWallet.address;
+  $("#backup-confirm").checked = false;
+  $("#btn-backup-save").disabled = true;
+  $("#backup-msg").textContent = "";
+}
+
+let walletRenderedFor = null;
+function renderWallet(w) {
+  const watch = w.mode === "watch";
+  $("#wallet-mode-tag").classList.toggle("hide", !watch);
+  $("#send-card").classList.toggle("hide", watch);
+  $("#watch-note-card").classList.toggle("hide", !watch);
+
+  const changed = walletRenderedFor !== w.secret;
+  walletRenderedFor = w.secret;
+  $("#wallet-address").textContent = w.address;
+  if (changed) {
+    try { $("#wallet-qr").innerHTML = qrSvg(w.address); } catch (e) { $("#wallet-qr").innerHTML = ""; }
+    $("#send-address").value = "";
+    $("#send-amount").value = "";
+    $("#send-fee").value = "";
+    $("#send-msg").textContent = "";
+    $("#send-msg").className = "msg";
+  }
+  if (changed) refreshWallet(w);
+}
+
+/* ============================== wallet actions ============================== */
+
+async function refreshWallet(w) {
+  $("#balance-status").textContent = t("loading");
+  $("#history-body").innerHTML = '<tr><td colspan="5" class="muted">' + esc(t("loading")) + "</td></tr>";
+  $("#history-msg").textContent = "";
+  try {
+    const [bal, scan] = await Promise.all([
+      rpc("get_balance", { secret: w.secret }),
+      rpc("scan", { secret: w.secret })
+    ]);
+    $("#wallet-balance").textContent = fmtNum(bal.balance);
+    $("#balance-status").textContent = "";
+    renderHistory(scan.outputs || []);
+  } catch (e) {
+    $("#balance-status").textContent = "";
+    $("#wallet-balance").textContent = t("dash");
+    $("#history-body").innerHTML = "";
+    $("#history-msg").textContent = e.message || String(e);
+  }
+}
+
+function renderHistory(outputs) {
+  const body = $("#history-body");
+  if (!outputs.length) {
+    body.innerHTML = '<tr><td colspan="5" class="muted">' + esc(t("empty_history")) + "</td></tr>";
+    return;
+  }
+  const sorted = outputs.slice().sort((a, b) => (b.height - a.height) || (b.out_idx - a.out_idx));
+  body.innerHTML = sorted.map((o) => {
+    const badge = o.spent
+      ? '<span class="badge spent">' + esc(t("st_spent")) + "</span>"
+      : '<span class="badge unspent">' + esc(t("st_unspent")) + "</span>";
+    const short = o.txid.slice(0, 16) + "…";
+    return "<tr>" +
+      "<td>" + esc(o.height) + "</td>" +
+      '<td><a href="' + esc(explorerTxUrl(o.txid)) + '" title="' + esc(o.txid) + '">' + esc(short) + "</a></td>" +
+      "<td>" + esc(o.out_idx) + "</td>" +
+      "<td>" + fmtNum(o.amount) + "</td>" +
+      "<td>" + badge + "</td>" +
+      "</tr>";
+  }).join("");
+}
+
+async function doSend(w) {
+  const msg = $("#send-msg");
+  msg.className = "msg";
+  const address = $("#send-address").value.trim().toLowerCase();
+  const amount = Number($("#send-amount").value);
+  const feeRaw = $("#send-fee").value.trim();
+  const fee = feeRaw === "" ? 10 : Number(feeRaw);
+
+  if (!HEX128.test(address)) { msg.className = "msg err"; msg.textContent = t("err_bad_addr"); return; }
+  if (!Number.isInteger(amount) || amount <= 0) { msg.className = "msg err"; msg.textContent = t("err_bad_amount"); return; }
+  if (!Number.isInteger(fee) || fee < 0) { msg.className = "msg err"; msg.textContent = t("err_bad_amount"); return; }
+
+  const btn = $("#btn-send");
+  btn.disabled = true;
+  msg.textContent = t("send_sending");
+  try {
+    const res = await rpc("send", { secret: w.secret, address, amount, fee });
+    msg.className = "msg ok";
+    msg.innerHTML = esc(t("send_ok")) + '<a href="' + esc(explorerTxUrl(res.txid)) + '">' + esc(String(res.txid).slice(0, 24)) + "…</a>";
+    $("#send-address").value = "";
+    $("#send-amount").value = "";
+    refreshWallet(w);
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent = (e && e.message) || String(e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============================== events ============================== */
+
+function bindEvents() {
+  $("#btn-ru").addEventListener("click", () => applyLang("ru"));
+  $("#btn-en").addEventListener("click", () => applyLang("en"));
+
+  // create
+  $("#btn-create").addEventListener("click", async () => {
+    try {
+      const mnemonic = ObsdBip39.generateMnemonic(12);
+      const w = await ObsdBip39.walletFromMnemonic(mnemonic, "");
+      pendingWallet = { seed: w.seed, mnemonic: w.mnemonic, secret: w.secret, address: w.address, mode: "full" };
+      location.hash = "#/backup";
+    } catch (e) {
+      alert(e.message);
+    }
+  });
+
+  // backup confirm / save
+  $("#backup-confirm").addEventListener("change", (ev) => {
+    $("#btn-backup-save").disabled = !ev.target.checked;
+  });
+  $("#btn-copy-seed").addEventListener("click", () => {
+    if (pendingWallet) copyText(pendingWallet.seed);
+  });
+  $("#btn-copy-mnemonic").addEventListener("click", () => {
+    if (pendingWallet && pendingWallet.mnemonic) copyText(pendingWallet.mnemonic);
+  });
+  $("#btn-backup-save").addEventListener("click", () => {
+    if (!pendingWallet || !$("#backup-confirm").checked) return;
+    try {
+      const toSave = { secret: pendingWallet.secret, mode: "full" };
+      if (pendingWallet.mnemonic) toSave.mnemonic = pendingWallet.mnemonic;
+      saveWallet(toSave);
+      pendingWallet = null;
+      walletRenderedFor = null;
+      location.hash = "#/wallet";
+    } catch (e) {
+      $("#backup-msg").textContent = e.message || String(e);
+    }
+  });
+
+  // import
+  $("#btn-import").addEventListener("click", async () => {
+    const msg = $("#import-msg");
+    msg.textContent = "";
+    const raw = $("#import-secret").value.trim();
+    const mode = document.querySelector('input[name="imode"]:checked').value;
+    const passphrase = $("#import-passphrase").value || "";
+    let secret = null, mnemonic = null;
+    const candidate = raw.toLowerCase();
+    if (HEX128.test(candidate)) {
+      try { secret = ObsdCrypto.importWallet(candidate).secret; } catch (e) { msg.textContent = t("err_bad_secret"); return; }
+    } else {
+      try {
+        const w = await ObsdBip39.walletFromMnemonic(raw, passphrase);
+        secret = w.secret;
+        mnemonic = w.mnemonic;
+      } catch (e) { msg.textContent = t("err_bad_secret"); return; }
+    }
+    try {
+      const toSave = { secret, mode };
+      if (mnemonic) toSave.mnemonic = mnemonic;
+      saveWallet(toSave);
+      walletRenderedFor = null;
+      $("#import-secret").value = "";
+      $("#import-passphrase").value = "";
+      location.hash = "#/wallet";
+    } catch (e) {
+      msg.textContent = e.message || String(e);
+    }
+  });
+
+  // rpc settings
+  $("#btn-rpc-save").addEventListener("click", () => {
+    const u = $("#rpc-url").value.trim();
+    if (!/^https?:\/\//i.test(u)) { $("#rpc-msg").textContent = "https://…"; return; }
+    try { localStorage.setItem(LS_RPC, u); } catch (e) { /* ignore */ }
+    $("#rpc-msg").textContent = t("rpc_saved");
+    setTimeout(() => { $("#rpc-msg").textContent = ""; }, 1800);
+  });
+  $("#btn-rpc-reset").addEventListener("click", () => {
+    try { localStorage.removeItem(LS_RPC); } catch (e) { /* ignore */ }
+    $("#rpc-url").value = defaultRpcUrl();
+    $("#rpc-msg").textContent = t("rpc_default");
+    setTimeout(() => { $("#rpc-msg").textContent = ""; }, 1800);
+  });
+
+  // wallet actions
+  $("#btn-copy-addr").addEventListener("click", () => {
+    copyText($("#wallet-address").textContent, $("#copy-status"));
+  });
+  $("#btn-refresh").addEventListener("click", () => {
+    const w = loadWallet();
+    if (w) refreshWallet(w);
+  });
+  $("#btn-send").addEventListener("click", () => {
+    const w = loadWallet();
+    if (w && w.mode !== "watch") doSend(w);
+  });
+  $("#btn-lock").addEventListener("click", () => {
+    clearWallet();
+    walletRenderedFor = null;
+    location.hash = "#/";
+  });
+
+  window.addEventListener("hashchange", route);
+}
+
+/* ============================== boot ============================== */
+
+booted = true;
+applyLang(detectLang());
+bindEvents();
+if (!loadWallet() && (location.hash || "").indexOf("#/wallet") === 0) location.hash = "#/";
+route();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obsidian SDK — демо</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; margin-top: 2rem; border-bottom: 1px solid #30363d; padding-bottom: .3rem; }
+  code, pre { background: #161b22; border: 1px solid #30363d; border-radius: 6px; font-size: .85rem; }
+  code { padding: .1rem .35rem; } pre { padding: .8rem; overflow-x: auto; }
+  input, button { font: inherit; padding: .45rem .7rem; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: inherit; }
+  button { cursor: pointer; background: #1f6feb; border-color: #1f6feb; } button:hover { background: #388bfd; }
+  input { width: 100%; box-sizing: border-box; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; }
+  .ok { color: #3fb950; } .err { color: #f85149; } .muted { color: #8b949e; }
+  #log { white-space: pre-wrap; min-height: 3rem; }
+</style>
+</head>
+<body>
+<h1>Obsidian SDK <span class="muted">— демо-страница</span></h1>
+<p class="muted">Библиотека: <code>sdk/js/obsidian-sdk.js</code> (UMD, без сборки). Подключите её и получайте доступ к узлу/шлюзу из браузера.</p>
+
+<h2>Подключение</h2>
+<pre>&lt;script src="sdk/js/obsidian-sdk.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const ob = ObsidianSDK.create({
+    baseUrl: "https://ваш-шлюз",   // или прямой адрес узла
+    apiKey:  "…",                  // X-API-Key, если шлюз требует
+  });
+&lt;/script&gt;</pre>
+
+<h2>Живая проверка (шлюз)</h2>
+<div class="row">
+  <input id="gw" placeholder="https://gateway.example (или https://host/obsidian)">
+  <input id="key" placeholder="X-API-Key (необязательно)" style="max-width:220px">
+</div>
+<div class="row">
+  <button id="btnInfo">get_info</button>
+  <button id="btnInvoice">Создать инвойс (1 OBS)</button>
+  <button id="btnPoll">Проверить оплату</button>
+</div>
+<pre id="log" class="muted">результат появится здесь…</pre>
+
+<h2>Webhook (проверка подписи)</h2>
+<p>Шлюз присылает POST на ваш <code>callback_url</code> с заголовками
+<code>X-Obsidian-Event</code>, <code>X-Obsidian-Timestamp</code> и
+<code>X-Obsidian-Signature: sha256=&lt;hex&gt;</code> — HMAC-SHA256 от raw-тела, ключ <code>callback_secret</code>
+(возвращается один раз при создании инвойса).</p>
+<pre>// Браузер (WebCrypto):
+const ok = await ObsidianSDK.verifyWebhook({
+  body: rawBody,                 // ТОЧНО как получено, не JSON.parse!
+  signature: req.headers["x-obsidian-signature"],
+  secret: savedCallbackSecret,
+});
+
+// Node: см. sdk/js/webhook-node-example.js (crypto.createHmac + timingSafeEqual)</pre>
+
+<h2>API</h2>
+<ul>
+  <li><code>getInfo()</code>, <code>getHeight()</code>, <code>getRecentBlocks(limit)</code>, <code>getBlock(height)</code>, <code>getTx(txid)</code></li>
+  <li><code>getBalance(secret, from)</code>, <code>scan(secret, from)</code>, <code>send(secret, address, amount, fee?)</code>, <code>submitTx(hex)</code></li>
+  <li><code>getDepositsAddress(label)</code>, <code>getDepositsPayments(label)</code> — детерминированные депозитные адреса для бирж</li>
+  <li><code>createInvoice({amountAtoms, label, callbackUrl, confirmations, ttlSec})</code>, <code>checkPayment(id)</code>, <code>waitForPayment(id, opts)</code></li>
+  <li><code>verifyWebhook({body, signature, secret})</code></li>
+</ul>
+
+<script src="js/obsidian-sdk.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let lastInvoice = null;
+
+function client() {
+  const gw = $("gw").value.trim();
+  if (!gw) throw new Error("укажите адрес шлюза");
+  return ObsidianSDK.create({ baseUrl: gw, apiKey: $("key").value.trim() || null, timeoutMs: 15000 });
+}
+function log(msg, cls) { $("log").className = cls || ""; $("log").textContent = msg; }
+
+$("btnInfo").onclick = async () => {
+  try {
+    const info = await client().getInfo();
+    log(JSON.stringify(info, null, 2), "ok");
+  } catch (e) { log("Ошибка: " + e.message, "err"); }
+};
+
+$("btnInvoice").onclick = async () => {
+  try {
+    const inv = await client().createInvoice({ amountAtoms: 1000000, label: "demo-" + Date.now(), confirmations: 1 });
+    lastInvoice = inv;
+    log(JSON.stringify({ id: inv.id, address: inv.address, amount_atoms: inv.amount_atoms, state: inv.state, check_url: inv.check_url }, null, 2), "ok");
+  } catch (e) { log("Ошибка: " + e.message, "err"); }
+};
+
+$("btnPoll").onclick = async () => {
+  if (!lastInvoice) { log("Сначала создайте инвойс", "err"); return; }
+  try {
+    const inv = await client().checkPayment(lastInvoice.id);
+    log(JSON.stringify(inv, null, 2), inv.state === "paid" ? "ok" : "");
+  } catch (e) { log("Ошибка: " + e.message, "err"); }
+};
+</script>
+</body>
+</html>

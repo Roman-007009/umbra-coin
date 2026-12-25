@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obsidian — Exchanges &amp; Integrators</title>
+<style>
+  :root {
+    --bg:#0A0B0F; --surface:#12141B; --surface-2:#171A23;
+    --text:#ECEEF4; --muted:#98A0B3; --accent:#E8613C;
+    --accent-soft:rgba(232,97,60,.14); --line:rgba(255,255,255,.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:0 20px; }
+  header { border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(10,11,15,.9); backdrop-filter:blur(8px); z-index:5; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; }
+  .logo { font-weight:800; font-size:17px; text-decoration:none; color:var(--text); }
+  .logo b { color:var(--accent); }
+  nav { display:flex; gap:14px; align-items:center; }
+  nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+  nav a:hover { color:var(--text); }
+  .lang button { background:var(--surface-2); color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer; }
+  .lang button.on { color:var(--accent); border-color:var(--accent); }
+  .hero { padding:56px 0 28px; }
+  .tag { display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:3px 12px; font-size:12px; font-weight:700; margin-bottom:12px; }
+  h1 { font-size:32px; margin:0 0 10px; }
+  .lede { color:var(--muted); font-size:16px; max-width:640px; }
+  section { padding:28px 0; }
+  h2 { font-size:20px; margin:0 0 14px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 8px; font-size:15px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  pre { background:#07080C; border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:12.5px; line-height:1.5; }
+  code { font-family:ui-monospace,Consolas,monospace; }
+  .k { color:var(--accent); } .c { color:#5B6478; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+  td code { color:var(--accent); }
+  ul { margin:0; padding-left:20px; color:var(--muted); }
+  li { margin-bottom:6px; }
+  a { color:var(--accent); }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:13px; padding:22px 0 30px; margin-top:30px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:720px) { .grid2 { grid-template-columns:1fr; } h1 { font-size:26px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="../">OBSID<b>IAN</b></a>
+    <nav>
+      <a href="../" data-i18n="nav_home">Главная</a>
+      <a href="../explorer/" data-i18n="nav_explorer">Обозреватель</a>
+      <a href="../wallets/" data-i18n="nav_wallets">Кошельки</a>
+      <div class="lang">
+        <button data-lang="ru">RU</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="tag" data-i18n="tag">для бирж и интеграторов</span>
+    <h1 data-i18n="title">Интеграция OBSD</h1>
+    <p class="lede" data-i18n="lede">Всё, что нужно бирже, платёжному сервису или кошельку для подключения к сети Obsidian: публичные read-only эндпоинты, примеры запросов и политика подтверждений.</p>
+  </div>
+
+  <section>
+    <h2 data-i18n="endpoints_h">Публичные эндпоинты</h2>
+    <div class="card">
+      <table>
+        <tr><th data-i18n="th_method">Метод</th><th data-i18n="th_desc">Назначение</th><th data-i18n="th_params">Параметры</th></tr>
+        <tr><td><code>get_info</code></td><td data-i18n="m_info">Состояние сети: высота, версия, сложность</td><td>—</td></tr>
+        <tr><td><code>get_recent_blocks</code></td><td data-i18n="m_recent">Последние блоки</td><td><code>{limit}</code></td></tr>
+        <tr><td><code>get_block</code></td><td data-i18n="m_block">Блок по высоте или id</td><td><code>{height}</code> / <code>{id}</code></td></tr>
+        <tr><td><code>get_tx</code></td><td data-i18n="m_tx">Транзакция по txid</td><td><code>{txid}</code></td></tr>
+        <tr><td><code>get_utxo</code></td><td data-i18n="m_utxo">Неизрасходованный выход</td><td><code>{txid, out_idx}</code></td></tr>
+        <tr><td><code>get_txpool</code></td><td data-i18n="m_pool">Транзакции в мемпуле</td><td>—</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 data-i18n="base_h">Базовый URL</h3>
+      <p><code>POST https://ceet.fun:9443/obsidian/api/rpc</code> — JSON-RPC 2.0, только чтение, CORS открыт. Запасной адрес: <code>https://ceet.fun/obsidian/api/rpc</code> (порт 443).</p>
+    </div>
+    <pre><code><span class="c"># пример: состояние сети</span>
+curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
+
+<span class="c"># пример: блок по высоте</span>
+curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"get_block","params":{"height":1}}'</code></pre>
+  </section>
+
+  <section>
+    <h2 data-i18n="policy_h">Политика подтверждений и синхронизации</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i18n="p1_t">Зачисления депозитов</h3>
+        <p data-i18n="p1_d">Кредитовать депозиты после 6 подтверждений (get_block по высоте + сверка хеша предыдущего блока). Мемпуле не доверять: get_txpool показывает только ожидание.</p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="p2_t">Синхронизация</h3>
+        <p data-i18n="p2_d">Начинайте с высоты 0 и идите последовательно через get_block; при разрыве — повторная сверка tip от get_info. Блоки необратимы после 6 подтверждений.</p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="p3_t">Выводы</h3>
+        <p data-i18n="p3_d">Гейтвей read-only: отправка выполняется из кошелька (CLI) с приватным ключом. Ключи биржи храните вне серверов синхронизации.</p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="p4_t">Единицы</h3>
+        <p data-i18n="p4_d">Суммы в атомах: 1 OBSD = 100 atoms. Тикер — OBSD. Комиссия сети — 0.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="listing_h">Чек-лист листинга</h2>
+    <ul>
+      <li data-i18n="l1">Рабочая нода и публичные read-only эндпоинты — ✅ доступно</li>
+      <li data-i18n="l2">Блок-обозреватель и API-документация — ✅ доступно</li>
+      <li data-i18n="l3">Кошелёк для горячих/холодных кошельков (CLI) — ✅ доступно</li>
+      <li data-i18n="l4">Платёжный виджет для мерчантов — ✅ доступно</li>
+      <li data-i18n="l5">Webhooks о новых блоках/транзакциях — в разработке</li>
+      <li data-i18n="l6">Листинг на CEX/DEX — по договорённости; свяжитесь через официальный канал</li>
+    </ul>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">© 2026 Obsidian · <a href="../" data-i18n="foot_home">на главную</a> · <a href="../explorer/" data-i18n="foot_explorer">обозреватель</a></div>
+</footer>
+
+<script>
+"use strict";
+var I18N = {
+  ru: {
+    nav_home: "Главная", nav_explorer: "Обозреватель", nav_wallets: "Кошельки",
+    tag: "для бирж и интеграторов", title: "Интеграция OBSD",
+    lede: "Всё, что нужно бирже, платёжному сервису или кошельку для подключения к сети Obsidian: публичные read-only эндпоинты, примеры запросов и политика подтверждений.",
+    endpoints_h: "Публичные эндпоинты", th_method: "Метод", th_desc: "Назначение", th_params: "Параметры",
+    m_info: "Состояние сети: высота, версия, сложность", m_recent: "Последние блоки",
+    m_block: "Блок по высоте или id", m_tx: "Транзакция по txid", m_utxo: "Неизрасходованный выход", m_pool: "Транзакции в мемпуле",
+    base_h: "Базовый URL",
+    policy_h: "Политика подтверждений и синхронизации",
+    p1_t: "Зачисления депозитов", p1_d: "Кредитовать депозиты после 6 подтверждений (get_block по высоте + сверка хеша предыдущего блока). Мемпуле не доверять: get_txpool показывает только ожидание.",
+    p2_t: "Синхронизация", p2_d: "Начинайте с высоты 0 и идите последовательно через get_block; при разрыве — повторная сверка tip от get_info. Блоки необратимы после 6 подтверждений.",
+    p3_t: "Выводы", p3_d: "Гейтвей read-only: отправка выполняется из кошелька (CLI) с приватным ключом. Ключи биржи храните вне серверов синхронизации.",
+    p4_t: "Единицы", p4_d: "Суммы в атомах: 1 OBSD = 100 atoms. Тикер — OBSD. Комиссия сети — 0.",
+    listing_h: "Чек-лист листинга",
+    l1: "Рабочая нода и публичные read-only эндпоинты — ✅ доступно",
+    l2: "Блок-обозреватель и API-документация — ✅ доступно",
+    l3: "Кошелёк для горячих/холодных кошельков (CLI) — ✅ доступно",
+    l4: "Платёжный виджет для мерчантов — ✅ доступно",
+    l5: "Webhooks о новых блоках/транзакциях — в разработке",
+    l6: "Листинг на CEX/DEX — по договорённости; свяжитесь через официальный канал",
+    foot_home: "на главную", foot_explorer: "обозреватель"
+  },
+  en: {
+    nav_home: "Home", nav_explorer: "Explorer", nav_wallets: "Wallets",
+    tag: "for exchanges & integrators", title: "OBSD integration",
+    lede: "Everything an exchange, payment service or wallet needs to connect to the Obsidian network: public read-only endpoints, request examples and confirmation policy.",
+    endpoints_h: "Public endpoints", th_method: "Method", th_desc: "Purpose", th_params: "Params",
+    m_info: "Network state: height, version, difficulty", m_recent: "Recent blocks",
+    m_block: "Block by height or id", m_tx: "Transaction by txid", m_utxo: "Unspent output", m_pool: "Mempool transactions",
+    base_h: "Base URL",
+    policy_h: "Confirmation & sync policy",
+    p1_t: "Deposit crediting", p1_d: "Credit deposits after 6 confirmations (get_block by height + verify the previous block hash). Never trust the mempool: get_txpool shows pending only.",
+    p2_t: "Synchronization", p2_d: "Start at height 0 and walk forward with get_block; on a gap, re-check the tip via get_info. Blocks are irreversible after 6 confirmations.",
+    p3_t: "Withdrawals", p3_d: "The gateway is read-only: sending happens from a wallet (CLI) holding the private key. Keep exchange keys off sync servers.",
+    p4_t: "Units", p4_d: "Amounts in atoms: 1 OBSD = 100 atoms. Ticker: OBSD. Network fee: 0.",
+    listing_h: "Listing checklist",
+    l1: "Running node with public read-only endpoints — ✅ available",
+    l2: "Block explorer and API docs — ✅ available",
+    l3: "Hot/cold wallet (CLI) — ✅ available",
+    l4: "Merchant payment widget — ✅ available",
+    l5: "Webhooks for new blocks/transactions — in development",
+    l6: "CEX/DEX listing — by agreement; contact via the official channel",
+    foot_home: "home", foot_explorer: "explorer"
+  }
+};
+function currentLang() {
+  try { var l = localStorage.getItem("obsidian-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
+  return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
+}
+function applyLang(lang) {
+  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  var dict = I18N[lang] || I18N.ru;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(function (n) {
+    var k = n.getAttribute("data-i18n");
+    if (dict[k] != null) n.textContent = dict[k];
+  });
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.classList.toggle("on", b.getAttribute("data-lang") === lang);
+  });
+}
+document.querySelectorAll(".lang button").forEach(function (b) {
+  b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang")); });
+});
+applyLang(currentLang());
+</script>
+</body>
+</html>
