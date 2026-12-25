@@ -81,7 +81,9 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
 1. **Прод-шлюз: `allowed_origins` + передеплой** — для боевой работы виджетов из браузера
    нужен CORS-список доменов в `gateway.json` на сервере и перезапуск (сейчас пустой = CORS off).
 2. **Smoke-скрипты на боевом сервере** — после передеплоя прогнать health/invoice/explorer против прода.
-3. **crypto-core**: убрать неиспользуемые `serde`/`thiserror` (бэклог этапа 1).
+3. ~~**crypto-core**: убрать неиспользуемые `serde`/`thiserror`~~ — **сделано**: в `crypto-core/Cargo.toml`
+   остались только audited-примитивы (curve25519-dalek, ed25519-dalek, blake2, sha2, rand) + proptest
+   в dev-зависимостях; `serde`/`thiserror` удалены, сборка и 15 тестов зелёные.
 4. ~~**Эксплорер**: Lighthouse mobile ≥ 80~~ — **сделано**: Lighthouse 13.9 (mobile, 127.0.0.1):
    performance 99, accessibility 100, best-practices 100, SEO 100. Автообновление polling'ом —
    сделано (30s + мгновенное обновление при возврате на вкладку). Попутно dev-сервер сайта теперь
@@ -95,6 +97,13 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
    (создание кошелька падало с «word count must be … got 2»).
 6. **Партнёрские API-ключи**: включить `require_api_key` для write-потребителей при необходимости.
 7. UFW на сервере намеренно не включался (инфраструктура FirstVDS; не трогать без решения владельца).
+8. **Git remote (резервная копия)** — репозиторий локальный, remote не настроен. Когда появится
+   хост (GitHub/Gitea/свой), выполнить:
+   ```powershell
+   git -C D:\newcoin remote add origin <URL>
+   git -C D:\newcoin push -u origin main --tags
+   ```
+   Теги: `v0.1.0` (релиз этапа), актуальный HEAD — `70bee99`.
 
 ---
 
