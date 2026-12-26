@@ -10,6 +10,16 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
 
 ---
 
+## Обновление 2026-12-26 (подготовка к публичному релизу)
+
+- **Авто-майнинг в узле**: флаги `--mine <адрес>` и `--mine-interval <сек>` (по умолчанию 60). Фоновая задача майнит блок с наградой на адрес; адрес — 32 hex (raw spend-pubkey) или 64 hex (view||spend, stealth). Новые helper'ы `rpc::parse_mine_target` / `rpc::mine_block_local` (майнинг + apply_block + удаление из mempool + broadcast). Проверено локально на копии базы (высота 19→24 за ~16 с) и на проде (в журнале «авто-майнинг: блок, высота 22»).
+- **keygen**: бинарь `e2e/src/bin/keygen.rs` — генерирует 12-слов мнемонику и JSON `{mnemonic, secret, address}` для создания bootstrap-кошелька.
+- **Прод (188.120.234.84)**: bootstrap-кошелёк создан и пополнен (адрес `9ba2ffe8…c4d5`, файл `/opt/obsidian/bootstrap-wallet.json`, chmod 600); send через публичный шлюз 18090 проверен живьём (txid `00de5b71…83fc4`); весь workspace пересобран на сервере, новые obsidian-node/obsidian-gateway задеплоены (бэкапы `.bak-mine`), в юнит узла добавлен `--mine <bootstrap> --mine-interval 60` — сеть майнит сама.
+- **Безопасность**: аудит прав на проде — `bootstrap-wallet.json`, `chain.deposit_master`, `chain.identity` = 600; исправлен код `net::load_or_create_identity` — новый identity-файл теперь создаётся сразу с 0600 (содержит приватный ключ). Whitelist шлюза остаётся узким (13 методов, `mine_block` и админ-методы наружу не торчат); RPC узла только на 127.0.0.1.
+- **Тесты**: `cargo test --workspace` — все ~170 тестов зелёные; E2E-смоук `obsidian-e2e` — все проверки пройдены («вывод средств работает»), включая негативные кейсы (битый secret, нулевой баланс, битый адрес майнинга).
+
+---
+
 ## Редизайн сайта (2026-12-26)
 - index.html полностью переписан: тёмная премиальная тема, Cormorant Garamond (display) + Manrope (body) + JetBrains Mono, все шрифты self-hosted (67 woff2, latin+cyrillic, @font-face + unicode-range).
 - Анимации: GSAP 3.12.5 + ScrollTrigger (self-hosted vendor/gsap.min.js, vendor/ScrollTrigger.min.js — CDN запрещён CSP). Hero-таймлайн, ScrollTrigger.batch для .reveal, выезд h2, road-fill scrub на дорожной карте, SVG ring-art с вращением. Reduced-motion fallback: класс .no-motion, всё видно без JS.

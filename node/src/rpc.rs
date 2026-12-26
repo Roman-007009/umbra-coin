@@ -598,28 +598,9 @@ fn mine_block(state: &AppState, params: &Value, id: Value) -> Value {
         Some(a) => a,
         None => return rpc_error(id, -32602, "нужен параметр address".to_string()),
     };
-    let bytes = match hex_decode(addr_hex) {
-        Some(b) if b.len() == 32 || b.len() == 64 => b,
-        Some(_) => {
-            return rpc_error(
-                id,
-                -32602,
-                "address: нужно 32 байта (raw spend-pubkey) или 64 байта (view||spend)".to_string(),
-            )
-        }
-        None => return rpc_error(id, -32602, "address: не hex".to_string()),
-    };
-    let target = if bytes.len() == 64 {
-        // Stealth-адрес: первая половина — view, вторая — spend.
-        let mut view = [0u8; 32];
-        let mut spend = [0u8; 32];
-        view.copy_from_slice(&bytes[..32]);
-        spend.copy_from_slice(&bytes[32..]);
-        crate::miner::RewardTarget::Stealth(PublicAddress { view, spend })
-    } else {
-        let mut pk = [0u8; 32];
-        pk.copy_from_slice(&bytes);
-        crate::miner::RewardTarget::Raw(pk)
+    let target = match parse_mine_target(addr_hex) {
+        Ok(t) => t,
+        Err(msg) => return rpc_error(id, -32602, msg),
     };
 
     // Майнинг (упаковка + PoW) под локом mempool, чтобы блок и удаление не разъезжались.
@@ -654,6 +635,52 @@ fn mine_block(state: &AppState, params: &Value, id: Value) -> Value {
             "txs_packed": removed,
         }
     })
+}
+
+/// Разбор адреса майнинга: 32 байта hex (raw spend-pubkey) или 64 байта hex
+/// (view||spend — stealth-адрес).
+fn parse_mine_target(addr_hex: &str) -> std::result::Result<crate::miner::RewardTarget, String> {
+    let bytes = hex_decode(addr_hex).ok_or("address: не hex".to_string())?;
+    match bytes.len() {
+        32 => {
+            let mut pk = [0u8; 32];
+            pk.copy_from_slice(&bytes);
+            Ok(crate::miner::RewardTarget::Raw(pk))
+        }
+        64 => {
+            // Stealth-адрес: первая половина — view, вторая — spend.
+            let mut view = [0u8; 32];
+            let mut spend = [0u8; 32];
+            view.copy_from_slice(&bytes[..32]);
+            spend.copy_from_slice(&bytes[32..]);
+            Ok(crate::miner::RewardTarget::Stealth(PublicAddress { view, spend }))
+        }
+        n => Err(format!(
+            "address: нужно 32 байта (raw spend-pubkey) или 64 байта (view||spend), получено {n}"
+        )),
+    }
+}
+
+/// Локальный майнинг (флаг --mine узла): намайнить следующий блок с наградой
+/// на указанный адрес. Семантика та же, что у RPC-метода mine_block.
+pub fn mine_block_local(state: &AppState, addr_hex: &str) -> Result<u64, String> {
+    let target = parse_mine_target(addr_hex)?;
+    let mined = {
+        let mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
+        crate::miner::mine_block(&state.db, &mp, target, unix_now())
+            .map_err(|e| format!("майнинг: {e}"))?
+    };
+    state.db
+        .apply_block(&mined.block)
+        .map_err(|e| format!("применение блока: {e}"))?;
+    {
+        let mut mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
+        mp.remove_txs(&mined.packed_txs);
+    }
+    if let Some(handle) = &state.p2p {
+        handle.broadcast_block(mined.block.to_bytes());
+    }
+    Ok(state.db.head().ok().flatten().map(|h| h.height).unwrap_or(0))
 }
 
 fn get_info(state: &AppState) -> storage::Result<Value> {

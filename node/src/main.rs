@@ -24,6 +24,10 @@ struct Args {
     peers: Vec<String>,
     no_p2p: bool,
     identity_path: PathBuf,
+    /// Авто-майнинг: адрес для наград (32 hex raw spend-pubkey или 64 hex view||spend).
+    mine_address: Option<String>,
+    /// Интервал авто-майнинга в секундах.
+    mine_interval: u64,
 }
 
 fn parse_args() -> Args {
@@ -34,6 +38,8 @@ fn parse_args() -> Args {
     let mut peers: Vec<String> = Vec::new();
     let mut no_p2p = false;
     let mut identity_path: Option<PathBuf> = None;
+    let mut mine_address: Option<String> = None;
+    let mut mine_interval: u64 = 60;
 
     let mut i = 0;
     while i < args.len() {
@@ -68,6 +74,17 @@ fn parse_args() -> Args {
                 no_p2p = true;
                 i += 1;
             }
+            "--mine" => {
+                mine_address = args.get(i + 1).cloned();
+                i += 2;
+            }
+            "--mine-interval" => {
+                mine_interval = args
+                    .get(i + 1)
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or_else(|| fail("--mine-interval: нужно число секунд"));
+                i += 2;
+            }
             other => {
                 eprintln!("node: неизвестный аргумент: {}", other);
                 std::process::exit(2);
@@ -90,6 +107,8 @@ fn parse_args() -> Args {
         peers,
         no_p2p,
         identity_path,
+        mine_address,
+        mine_interval,
     }
 }
 
@@ -163,12 +182,33 @@ async fn main() {
         Some(handle)
     };
 
-    let app = rpc::router(rpc::AppState {
+    let app_state = rpc::AppState {
         db: Arc::clone(&db),
         mempool: Arc::clone(&mempool),
         p2p: p2p_handle,
         deposit_master,
-    });
+    };
+
+    // Авто-майнинг (--mine): фоновая задача майнит блок с наградой на указанный
+    // адрес через заданный интервал. Это наполняет цепь выходами, необходимыми
+    // для транзакций (ring size 16), и выдаёт награды владельцу узла.
+    if let Some(addr) = args.mine_address {
+        let interval = args.mine_interval.max(1);
+        eprintln!("авто-майнинг: адрес {addr}, интервал {interval}s");
+        let st = app_state.clone();
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(interval));
+            loop {
+                ticker.tick().await;
+                match rpc::mine_block_local(&st, &addr) {
+                    Ok(h) => eprintln!("авто-майнинг: блок, высота {h}"),
+                    Err(e) => eprintln!("авто-майнинг: {e}"),
+                }
+            }
+        });
+    }
+
+    let app = rpc::router(app_state);
     let listener = tokio::net::TcpListener::bind(args.rpc_addr)
         .await
         .unwrap_or_else(|e| fail(&format!("RPC bind {}: {}", args.rpc_addr, e)));

@@ -12,6 +12,7 @@ members = [
     "sdk",
     "miner-ui",
     "wallet-ui",
+    "e2e",
 ]
 
 [workspace.package]

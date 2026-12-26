@@ -274,6 +274,12 @@ pub fn load_or_create_identity(path: &std::path::Path) -> std::result::Result<id
         }
         std::fs::write(path, hex_encode(&encoded))
             .map_err(|e| Error::Io(format!("запись {}: {e}", path.display())))?;
+        // Файл содержит приватный ключ — только для владельца.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+        }
         println!("[p2p] создана новая идентичность: {}", path.display());
         Ok(kp)
     }
