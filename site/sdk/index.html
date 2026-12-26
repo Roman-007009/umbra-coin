@@ -51,7 +51,7 @@
 <pre>// Браузер (WebCrypto):
 const ok = await UmbraCoinSDK.verifyWebhook({
   body: rawBody,                 // ТОЧНО как получено, не JSON.parse!
-  signature: req.headers["x-obsidian-signature"],
+  signature: req.headers["x-umbra-signature"],
   secret: savedCallbackSecret,
 });
 

@@ -4,7 +4,7 @@
 
 const I18N = {
   ru: {
-    page_title: "UMBRA — кошелёк",
+    page_title: "UmbraCoin — кошелёк",
     nav_wallet: "кошелёк",
     landing_title: "Кошелёк UmbraCoin",
     landing_sub: "Ключи генерируются в вашем браузере и не покидают его, кроме как в запросах к вашему узлу. Баланс и история — через scan, отправка — через send.",
@@ -78,7 +78,7 @@ const I18N = {
     dash: "—"
   },
   en: {
-    page_title: "UMBRA — wallet",
+    page_title: "UmbraCoin — wallet",
     nav_wallet: "wallet",
     landing_title: "UmbraCoin Wallet",
     landing_sub: "Keys are generated in your browser and leave it only as requests to your node. Balance and history via scan, sending via send.",
@@ -198,7 +198,7 @@ function saveWallet(w) { localStorage.setItem(LS_WALLET, JSON.stringify(w)); }
 function clearWallet() { try { localStorage.removeItem(LS_WALLET); } catch (e) { /* ignore */ } }
 
 function defaultRpcUrl() {
-  return ((window.UMBRA_GATEWAY || "/obsidian/api").replace(/\/+$/, "")) + "/rpc";
+  return ((window.UMB_GATEWAY || "/umbra/api").replace(/\/+$/, "")) + "/rpc";
 }
 function rpcUrl() {
   try {

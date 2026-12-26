@@ -85,7 +85,7 @@ Two options:
 ## Public endpoints
 
 - Site (wallet, explorer, docs): https://ceet.fun
-- Public JSON-RPC: `https://ceet.fun:9443/obsidian/api/rpc`
+- Public JSON-RPC: `https://ceet.fun:9443/umbra/api/rpc`
 
 ## A word on safety
 

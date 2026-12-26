@@ -44,7 +44,7 @@ systemctl status umbra-node umbra-gateway
 ## 4. Reverse-proxy (порт 9443)
 
 Шлюз слушает `127.0.0.1:18090`. Наружу он уже опубликован как
-`https://ceet.fun:9443/obsidian/api` — проверить, что reverse-proxy (Caddy) проксирует на
+`https://ceet.fun:9443/umbra/api` — проверить, что reverse-proxy (Caddy) проксирует на
 `127.0.0.1:18090` и пробрасывает заголовки `Origin`, `X-UmbraCoin-*`.
 Нода (18089) наружу НЕ публикуется.
 
@@ -65,12 +65,12 @@ sudo chmod +x /opt/obsidian/deploy/*.sh
 ```bash
 curl -s -X POST http://127.0.0.1:18089/ -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
-curl -sk -X POST https://ceet.fun:9443/obsidian/api/rpc -H 'Content-Type: application/json' \
+curl -sk -X POST https://ceet.fun:9443/umbra/api/rpc -H 'Content-Type: application/json' \
   -H 'Origin: https://ceet.fun' -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 # в ответе заголовка Access-Control-Allow-Origin должен быть https://ceet.fun
 ```
 
-Затем: создать инвойс через `POST /obsidian/api/invoice` и проверить
+Затем: создать инвойс через `POST /umbra/api/invoice` и проверить
 CORS-заголовки preflight-запросом (`OPTIONS`).
 
 ## 7. Тестнет перед мейннетом

@@ -8,7 +8,7 @@ codebases; cryptographic primitives come from well-audited Rust crates.
 **License:** MIT
 **Live network:** mainnet is running — site, wallet, explorer and public RPC
 at [ceet.fun](https://ceet.fun)
-**Public RPC:** `https://ceet.fun:9443/obsidian/api/rpc`
+**Public RPC:** `https://ceet.fun:9443/umbra/api/rpc`
 **Guide:** [docs/USAGE.md](docs/USAGE.md) — how to get a wallet, send coins
 and run a node
 **Source:** [github.com/yakubin1roman-blip/umbra-coin](https://github.com/yakubin1roman-blip/umbra-coin)

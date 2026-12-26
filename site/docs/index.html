@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="UmbraCoin JSON-RPC API — документация: методы, примеры на curl, Python, JavaScript, Go и Rust, OpenAPI-схема.">
-<title>UMBRA — API (JSON-RPC)</title>
+<title>UmbraCoin — API (JSON-RPC)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -121,7 +121,7 @@
   <div class="wrap nav-in">
     <a class="logo" href="../" title="UmbraCoin">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="#0A0B0F" stroke="#E8613C" stroke-width="2"/></svg>
-      UMBRA
+      UmbraCoin
     </a>
     <span class="tag">API</span>
     <div class="nav-right">
@@ -176,7 +176,7 @@
             <tr><th>Окружение</th><th>URL</th></tr>
             <tr>
               <td>Публичная сеть (шлюз)</td>
-              <td><code>https://ceet.fun:9443/obsidian/api/rpc</code></td>
+              <td><code>https://ceet.fun:9443/umbra/api/rpc</code></td>
             </tr>
             <tr>
               <td>Локальный узел (по умолчанию)</td>
@@ -249,14 +249,14 @@
 }</code></pre>
 
           <div class="lang">curl</div>
-<pre><code>curl -s https://ceet.fun:9443/obsidian/api/rpc \
+<pre><code>curl -s https://ceet.fun:9443/umbra/api/rpc \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_info"}'</code></pre>
 
           <div class="lang">Python</div>
 <pre><code>import requests
 
-RPC = "https://ceet.fun:9443/obsidian/api/rpc"
+RPC = "https://ceet.fun:9443/umbra/api/rpc"
 
 def rpc(method, params=None, rid=1):
     r = requests.post(RPC, json={
@@ -270,7 +270,7 @@ def rpc(method, params=None, rid=1):
 print(rpc("get_info")["head"]["height"])</code></pre>
 
           <div class="lang">JavaScript</div>
-<pre><code>const RPC = "https://ceet.fun:9443/obsidian/api/rpc";
+<pre><code>const RPC = "https://ceet.fun:9443/umbra/api/rpc";
 
 async function rpc(method, params = {}) {
   const res = await fetch(RPC, {
@@ -296,7 +296,7 @@ import (
 	"net/http"
 )
 
-const rpcURL = "https://ceet.fun:9443/obsidian/api/rpc"
+const rpcURL = "https://ceet.fun:9443/umbra/api/rpc"
 
 type req struct {
 	JSONRPC string      `json:"jsonrpc"`
@@ -349,7 +349,7 @@ async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
         "jsonrpc": "2.0", "id": 1, "method": "get_info", "params": {}
     });
     let j: Value = client
-        .post("https://ceet.fun:9443/obsidian/api/rpc")
+        .post("https://ceet.fun:9443/umbra/api/rpc")
         .json(&amp;body)
         .send()
         .await?
@@ -691,7 +691,7 @@ async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
 
   <footer>
     <div class="wrap">
-      UMBRA · JSON-RPC 2.0 ·
+      UmbraCoin · JSON-RPC 2.0 ·
       <a href="../explorer/">обозреватель</a> ·
       <a href="../wallets/">кошельки</a> ·
       <a href="../">главная</a> ·

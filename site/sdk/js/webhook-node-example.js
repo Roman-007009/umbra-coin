@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const app = express();
 app.use("/hook", express.raw({ type: "application/json" }));
 
-const SECRET = process.env.UMBRA_WEBHOOK_SECRET || "change-me";
+const SECRET = process.env.UMB_WEBHOOK_SECRET || "change-me";
 
 function timingSafeEqual(a, b) {
   const ba = Buffer.from(a, "utf8");
