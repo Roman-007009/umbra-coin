@@ -9,6 +9,13 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
 
 ---
 
+## Редизайн сайта (2026-12-26)
+- index.html полностью переписан: тёмная премиальная тема, Cormorant Garamond (display) + Manrope (body) + JetBrains Mono, все шрифты self-hosted (67 woff2, latin+cyrillic, @font-face + unicode-range).
+- Анимации: GSAP 3.12.5 + ScrollTrigger (self-hosted vendor/gsap.min.js, vendor/ScrollTrigger.min.js — CDN запрещён CSP). Hero-таймлайн, ScrollTrigger.batch для .reveal, выезд h2, road-fill scrub на дорожной карте, SVG ring-art с вращением. Reduced-motion fallback: класс .no-motion, всё видно без JS.
+- Исправлен баг путей в assets/fonts/fonts.css (url('../assets/fonts/...') давал /assets/assets/... — заменено на './').
+- Проверено: локально (8791) и прод (https://ceet.fun:9443/obsidian/) — 0 ошибок консоли, высота сети из /health (4), EN/RU переключение, мобильный 390px без overflow, impeccable detect — замечаний нет.
+- Задеплоено scp в /opt/freedom-entry/public/obsidian/ (index.html, vendor/, assets/fonts/).
+
 ## Что готово
 
 ### Протокол и ядро
