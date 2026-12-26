@@ -2,11 +2,21 @@
 **/*.rs.bk
 Cargo.lock.bak
 
-# рантайм-данные и локальные демо-артефакты (цепочка, ключи, node_modules, логи)
+# Runtime data and local demo artifacts (chains, keys, node_modules, logs)
 /.local-demo
 
-# рабочие логи проверок
+# Working check logs
 /check*.txt
 /check_out.txt
 /expand.txt
 /smoke/
+
+# Internal planning/operations docs (kept locally, not for public release)
+/PLAN.md
+/ROADMAP.md
+/STATUS.md
+/FINAL_PLAN.md
+/GTM.md
+/WALLETS-REVIEW.md
+/SPEC.md
+/ANNOUNCEMENTS.md
