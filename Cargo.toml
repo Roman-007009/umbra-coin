@@ -19,7 +19,7 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = ""
+repository = "https://github.com/yakubin1roman-blip/obsidian-coin"
 
 [workspace.dependencies]
 curve25519-dalek = { version = "4", features = ["rand_core"] }
