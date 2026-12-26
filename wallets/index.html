@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obsidian — Кошельки и интеграции</title>
+<title>UmbraCoin — Кошельки и интеграции</title>
 <style>
   :root {
     --bg:#0A0B0F; --surface:#12141B; --surface-2:#171A23;
@@ -71,9 +71,9 @@
 
 <div class="wrap">
   <div class="hero">
-    <span class="tag" data-i18n="tag">экосистема OBSD</span>
+    <span class="tag" data-i18n="tag">экосистема UMB</span>
     <h1 data-i18n="title">Кошельки и интеграции</h1>
-    <p class="lede" data-i18n="lede">Способы принимать и отправлять OBSD: CLI-кошелёк, платёжный виджет для сайтов, Telegram Mini App и прямой доступ к JSON-RPC. Плюс генератор QR-кодов и правила безопасности.</p>
+    <p class="lede" data-i18n="lede">Способы принимать и отправлять UMB: CLI-кошелёк, платёжный виджет для сайтов, Telegram Mini App и прямой доступ к JSON-RPC. Плюс генератор QR-кодов и правила безопасности.</p>
   </div>
 
   <section>
@@ -85,7 +85,7 @@
       </div>
       <div class="card">
         <h3 data-i18n="c2_t"><a href="../widget/">Платёжный виджет</a></h3>
-        <p data-i18n="c2_d">SDK <code>ObsidianPay</code> для приёма платежей на вашем сайте: создаёт ссылку на оплату, показывает QR и статус подтверждения в реальном времени.</p>
+        <p data-i18n="c2_d">SDK <code>UmbraCoinPay</code> для приёма платежей на вашем сайте: создаёт ссылку на оплату, показывает QR и статус подтверждения в реальном времени.</p>
       </div>
       <div class="card">
         <h3 data-i18n="c3_t"><a href="../miniapp/">Telegram Mini App</a></h3>
@@ -99,9 +99,9 @@
     <div class="card">
       <h3 data-i18n="c5_t">Виджет: подключение за 3 строки</h3>
       <pre><code><span class="c" data-i18n="w_c1">&lt;!-- на странице мерчанта --&gt;</span>
-&lt;script src=<span class="k">"https://ceet.fun:9443/obsidian/widget/widget.js"</span>&gt;&lt;/script&gt;
+&lt;script src=<span class="k">"https://ceet.fun:9443/umbra/widget/widget.js"</span>&gt;&lt;/script&gt;
 &lt;script&gt;
-  ObsidianPay.<span class="k">open</span>({ amount: 10, currency: <span class="k">"OBSD"</span>, onSuccess: fn });
+  UmbraCoinPay.<span class="k">open</span>({ amount: 10, currency: <span class="k">"UMB"</span>, onSuccess: fn });
 &lt;/script&gt;</code></pre>
     </div>
   </section>
@@ -124,7 +124,7 @@
     <h2 data-i18n="sec_h">Безопасность: как не потерять средства</h2>
     <ul>
       <li data-i18n="s1"><b>Никогда</b> не вводите seed-фразу или приватный ключ на страницах, пришедших из ссылки в чате. Официальные страницы: этот сайт и обозреватель.</li>
-      <li data-i18n="s2">Проверяйте адрес в URL: <code>ceet.fun:9443/obsidian/</code>. Фишинговые копии живут на похожих доменах — сверяйте символ в символ.</li>
+      <li data-i18n="s2">Проверяйте адрес в URL: <code>ceet.fun:9443/umbra/</code>. Фишинговые копии живут на похожих доменах — сверяйте символ в символ.</li>
       <li data-i18n="s3">Перед крупной отправкой проверяйте получателя по txid/адресу в <a href="../explorer/">обозревателе</a> и ждите 6 подтверждений.</li>
       <li data-i18n="s4">Виджет и Mini App <b>не просят</b> вашу seed-фразу. Если что-то просит ключ — это мошенничество, закрывайте страницу.</li>
       <li data-i18n="s5">Храните основные суммы в «холодном» кошельке (без подключения к интернету), для трат держите небольшой остаток.</li>
@@ -134,7 +134,7 @@
 </div>
 
 <footer>
-  <div class="wrap">© 2026 Obsidian · <a href="../" data-i18n="foot_home">на главную</a> · <a href="../explorer/" data-i18n="foot_explorer">обозреватель</a> · <a href="../exchange/" data-i18n="foot_exchange">биржам</a></div>
+  <div class="wrap">© 2026 UmbraCoin · <a href="../" data-i18n="foot_home">на главную</a> · <a href="../explorer/" data-i18n="foot_explorer">обозреватель</a> · <a href="../exchange/" data-i18n="foot_exchange">биржам</a></div>
 </footer>
 
 <script src="qrcode.min.js"></script>
@@ -143,13 +143,13 @@
 var I18N = {
   ru: {
     nav_home: "Главная", nav_explorer: "Обозреватель", nav_wallets: "Кошельки", nav_exchange: "Биржам",
-    tag: "экосистема OBSD", title: "Кошельки и интеграции",
-    lede: "Способы принимать и отправлять OBSD: CLI-кошелёк, платёжный виджет для сайтов, Telegram Mini App и прямой доступ к JSON-RPC. Плюс генератор QR-кодов и правила безопасности.",
+    tag: "экосистема UMB", title: "Кошельки и интеграции",
+    lede: "Способы принимать и отправлять UMB: CLI-кошелёк, платёжный виджет для сайтов, Telegram Mini App и прямой доступ к JSON-RPC. Плюс генератор QR-кодов и правила безопасности.",
     methods_h: "Способы работы с сетью",
     c1_t: "CLI-кошелёк",
     c1_d: "Полный контроль: приватный ключ хранится у вас. Отправка — из CLI-кошелька, проверка баланса и истории — через обозреватель или RPC. Никому не передавайте seed-фразу и приватный ключ.",
     c2_t: "Платёжный виджет",
-    c2_d: "SDK ObsidianPay для приёма платежей на вашем сайте: создаёт ссылку на оплату, показывает QR и статус подтверждения в реальном времени.",
+    c2_d: "SDK UmbraCoinPay для приёма платежей на вашем сайте: создаёт ссылку на оплату, показывает QR и статус подтверждения в реальном времени.",
     c3_t: "Telegram Mini App",
     c3_d: "Лёгкий клиент внутри Telegram: баланс, история, отправка. Работает как web-app; не запрашивает и не хранит приватные ключи.",
     c4_t: "JSON-RPC напрямую",
@@ -162,7 +162,7 @@ var I18N = {
     qr_hint: "QR появится здесь",
     sec_h: "Безопасность: как не потерять средства",
     s1: "Никогда не вводите seed-фразу или приватный ключ на страницах, пришедших из ссылки в чате. Официальные страницы: этот сайт и обозреватель.",
-    s2: "Проверяйте адрес в URL: ceet.fun:9443/obsidian/. Фишинговые копии живут на похожих доменах — сверяйте символ в символ.",
+    s2: "Проверяйте адрес в URL: ceet.fun:9443/umbra/. Фишинговые копии живут на похожих доменах — сверяйте символ в символ.",
     s3: "Перед крупной отправкой проверяйте получателя по txid/адресу в обозревателе и ждите 6 подтверждений.",
     s4: "Виджет и Mini App не просят вашу seed-фразу. Если что-то просит ключ — это мошенничество, закрывайте страницу.",
     s5: "Храните основные суммы в «холодном» кошельке (без подключения к интернету), для трат держите небольшой остаток.",
@@ -172,13 +172,13 @@ var I18N = {
   },
   en: {
     nav_home: "Home", nav_explorer: "Explorer", nav_wallets: "Wallets", nav_exchange: "Exchanges",
-    tag: "OBSD ecosystem", title: "Wallets & integrations",
-    lede: "Ways to receive and send OBSD: CLI wallet, merchant payment widget, Telegram Mini App and direct JSON-RPC access. Plus a QR generator and security rules.",
+    tag: "UMB ecosystem", title: "Wallets & integrations",
+    lede: "Ways to receive and send UMB: CLI wallet, merchant payment widget, Telegram Mini App and direct JSON-RPC access. Plus a QR generator and security rules.",
     methods_h: "Ways to use the network",
     c1_t: "CLI wallet",
     c1_d: "Full control: the private key stays with you. Send from the CLI wallet, check balance and history via the explorer or RPC. Never share your seed phrase or private key.",
     c2_t: "Payment widget",
-    c2_d: "ObsidianPay SDK for accepting payments on your site: creates a payment link, shows a QR code and live confirmation status.",
+    c2_d: "UmbraCoinPay SDK for accepting payments on your site: creates a payment link, shows a QR code and live confirmation status.",
     c3_t: "Telegram Mini App",
     c3_d: "Light client inside Telegram: balance, history, sending. Runs as a web app; never asks for or stores private keys.",
     c4_t: "JSON-RPC directly",
@@ -191,7 +191,7 @@ var I18N = {
     qr_hint: "QR will appear here",
     sec_h: "Security: how not to lose your funds",
     s1: "Never enter a seed phrase or private key on pages that arrived via a chat link. Official pages: this site and the explorer.",
-    s2: "Check the URL: ceet.fun:9443/obsidian/. Phishing copies live on lookalike domains — compare character by character.",
+    s2: "Check the URL: ceet.fun:9443/umbra/. Phishing copies live on lookalike domains — compare character by character.",
     s3: "Before a large send, verify the recipient by txid/address in the explorer and wait for 6 confirmations.",
     s4: "The widget and Mini App never ask for your seed phrase. Anything that asks for a key is a scam — close the page.",
     s5: "Keep the bulk of funds in a cold wallet (offline); keep a small balance for spending.",
@@ -201,11 +201,11 @@ var I18N = {
   }
 };
 function currentLang() {
-  try { var l = localStorage.getItem("obsidian-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
+  try { var l = localStorage.getItem("umbra-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
   return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
 }
 function applyLang(lang) {
-  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  try { localStorage.setItem("umbra-lang", lang); } catch (e) {}
   var dict = I18N[lang] || I18N.ru;
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(function (n) {

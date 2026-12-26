@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obsidian — приватная криптовалюта с открытым кодом</title>
-<meta name="description" content="Obsidian — приватная P2P-криптовалюта: кольцевые подписи, сеть без серверов, нулевые комиссии. Открытый код.">
-<meta property="og:title" content="Obsidian — приватная криптовалюта">
+<title>UmbraCoin — приватная криптовалюта с открытым кодом</title>
+<meta name="description" content="UmbraCoin — приватная P2P-криптовалюта: кольцевые подписи, сеть без серверов, нулевые комиссии. Открытый код.">
+<meta property="og:title" content="UmbraCoin — приватная криптовалюта">
 <meta property="og:description" content="Кольцевые подписи, P2P-сеть без серверов, нулевые комиссии. Открытый код.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
@@ -220,7 +220,7 @@
   <div class="wrap nav-in">
     <a class="logo" href="#top">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="none" stroke="#E8613C" stroke-width="2.4"/></svg>
-      OBSIDIAN
+      UMBRA
     </a>
     <div class="nav-links">
       <a href="#network" data-i18n="nav_network"></a>
@@ -264,7 +264,7 @@
     <div class="stat"><b id="st-height">—</b><span data-i18n="stat_height"></span></div>
     <div class="stat"><b>120 с</b><span data-i18n="stat_block"></span></div>
     <div class="stat"><b>16</b><span data-i18n="stat_ring"></span></div>
-    <div class="stat"><b>0 OBSD</b><span data-i18n="stat_fee"></span></div>
+    <div class="stat"><b>0 UMB</b><span data-i18n="stat_fee"></span></div>
   </div>
 </div>
 
@@ -399,7 +399,7 @@ curl -X POST https://<span class="k">gw.example</span>/ \
 
 <footer>
   <div class="wrap">
-    <div>© 2026 Obsidian · <span data-i18n="foot_open"></span> <a href="https://github.com" rel="noopener">GitHub</a></div>
+    <div>© 2026 UmbraCoin · <span data-i18n="foot_open"></span> <a href="https://github.com" rel="noopener">GitHub</a></div>
     <div><a href="#api">API</a> · <a href="exchange/" data-i18n="foot_exch"></a> · <a href="wallets/" data-i18n="foot_wallet"></a> · <a href="#faq">FAQ</a></div>
   </div>
   <div class="wrap disclaimer" data-i18n="foot_disc"></div>
@@ -413,11 +413,11 @@ const I18N = {
   ru: {
     nav_network: "Сеть", nav_privacy: "Приватность", nav_wallet: "Кошельки", nav_explorer: "Обозреватель", nav_api: "Разработчикам", nav_faq: "Вопросы",
     hero_title: "Приватные платежи на тёмном слое сети",
-    hero_sub: "Obsidian — криптовалюта с кольцевыми подписями и P2P-сетью без центральных серверов. Никто не свяжет перевод с вашим именем, а сеть не выключить.",
+    hero_sub: "UmbraCoin — криптовалюта с кольцевыми подписями и P2P-сетью без центральных серверов. Никто не свяжет перевод с вашим именем, а сеть не выключить.",
     hero_cta_wallet: "Получить кошелёк", hero_cta_api: "API для разработчиков",
     stat_height: "Высота сети", stat_block: "Время блока", stat_ring: "Размер кольца", stat_fee: "Комиссия",
     privacy_title: "Приватность по умолчанию, а не опция",
-    privacy_lede: "Каждый перевод в Obsidian смешивается с шестнадцатью другими выходами. Для наблюдателя транзакция неотличима от чужой.",
+    privacy_lede: "Каждый перевод в UmbraCoin смешивается с шестнадцатью другими выходами. Для наблюдателя транзакция неотличима от чужой.",
     f1_t: "Кольцевые подписи CLSAG", f1_d: "Подпись собирается из 16 открытых ключей: реального и 15 ложных приманок. Вычислить, какой из них ваш, невозможно.",
     f2_t: "Сеть без серверов", f2_d: "Ноды общаются напрямую по libp2p. Нет центральной точки отказа и нет владельца, которому можно предъявить требования.",
     f3_t: "Ключи только у вас", f3_d: "Сид кошелька не покидает устройство. Сервер не хранит балансы — они выводятся из цепи.",
@@ -432,7 +432,7 @@ const I18N = {
     wallet_lede: "Один ключ — все интерфейсы. Приватность сохраняется, потому что подпись всегда считается локально.",
     w1_t: "Командный кошелёк", w1_tag: "готово", w1_d: "Полноценный CLI для Linux, macOS и Windows: балансы, отправка, история, резервные копии.",
     w2_t: "Telegram Mini App", w2_tag: "готово", w2_d: "Кошелёк сети внутри Telegram: состояние сети, проверка платежей по txid, шеринг в один тап.", w2_link: "Открыть Mini App →",
-    w3_t: "Виджет для сайтов", w3_tag: "готово", w3_d: "JS-виджет: кнопка «оплатить в Obsidian» и проверка платежа для магазинов.", w3_link: "Открыть демо →",
+    w3_t: "Виджет для сайтов", w3_tag: "готово", w3_d: "JS-виджет: кнопка «оплатить в UmbraCoin» и проверка платежа для магазинов.", w3_link: "Открыть демо →",
     w4_t: "Обозреватель блоков", w4_tag: "готово", w4_d: "Веб-страница сети: блоки, транзакции и выходы в реальном времени.",
     api_title: "Публичный JSON-RPC шлюз",
     api_lede: "Подключайтесь к сети по API: ключи доступа, лимиты запросов, CORS и вебхуки о новых блоках.",
@@ -450,7 +450,7 @@ const I18N = {
     r4_t: "Обозреватель и виджет", r4_d: "Просмотр сети в браузере и платёжный виджет для сайтов.",
     r5_t: "Мобильные кошельки", r5_d: "Telegram Mini App и интеграции с биржами.",
     faq_title: "Частые вопросы",
-    q1_q: "Это аналог Монеро?", q1_a: "Идея та же — приватность по умолчанию через кольцевые подписи, но Obsidian использует собственные CLSAG-кольца, модель UTXO с key image и более короткие блоки (2 минуты).",
+    q1_q: "Это аналог Монеро?", q1_a: "Идея та же — приватность по умолчанию через кольцевые подписи, но UmbraCoin использует собственные CLSAG-кольца, модель UTXO с key image и более короткие блоки (2 минуты).",
     q2_q: "Какая комиссия?", q2_a: "Сеть не берёт комиссию: поле fee предусмотрено протоколом, но в текущей версии оно всегда равно нулю.",
     q3_q: "Где скачать ноду?", q3_a: "Исходный код и бинарные файлы публикуются в репозитории проекта. Нода требует около 500 МБ диска и может работать за NAT.",
     q4_q: "Можно ли писать свой код?", q4_a: "Да, всё под открытой лицензией. Публичный шлюз специально ограничивает методы: служебные вызовы ноды наружу не выпускаются.",
@@ -461,11 +461,11 @@ const I18N = {
   en: {
     nav_network: "Network", nav_privacy: "Privacy", nav_wallet: "Wallets", nav_explorer: "Explorer", nav_api: "Developers", nav_faq: "FAQ",
     hero_title: "Private payments on the dark layer of the network",
-    hero_sub: "Obsidian is a cryptocurrency with ring signatures and a serverless P2P network. No one can tie a transfer to your name, and the network cannot be shut down.",
+    hero_sub: "UmbraCoin is a cryptocurrency with ring signatures and a serverless P2P network. No one can tie a transfer to your name, and the network cannot be shut down.",
     hero_cta_wallet: "Get a wallet", hero_cta_api: "Developer API",
     stat_height: "Network height", stat_block: "Block time", stat_ring: "Ring size", stat_fee: "Fee",
     privacy_title: "Privacy by default, not by option",
-    privacy_lede: "Every Obsidian transfer is mixed with sixteen other outputs. To an observer, the transaction is indistinguishable from anyone else's.",
+    privacy_lede: "Every UmbraCoin transfer is mixed with sixteen other outputs. To an observer, the transaction is indistinguishable from anyone else's.",
     f1_t: "CLSAG ring signatures", f1_d: "A signature is built from 16 public keys: the real one and 15 decoys. It is impossible to compute which one is yours.",
     f2_t: "Serverless network", f2_d: "Nodes talk directly over libp2p. There is no central point of failure and no owner to make demands of.",
     f3_t: "Keys stay with you", f3_d: "The wallet seed never leaves your device. Servers store no balances — they are derived from the chain.",
@@ -480,7 +480,7 @@ const I18N = {
     wallet_lede: "One key — every interface. Privacy holds because the signature is always computed locally.",
     w1_t: "Command-line wallet", w1_tag: "ready", w1_d: "A full CLI for Linux, macOS and Windows: balances, sending, history, backups.",
     w2_t: "Telegram Mini App", w2_tag: "ready", w2_d: "The network wallet inside Telegram: network state, txid payment checks, one-tap sharing.", w2_link: "Open Mini App →",
-    w3_t: "Website widget", w3_tag: "ready", w3_d: "A JS widget: a “pay with Obsidian” button and payment verification for shops.", w3_link: "Open demo →",
+    w3_t: "Website widget", w3_tag: "ready", w3_d: "A JS widget: a “pay with UmbraCoin” button and payment verification for shops.", w3_link: "Open demo →",
     w4_t: "Block explorer", w4_tag: "ready", w4_d: "A web view of the network: blocks, transactions and outputs in real time.",
     api_title: "Public JSON-RPC gateway",
     api_lede: "Connect to the network over API: access keys, request limits, CORS and webhooks for new blocks.",
@@ -498,7 +498,7 @@ const I18N = {
     r4_t: "Explorer and widget", r4_d: "In-browser network view and a payment widget for websites.",
     r5_t: "Mobile wallets", r5_d: "Telegram Mini App and exchange integrations.",
     faq_title: "Frequently asked questions",
-    q1_q: "Is this a Monero clone?", q1_a: "The idea is the same — privacy by default through ring signatures — but Obsidian uses its own CLSAG rings, a UTXO model with key images and shorter blocks (2 minutes).",
+    q1_q: "Is this a Monero clone?", q1_a: "The idea is the same — privacy by default through ring signatures — but UmbraCoin uses its own CLSAG rings, a UTXO model with key images and shorter blocks (2 minutes).",
     q2_q: "What is the fee?", q2_a: "The network charges no fee: the fee field exists in the protocol but is always zero in the current version.",
     q3_q: "Where can I download a node?", q3_a: "Source code and binaries are published in the project repository. A node needs about 500 MB of disk and can run behind NAT.",
     q4_q: "Can I build on top of it?", q4_a: "Yes, everything is open source. The public gateway deliberately restricts methods: administrative node calls are never exposed.",
@@ -519,10 +519,10 @@ function applyLang(lang) {
   }
   $("#btn-ru").classList.toggle("on", lang === "ru");
   $("#btn-en").classList.toggle("on", lang === "en");
-  try { localStorage.setItem("obsidian-lang", lang); } catch {}
+  try { localStorage.setItem("umbra-lang", lang); } catch {}
 }
 function detectLang() {
-  try { const s = localStorage.getItem("obsidian-lang"); if (s && I18N[s]) return s; } catch {}
+  try { const s = localStorage.getItem("umbra-lang"); if (s && I18N[s]) return s; } catch {}
   return (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
 }
 $("#btn-ru").addEventListener("click", () => applyLang("ru"));
@@ -530,7 +530,7 @@ $("#btn-en").addEventListener("click", () => applyLang("en"));
 applyLang(detectLang());
 
 // Живая высота сети: подтягиваем /health через публичный шлюз (тот же origin).
-const GW = window.OBSIDIAN_GATEWAY || "/obsidian/api";
+const GW = window.UMBRA_GATEWAY || "/obsidian/api";
 if (GW) {
   fetch(GW.replace(/\/$/, "") + "/health")
     .then((r) => (r.ok ? r.json() : null))

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Obsidian JSON-RPC API — документация: методы, примеры на curl, Python, JavaScript, Go и Rust, OpenAPI-схема.">
-<title>OBSIDIAN — API (JSON-RPC)</title>
+<meta name="description" content="UmbraCoin JSON-RPC API — документация: методы, примеры на curl, Python, JavaScript, Go и Rust, OpenAPI-схема.">
+<title>UMBRA — API (JSON-RPC)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -119,9 +119,9 @@
 
 <nav>
   <div class="wrap nav-in">
-    <a class="logo" href="../" title="Obsidian">
+    <a class="logo" href="../" title="UmbraCoin">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="#0A0B0F" stroke="#E8613C" stroke-width="2"/></svg>
-      OBSIDIAN
+      UMBRA
     </a>
     <span class="tag">API</span>
     <div class="nav-right">
@@ -134,7 +134,7 @@
 
 <div class="wrap">
   <header class="hero">
-    <h1>Obsidian JSON-RPC API</h1>
+    <h1>UmbraCoin JSON-RPC API</h1>
     <p class="sub">
       Единственный эндпоинт — <code>POST</code> с телом JSON-RPC 2.0.
       Все методы описаны на этой странице; машинночитаемая схема —
@@ -202,7 +202,7 @@
       <section id="conventions">
         <h2>Соглашения</h2>
         <ul>
-          <li>Суммы — в <b>атомах</b> (целые, <code>u64</code>): 1 OBSIDIAN = 1&nbsp;000&nbsp;000 атомов.</li>
+          <li>Суммы — в <b>атомах</b> (целые, <code>u64</code>): 1 UMB = 1&nbsp;000&nbsp;000 атомов.</li>
           <li>Хэши, ключи и id — <b>hex-строки</b> без префикса <code>0x</code>.</li>
           <li>Время — unix-секунды (UTC).</li>
           <li><code>params</code> — объект (dict); необязательные параметры можно не передавать.</li>
@@ -661,7 +661,7 @@ async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
           </ol>
           <h3>Практические советы</h3>
           <ul>
-            <li><b>Свой узел.</b> Публичный шлюз удобен для чтения; для <code>secret</code>-методов и <code>submit_tx</code> поднимайте собственный узел (<code>obsidian-node</code>) и ходите в <code>http://127.0.0.1:18089/</code>.</li>
+            <li><b>Свой узел.</b> Публичный шлюз удобен для чтения; для <code>secret</code>-методов и <code>submit_tx</code> поднимайте собственный узел (<code>umbra-node</code>) и ходите в <code>http://127.0.0.1:18089/</code>.</li>
             <li><b>Сканы.</b> Полные сканы дорогие: сохраняйте последнюю обработанную высоту и передавайте <code>from</code>, чтобы сканировать только хвост цепи.</li>
             <li><b>Повторы.</b> RPC не идемпотентен для <code>submit_tx</code>: узел сам отклоняет дубликаты txid/key image, но при таймауте проверяйте <code>get_tx</code>, прежде чем повторять отправку.</li>
             <li><b>Лимиты.</b> <code>get_recent_blocks</code> отдаёт максимум 100 блоков за вызов; пагинация — через <code>get_block</code> по убывающей высоте.</li>
@@ -691,7 +691,7 @@ async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
 
   <footer>
     <div class="wrap">
-      OBSIDIAN · JSON-RPC 2.0 ·
+      UMBRA · JSON-RPC 2.0 ·
       <a href="../explorer/">обозреватель</a> ·
       <a href="../wallets/">кошельки</a> ·
       <a href="../">главная</a> ·

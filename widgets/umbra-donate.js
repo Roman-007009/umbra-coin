@@ -1,28 +1,22 @@
 /*!
- * Obsidian Checkout Widget v1.0.0
- * --------------------------------
+ * UmbraCoin Donate Widget v1.0.0
+ * ------------------------------
  *
  *
  *   <script>
- *     window.ObsidianCheckout = {
- *       gateway: "https://ceet.fun:9443/obsidian/api",
- *       confirmations: 1,
- *       ttlSec: 3600,
- *       onPaid: function (inv) {}, onError: function (err) {}
+ *     window.UmbraCoinDonate = {
+ *       gateway: "https://ceet.fun:9443/obsidian/api", // public gateway (read-only RPC + /invoice)
+ *       onPaid: function (inv) {}, onOpen: function (inv) {}, onError: function (err) {}
  *     };
  *   </script>
- *   <script src="https://ceet.fun:9443/obsidian/widgets/obsidian-checkout.js" defer></script>
- *
- *
- *   ObsidianCheckout.open({
- *   }).then(function (inv) { ... }).catch(function (err) { ... });
+ *   <script src="https://ceet.fun:9443/umbra/widgets/umbra-donate.js" defer></script>
  *
  *
  */
 (function () {
   "use strict";
 
-  var ATOMS_PER_OBS = 1000000;
+  var ATOMS_PER_OBS = 1000000; // 1 UMB = 1e6 atoms
   var VERSION = "1.0.0";
 
   /* ------------------------------------------------------------------ */
@@ -30,20 +24,19 @@
 
   var I18N = {
     ru: {
-      payButton: "Оплатить OBSD",
-      title: "Оплата заказа",
-      order: "Заказ",
-      amount: "К оплате",
+      button: "Поддержать UMB",
+      title: "Донат в UMB",
+      amount: "Сумма",
+      anyAmount: "Любая сумма",
       address: "Адрес депозита",
       copy: "Копировать адрес",
       copied: "Скопировано ✓",
       waiting: "Ожидаем платёж…",
-      waitingHint: "Заказ будет оплачен после {n} подтв.",
-      paid: "Оплата получена!",
+      waitingHint: "Платёж засчитывается после {n} подтв.",
+      paid: "Спасибо! Платёж получен",
       paidHint: "Подтверждений: {n}",
-      redirect: "Переходим…",
-      expired: "Время оплаты истекло",
-      expiredHint: "Создайте новый инвойс или свяжитесь с продавцом.",
+      expired: "Время инвойса истекло",
+      expiredHint: "Можно создать новый инвойс.",
       error: "Не удалось подключиться к сети",
       errorHint: "Проверьте соединение и повторите.",
       retry: "Повторить",
@@ -53,20 +46,19 @@
       loading: "Создаём инвойс…"
     },
     en: {
-      payButton: "Pay with OBSD",
-      title: "Checkout",
-      order: "Order",
-      amount: "Amount due",
+      button: "Donate UMB",
+      title: "Donate in UMB",
+      amount: "Amount",
+      anyAmount: "Any amount",
       address: "Deposit address",
       copy: "Copy address",
       copied: "Copied ✓",
       waiting: "Waiting for payment…",
-      waitingHint: "Order is credited after {n} confirmation(s).",
-      paid: "Payment received!",
+      waitingHint: "Credited after {n} confirmation(s).",
+      paid: "Thank you! Payment received",
       paidHint: "Confirmations: {n}",
-      redirect: "Redirecting…",
-      expired: "Payment window expired",
-      expiredHint: "Create a new invoice or contact the seller.",
+      expired: "Invoice expired",
+      expiredHint: "You can create a new invoice.",
       error: "Network error",
       errorHint: "Check your connection and retry.",
       retry: "Retry",
@@ -217,27 +209,29 @@
   /* ------------------------------------------------------------------ */
 
   var CSS = [
-    ".obsd-co-backdrop{position:fixed;inset:0;background:rgba(4,5,8,.72);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;}",
-    ".obsd-co-modal{background:#12141B;border:1px solid #232634;border-radius:14px;max-width:380px;width:100%;padding:22px;color:#E8E9EE;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.55);position:relative;}",
-    ".obsd-co-title{font-size:17px;font-weight:700;margin:0;color:#fff;}",
-    ".obsd-co-order{font-size:12px;color:#8A90A2;margin:2px 0 8px;}",
-    ".obsd-co-amount{font-size:24px;font-weight:700;color:#E8613C;margin:4px 0 12px;}",
-    ".obsd-co-qr{display:flex;justify-content:center;margin:10px 0;}",
-    ".obsd-co-qr canvas{border-radius:8px;border:6px solid #fff;}",
-    ".obsd-co-addr{word-break:break-all;font:12px/1.45 ui-monospace,Consolas,monospace;background:#0A0B0F;border:1px solid #232634;border-radius:8px;padding:10px;color:#9AA0B0;max-height:88px;overflow:auto;}",
-    ".obsd-co-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}",
-    ".obsd-co-btn{flex:1;min-width:110px;padding:10px 14px;border-radius:9px;border:1px solid #2A2E3E;background:#1A1D27;color:#E8E9EE;font-size:14px;font-weight:600;cursor:pointer;}",
-    ".obsd-co-btn:hover{background:#222636;}",
-    ".obsd-co-status{display:flex;align-items:center;gap:9px;margin-top:14px;padding:10px 12px;border-radius:9px;background:#0A0B0F;border:1px solid #232634;font-size:13px;}",
-    ".obsd-co-status .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}",
-    ".obsd-co-dot-wait{background:#E8B33C;animation:obsdCoPulse 1.2s ease-in-out infinite;}",
-    ".obsd-co-dot-ok{background:#3CC46B;}",
-    ".obsd-co-dot-err{background:#E85454;}",
-    ".obsd-co-hint{color:#8A90A2;font-size:12px;margin-top:4px;}",
-    "@keyframes obsdCoPulse{0%,100%{opacity:1}50%{opacity:.35}}",
-    ".obsd-co-close{position:absolute;top:10px;right:12px;background:none;border:none;color:#8A90A2;font-size:20px;cursor:pointer;line-height:1;padding:4px;}",
-    ".obsd-co-close:hover{color:#fff;}",
-    ".obsd-co-trigger{display:inline-block;padding:11px 22px;border-radius:10px;border:1px solid #E8613C;background:#E8613C;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;}"
+    ".umb-dn-backdrop{position:fixed;inset:0;background:rgba(4,5,8,.72);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;}",
+    ".umb-dn-modal{background:#12141B;border:1px solid #232634;border-radius:14px;max-width:380px;width:100%;padding:22px;color:#E8E9EE;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.55);position:relative;}",
+    ".umb-dn-title{font-size:17px;font-weight:700;margin:0 0 4px;color:#fff;}",
+    ".umb-dn-amount{font-size:22px;font-weight:700;color:#E8613C;margin:6px 0 12px;}",
+    ".umb-dn-qr{display:flex;justify-content:center;margin:10px 0;}",
+    ".umb-dn-qr canvas{border-radius:8px;border:6px solid #fff;}",
+    ".umb-dn-addr{word-break:break-all;font:12px/1.45 ui-monospace,Consolas,monospace;background:#0A0B0F;border:1px solid #232634;border-radius:8px;padding:10px;color:#9AA0B0;max-height:88px;overflow:auto;}",
+    ".umb-dn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}",
+    ".umb-dn-btn{flex:1;min-width:110px;padding:10px 14px;border-radius:9px;border:1px solid #2A2E3E;background:#1A1D27;color:#E8E9EE;font-size:14px;font-weight:600;cursor:pointer;}",
+    ".umb-dn-btn:hover{background:#222636;}",
+    ".umb-dn-btn-primary{background:#E8613C;border-color:#E8613C;color:#fff;}",
+    ".umb-dn-btn-primary:hover{background:#f0714e;}",
+    ".umb-dn-status{display:flex;align-items:center;gap:9px;margin-top:14px;padding:10px 12px;border-radius:9px;background:#0A0B0F;border:1px solid #232634;font-size:13px;}",
+    ".umb-dn-status .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}",
+    ".umb-dn-dot-wait{background:#E8B33C;animation:umbPulse 1.2s ease-in-out infinite;}",
+    ".umb-dn-dot-ok{background:#3CC46B;}",
+    ".umb-dn-dot-err{background:#E85454;}",
+    ".umb-dn-hint{color:#8A90A2;font-size:12px;margin-top:4px;}",
+    "@keyframes umbPulse{0%,100%{opacity:1}50%{opacity:.35}}",
+    ".umb-dn-close{position:absolute;top:10px;right:12px;background:none;border:none;color:#8A90A2;font-size:20px;cursor:pointer;line-height:1;padding:4px;}",
+    ".umb-dn-close:hover{color:#fff;}",
+    ".umb-dn-trigger{display:inline-block;padding:11px 22px;border-radius:10px;border:1px solid #E8613C;background:#E8613C;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;}",
+    ".umb-dn-trigger:hover{background:#f0714e;}"
   ];
   var styleInjected = false;
   function injectCss() {
@@ -248,123 +242,144 @@
     styleInjected = true;
   }
 
-  function clampInt(v, def, min, max) {
-    var n = (typeof v === "number" && isFinite(v)) ? Math.floor(v) : def;
-    return Math.max(min, Math.min(max, n));
-  }
-
   /* ------------------------------------------------------------------ */
-  /* Checkout                                                           */
   /* ------------------------------------------------------------------ */
 
-  function CheckoutWidget(globalCfg) {
-    this.cfg = globalCfg || {};
+  function DonateWidget(cfg) {
+    this.cfg = cfg || {};
     this.lang = detectLang(this.cfg);
     this.gateway = validGateway(this.cfg.gateway)
       ? this.cfg.gateway.replace(/\/+$/, "")
       : "https://ceet.fun:9443/obsidian/api";
     this.qrScriptUrl = this.cfg.qrScriptUrl || deriveQrScriptUrl(this.gateway);
-    this.modalEl = null;
+    this.amountAtoms = normalizeAmount(this.cfg);
+    this.invoice = null;
     this.pollTimer = null;
+    this.modalEl = null;
+    this.triggerEl = null;
     this.errorStreak = 0;
-    this.current = null; // {invoice, opts, resolve, reject, settled}
-    this.bindDataButtons();
+    this.bind();
   }
 
-  CheckoutWidget.prototype.open = function (opts) {
-    var self = this;
-    opts = opts || {};
-    var amountAtoms = null;
-    if (typeof opts.amountAtoms === "number" && isFinite(opts.amountAtoms) && opts.amountAtoms > 0) {
-      amountAtoms = Math.min(Math.floor(opts.amountAtoms), Number.MAX_SAFE_INTEGER);
-    } else if (typeof opts.amountObs === "number" && isFinite(opts.amountObs) && opts.amountObs > 0) {
-      amountAtoms = Math.round(opts.amountObs * ATOMS_PER_OBS);
+  function normalizeAmount(cfg) {
+    if (cfg && typeof cfg.amountAtoms === "number" && isFinite(cfg.amountAtoms) && cfg.amountAtoms > 0) {
+      if (cfg.amountAtoms > Number.MAX_SAFE_INTEGER) return null;
+      return Math.floor(cfg.amountAtoms);
     }
-    if (!amountAtoms) {
-      var err = new Error("amountAtoms or amountObs required");
-      err.code = "bad-amount";
-      if (typeof self.cfg.onError === "function") { try { self.cfg.onError(err); } catch (e) {} }
-      return Promise.reject(err);
+    if (cfg && typeof cfg.amountObs === "number" && isFinite(cfg.amountObs) && cfg.amountObs > 0) {
+      return Math.round(cfg.amountObs * ATOMS_PER_OBS);
     }
+    return null;
+  }
 
-    return new Promise(function (resolve, reject) {
-      self.current = { invoice: null, opts: opts, resolve: resolve, reject: reject, settled: false };
-      self.buildModal(opts, amountAtoms);
-      self.createInvoice(opts, amountAtoms);
-    });
+  DonateWidget.prototype.bind = function () {
+    var self = this;
+    injectCss();
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "umb-dn-trigger";
+    btn.textContent = t(this.lang, "button");
+    btn.addEventListener("click", function () { self.open(); });
+    this.triggerEl = btn;
+
+    var targets = document.querySelectorAll("[data-umbra-donate], .umbra-donate");
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      el.textContent = "";
+      el.appendChild(btn.cloneNode(true));
+    }
+    var anchor = this.cfg.mount;
+    if (anchor && anchor.appendChild) anchor.appendChild(btn);
+    else if (targets.length === 0 && this.cfg.autoMount !== false) {
+    }
+    var clones = document.querySelectorAll(".umb-dn-trigger");
+    for (var j = 0; j < clones.length; j++) {
+      (function (c) { c.addEventListener("click", function () { self.open(); }); })(clones[j]);
+    }
   };
 
-  CheckoutWidget.prototype.buildModal = function (opts, amountAtoms) {
+  DonateWidget.prototype.open = function () {
     if (this.modalEl) return;
+    var self = this;
+    this.buildModal();
+    if (typeof this.cfg.onOpen === "function") {
+      try { this.cfg.onOpen(this.invoice); } catch (e) { /* noop */ }
+    }
+    if (this.invoice && this.invoice.state === "pending") {
+      this.renderState("pending");
+      this.startPolling();
+      return;
+    }
+    this.createInvoice();
+  };
+
+  DonateWidget.prototype.buildModal = function () {
     var self = this;
     var lang = this.lang;
 
     var backdrop = document.createElement("div");
-    backdrop.className = "obsd-co-backdrop";
+    backdrop.className = "umb-dn-backdrop";
 
     var modal = document.createElement("div");
-    modal.className = "obsd-co-modal";
+    modal.className = "umb-dn-modal";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
 
     var close = document.createElement("button");
     close.type = "button";
-    close.className = "obsd-co-close";
+    close.className = "umb-dn-close";
     close.setAttribute("aria-label", t(lang, "close"));
     close.textContent = "×";
     close.addEventListener("click", function () { self.close(); });
 
     var title = document.createElement("h3");
-    title.className = "obsd-co-title";
-    title.textContent = opts.title || t(lang, "title");
-
-    var order = document.createElement("div");
-    order.className = "obsd-co-order";
-    if (opts.orderId) order.textContent = t(lang, "order") + ": " + String(opts.orderId);
+    title.className = "umb-dn-title";
+    title.textContent = t(lang, "title");
 
     var amount = document.createElement("div");
-    amount.className = "obsd-co-amount";
-    amount.textContent = formatAtoms(amountAtoms) + " OBSD";
+    amount.className = "umb-dn-amount";
+    amount.textContent = this.amountAtoms
+      ? formatAtoms(this.amountAtoms) + " UMB"
+      : t(lang, "anyAmount");
 
     var qrWrap = document.createElement("div");
-    qrWrap.className = "obsd-co-qr";
+    qrWrap.className = "umb-dn-qr";
 
     var addrLabel = document.createElement("div");
-    addrLabel.className = "obsd-co-hint";
+    addrLabel.className = "umb-dn-hint";
     addrLabel.textContent = t(lang, "address");
 
     var addr = document.createElement("div");
-    addr.className = "obsd-co-addr";
+    addr.className = "umb-dn-addr";
     addr.textContent = "…";
 
     var row = document.createElement("div");
-    row.className = "obsd-co-row";
+    row.className = "umb-dn-row";
     var copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.className = "obsd-co-btn";
+    copyBtn.className = "umb-dn-btn";
     copyBtn.textContent = t(lang, "copy");
     var actionBtn = document.createElement("button");
     actionBtn.type = "button";
-    actionBtn.className = "obsd-co-btn";
+    actionBtn.className = "umb-dn-btn umb-dn-btn-primary";
     actionBtn.style.display = "none";
     row.appendChild(copyBtn);
     row.appendChild(actionBtn);
 
     var status = document.createElement("div");
-    status.className = "obsd-co-status";
+    status.className = "umb-dn-status";
     var dot = document.createElement("span");
-    dot.className = "dot obsd-co-dot-wait";
+    dot.className = "dot umb-dn-dot-wait";
     var statusText = document.createElement("span");
     statusText.textContent = t(lang, "loading");
     status.appendChild(dot);
     status.appendChild(statusText);
 
     var hint = document.createElement("div");
-    hint.className = "obsd-co-hint";
+    hint.className = "umb-dn-hint";
 
     modal.appendChild(close);
     modal.appendChild(title);
-    modal.appendChild(order);
     modal.appendChild(amount);
     modal.appendChild(qrWrap);
     modal.appendChild(addrLabel);
@@ -385,38 +400,35 @@
     this._keyHandler = keyHandler;
 
     copyBtn.addEventListener("click", function () {
-      if (!self.current || !self.current.invoice) return;
-      copyText(self.current.invoice.address).then(function () {
+      if (!self.invoice) return;
+      copyText(self.invoice.address).then(function () {
         copyBtn.textContent = t(lang, "copied");
         setTimeout(function () { copyBtn.textContent = t(lang, "copy"); }, 1600);
       }).catch(function () { /* noop */ });
     });
 
     actionBtn.addEventListener("click", function () {
-      if (!self.current) return;
-      var prevOpts = self.current.opts;
-      var prevResolve = self.current.resolve;
-      var prevReject = self.current.reject;
-      self.stopPolling();
-      self.removeModal();
-      var p = self.open(prevOpts);
-      p.then(prevResolve, prevReject);
+      self.invoice = null;
+      self.modalEl && self.clearModalContent();
+      self.renderState("creating");
+      self.createInvoice();
     });
 
     this.modalEl = backdrop;
     this._els = {
-      qrWrap: qrWrap, addr: addr, copyBtn: copyBtn, actionBtn: actionBtn,
-      dot: dot, statusText: statusText, hint: hint, amount: amount, order: order
+      amount: amount, qrWrap: qrWrap, addr: addr, copyBtn: copyBtn,
+      actionBtn: actionBtn, dot: dot, statusText: statusText, hint: hint
     };
 
     var selfQr = this;
     ensureQrLibrary(this.qrScriptUrl).then(function (qrlib) {
-      if (!selfQr.current || !selfQr.current.invoice || !selfQr.modalEl) return;
-      var canvas = renderQr(qrlib, selfQr.current.invoice.address, 200);
+      if (!selfQr.invoice || !selfQr.modalEl) return;
+      var canvas = renderQr(qrlib, selfQr.invoice.address, 200);
       if (canvas) {
         selfQr._els.qrWrap.textContent = "";
         selfQr._els.qrWrap.appendChild(canvas);
       } else {
+        selfQr._els.qrWrap.textContent = "";
         selfQr._els.hint.textContent = t(selfQr.lang, "qrFallback");
       }
     }).catch(function () {
@@ -424,34 +436,39 @@
     });
   };
 
-  CheckoutWidget.prototype.createInvoice = function (opts, amountAtoms) {
+  DonateWidget.prototype.clearModalContent = function () {
+    if (!this._els) return;
+    this._els.qrWrap.textContent = "";
+    this._els.addr.textContent = "…";
+  };
+
+  DonateWidget.prototype.createInvoice = function () {
     var self = this;
     var lang = this.lang;
     this.renderState("creating");
 
-    var label = opts.orderId
-      ? ("order-" + String(opts.orderId).replace(/[^A-Za-z0-9-_.:]/g, "-").slice(0, 48))
-      : ("checkout-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8));
-
     var body = {
-      label: label,
-      amount_atoms: amountAtoms,
+      label: this.cfg.label || ("donate-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8)),
       confirmations: clampInt(this.cfg.confirmations, 1, 1, 100000),
       ttl_sec: clampInt(this.cfg.ttlSec, 3600, 60, 604800)
     };
+    if (this.amountAtoms) body.amount_atoms = this.amountAtoms;
 
     fetchJson(this.gateway + "/invoice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }, 15000).then(function (inv) {
-      if (!self.current) return;
-      self.current.invoice = inv;
+      self.invoice = inv;
       self.errorStreak = 0;
       self._els.addr.textContent = inv.address;
-      if (self._els.qrWrap.firstChild === null && window.qrcode) {
+      self._els.amount.textContent = inv.amount_atoms
+        ? formatAtoms(inv.amount_atoms) + " UMB"
+        : t(lang, "anyAmount");
+      var canvasHolder = self._els.qrWrap;
+      if (canvasHolder.firstChild === null && window.qrcode) {
         var canvas = renderQr(window.qrcode, inv.address, 200);
-        if (canvas) { self._els.qrWrap.textContent = ""; self._els.qrWrap.appendChild(canvas); }
+        if (canvas) { canvasHolder.textContent = ""; canvasHolder.appendChild(canvas); }
       }
       self.renderState("pending");
       self.startPolling();
@@ -463,7 +480,7 @@
     });
   };
 
-  CheckoutWidget.prototype.renderState = function (state, err) {
+  DonateWidget.prototype.renderState = function (state, err) {
     if (!this._els) return;
     var lang = this.lang;
     var els = this._els;
@@ -473,31 +490,29 @@
     els.dot.className = "dot";
 
     if (state === "creating") {
-      els.dot.className = "dot obsd-co-dot-wait";
+      els.dot.className = "dot umb-dn-dot-wait";
       els.statusText.textContent = t(lang, "loading");
       els.hint.textContent = "";
       return;
     }
     if (state === "pending") {
-      els.dot.className = "dot obsd-co-dot-wait";
+      els.dot.className = "dot umb-dn-dot-wait";
       els.statusText.textContent = t(lang, "waiting");
       els.hint.textContent = t(lang, "waitingHint", { n: conf });
       return;
     }
     if (state === "paid") {
-      els.dot.className = "dot obsd-co-dot-ok";
+      els.dot.className = "dot umb-dn-dot-ok";
       els.statusText.textContent = t(lang, "paid");
-      els.hint.textContent = t(lang, "paidHint", { n: conf });
-      if (this.cfg.successUrl) {
-        els.hint.textContent = t(lang, "redirect");
-      } else {
-        els.actionBtn.style.display = "";
-        els.actionBtn.textContent = t(lang, "close");
-      }
+      var rec = this.invoice && this.invoice.received_atoms
+        ? formatAtoms(this.invoice.received_atoms) + " UMB" : "";
+      els.hint.textContent = t(lang, "paidHint", { n: conf }) + (rec ? " · " + rec : "");
+      els.actionBtn.style.display = "";
+      els.actionBtn.textContent = t(lang, "close");
       return;
     }
     if (state === "expired") {
-      els.dot.className = "dot obsd-co-dot-err";
+      els.dot.className = "dot umb-dn-dot-err";
       els.statusText.textContent = t(lang, "expired");
       els.hint.textContent = t(lang, "expiredHint");
       els.actionBtn.style.display = "";
@@ -505,7 +520,7 @@
       return;
     }
     if (state === "error") {
-      els.dot.className = "dot obsd-co-dot-err";
+      els.dot.className = "dot umb-dn-dot-err";
       els.statusText.textContent = t(lang, "error");
       els.hint.textContent = (err && err.message ? err.message + ". " : "") + t(lang, "errorHint");
       els.actionBtn.style.display = "";
@@ -514,43 +529,27 @@
     }
   };
 
-  CheckoutWidget.prototype.startPolling = function () {
+  DonateWidget.prototype.startPolling = function () {
     var self = this;
     this.stopPolling();
     var tick = function () {
-      if (!self.current || !self.modalEl || self.current.settled) return;
-      var inv = self.current.invoice;
-      if (!inv) return;
-      var url = self.gateway + (inv.check_url || ("/invoice/" + inv.id));
-      fetchJson(url, { method: "GET" }, 12000).then(function (fresh) {
+      if (!self.invoice || !self.modalEl) return;
+      var url = self.gateway + (self.invoice.check_url || ("/invoice/" + self.invoice.id));
+      fetchJson(url, { method: "GET" }, 12000).then(function (inv) {
         self.errorStreak = 0;
-        if (fresh.state === "paid") {
-          self.current.invoice = fresh;
+        if (inv.state === "paid") {
+          self.invoice = inv;
           self.stopPolling();
           self.renderState("paid");
-          self.current.settled = true;
-          var resolve = self.current.resolve;
           if (typeof self.cfg.onPaid === "function") {
-            try { self.cfg.onPaid(fresh); } catch (e) { /* noop */ }
-          }
-          if (self.cfg.successUrl) {
-            setTimeout(function () {
-              try { window.location.href = self.cfg.successUrl; } catch (e) { resolve(fresh); }
-            }, 1500);
-          } else {
-            resolve(fresh);
+            try { self.cfg.onPaid(inv); } catch (e) { /* noop */ }
           }
           return;
         }
-        if (fresh.state === "expired") {
-          self.current.invoice = fresh;
+        if (inv.state === "expired") {
+          self.invoice = inv;
           self.stopPolling();
           self.renderState("expired");
-          self.current.settled = true;
-          var reject = self.current.reject;
-          var err = new Error("invoice expired");
-          err.code = "expired";
-          reject(err);
           return;
         }
         self.pollTimer = setTimeout(tick, 3000);
@@ -567,98 +566,63 @@
     this.pollTimer = setTimeout(tick, 2500);
   };
 
-  CheckoutWidget.prototype.stopPolling = function () {
+  DonateWidget.prototype.stopPolling = function () {
     if (this.pollTimer) { clearTimeout(this.pollTimer); this.pollTimer = null; }
   };
 
-  CheckoutWidget.prototype.removeModal = function () {
+  DonateWidget.prototype.close = function () {
+    this.stopPolling();
     if (this._keyHandler) document.removeEventListener("keydown", this._keyHandler);
     if (this.modalEl && this.modalEl.parentNode) this.modalEl.parentNode.removeChild(this.modalEl);
     this.modalEl = null;
     this._els = null;
   };
 
-  CheckoutWidget.prototype.close = function () {
-    this.stopPolling();
-    this.removeModal();
-    if (this.current && !this.current.settled) {
-      this.current.settled = true;
-      var reject = this.current.reject;
-      var err = new Error("closed by user");
-      err.code = "closed";
-      reject(err);
-      this.current = null;
-    }
-  };
-
   /* ------------------------------------------------------------------ */
   /* ------------------------------------------------------------------ */
 
-  CheckoutWidget.prototype.bindDataButtons = function () {
-    var self = this;
-    var buttons = document.querySelectorAll("[data-obsidian-checkout]");
-    for (var i = 0; i < buttons.length; i++) {
-      (function (btn) {
-        if (btn.__obsidianCheckoutBound) return;
-        btn.__obsidianCheckoutBound = true;
-        btn.addEventListener("click", function () {
-          var opts = {};
-          var amt = btn.getAttribute("data-amount");
-          var amtAtoms = btn.getAttribute("data-amount-atoms");
-          if (amtAtoms) opts.amountAtoms = parseFloat(amtAtoms);
-          else if (amt) opts.amountObs = parseFloat(amt);
-          if (btn.getAttribute("data-order-id")) opts.orderId = btn.getAttribute("data-order-id");
-          if (btn.getAttribute("data-title")) opts.title = btn.getAttribute("data-title");
-          self.open(opts).catch(function () {});
-        });
-      })(buttons[i]);
-    }
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* ------------------------------------------------------------------ */
+  function clampInt(v, def, min, max) {
+    var n = (typeof v === "number" && isFinite(v)) ? Math.floor(v) : def;
+    return Math.max(min, Math.min(max, n));
+  }
 
   var instance = null;
 
   var api = {
     version: VERSION,
-    open: function (opts) {
-      if (!instance) instance = new CheckoutWidget(window.ObsidianCheckout || {});
-      instance.bindDataButtons();
-      return instance.open(opts || {});
+    pay: function () {
+      if (!instance) instance = new DonateWidget(window.UmbraCoinDonate || {});
+      instance.open();
+      return instance;
     },
     createInvoice: function (opts) {
-      opts = opts || {};
-      var gateway = validGateway(opts.gateway) ? opts.gateway.replace(/\/+$/, "")
-        : (instance ? instance.gateway : "https://ceet.fun:9443/obsidian/api");
-      var amountAtoms = null;
-      if (typeof opts.amountAtoms === "number" && opts.amountAtoms > 0) amountAtoms = Math.floor(opts.amountAtoms);
-      else if (typeof opts.amountObs === "number" && opts.amountObs > 0) amountAtoms = Math.round(opts.amountObs * ATOMS_PER_OBS);
-      if (!amountAtoms) return Promise.reject(new Error("amountAtoms or amountObs required"));
-      return fetchJson(gateway + "/invoice", {
+      var w = instance || (instance = new DonateWidget(opts || {}));
+      var prev = w.amountAtoms;
+      if (opts) w.amountAtoms = normalizeAmount(opts);
+      return fetchJson(w.gateway + "/invoice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          label: opts.orderId ? ("order-" + String(opts.orderId).replace(/[^A-Za-z0-9-_.:]/g, "-").slice(0, 48))
-            : ("checkout-" + Date.now().toString(36)),
-          amount_atoms: amountAtoms,
-          confirmations: clampInt(opts.confirmations, 1, 1, 100000),
-          ttl_sec: clampInt(opts.ttlSec, 3600, 60, 604800)
+          label: (opts && opts.label) || ("donate-" + Date.now().toString(36)),
+          amount_atoms: w.amountAtoms || undefined,
+          confirmations: clampInt(opts && opts.confirmations, 1, 1, 100000),
+          ttl_sec: clampInt(opts && opts.ttlSec, 3600, 60, 604800)
         })
-      }, 15000);
+      }, 15000).then(function (r) { if (opts) w.amountAtoms = prev; return r; });
     }
   };
 
-  window.ObsidianCheckoutWidget = api;
+  window.UmbraCoinDonateWidget = api;
 
-  function boot() {
-    if (window.ObsidianCheckout || document.querySelector("[data-obsidian-checkout]")) {
-      instance = new CheckoutWidget(window.ObsidianCheckout || {});
-    }
-  }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.UmbraCoinDonate || document.querySelector("[data-umbra-donate], .umbra-donate")) {
+        instance = new DonateWidget(window.UmbraCoinDonate || {});
+      }
+    });
   } else {
-    boot();
+    if (window.UmbraCoinDonate || document.querySelector("[data-umbra-donate], .umbra-donate")) {
+      instance = new DonateWidget(window.UmbraCoinDonate || {});
+    }
   }
 })();

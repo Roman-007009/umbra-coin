@@ -1,7 +1,7 @@
 "use strict";
 // One-shot BLAKE2b-512 (RFC 7693), pure JS with BigInt.
 // Byte-identical to the Rust `blake2::Blake2b512` used in crypto-core.
-// Browser: classic script -> globalThis.ObsdBlake2b. Node: module.exports.
+// Browser: classic script -> globalThis.UmbraBlake2b. Node: module.exports.
 
 (function () {
   const M = (1n << 64n) - 1n;
@@ -96,5 +96,5 @@
 
   const api = { blake2b512 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof globalThis !== "undefined") globalThis.ObsdBlake2b = api;
+  if (typeof globalThis !== "undefined") globalThis.UmbraBlake2b = api;
 })();

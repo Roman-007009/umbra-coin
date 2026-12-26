@@ -1,19 +1,19 @@
 /*!
  *
  *
- *   const ob = ObsidianSDK.create({ baseUrl: "https://gateway.example", apiKey: "..." });
+ *   const ob = UmbraCoinSDK.create({ baseUrl: "https://gateway.example", apiKey: "..." });
  *
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) { module.exports = factory(); }
   else if (typeof define === "function" && define.amd) { define([], factory); }
-  else { root.ObsidianSDK = factory(); }
+  else { root.UmbraCoinSDK = factory(); }
 }(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
   function SdkError(code, message) {
     const e = new Error(message);
-    e.name = "ObsidianSdkError";
+    e.name = "UmbraCoinSdkError";
     e.code = code; // transport | http | rpc | parse
     return e;
   }
@@ -58,7 +58,7 @@
         catch (e) { throw SdkError("parse", "не JSON: " + e.message); }
       } catch (e) {
         if (e.name === "AbortError") throw SdkError("transport", "таймаут запроса");
-        if (e.name === "ObsidianSdkError") throw e;
+        if (e.name === "UmbraCoinSdkError") throw e;
         throw SdkError("transport", String((e && e.message) || e));
       } finally {
         if (timer) clearTimeout(timer);
@@ -82,7 +82,7 @@
         catch (e) { throw SdkError("parse", "не JSON: " + e.message); }
       } catch (e) {
         if (e.name === "AbortError") throw SdkError("transport", "таймаут запроса");
-        if (e.name === "ObsidianSdkError") throw e;
+        if (e.name === "UmbraCoinSdkError") throw e;
         throw SdkError("transport", String((e && e.message) || e));
       } finally {
         if (timer) clearTimeout(timer);

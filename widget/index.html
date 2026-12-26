@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ObsidianPay — виджет приёма платежей</title>
+<title>UmbraCoinPay — виджет приёма платежей</title>
 <style>
   :root {
     --bg: #0A0B0F; --surface: #12141B; --surface-2: #171A23;
@@ -54,7 +54,7 @@
 
 <header>
   <div class="wrap">
-    <div class="logo">Obsidian<em>Pay</em></div>
+    <div class="logo">UmbraCoin<em>Pay</em></div>
     <nav class="nav">
       <a href="../" data-i18n="nav_home">Главная</a>
       <a href="../explorer/" data-i18n="nav_explorer">Обозреватель</a>
@@ -69,8 +69,8 @@
 
 <div class="hero">
   <div class="wrap">
-    <h1 data-i18n="h1">Виджет приёма платежей <em>OBSD</em></h1>
-    <p data-i18n="lede">Один тег script — и на вашем сайте появляется кнопка «Оплатить в Obsidian» с проверкой платежа по txid. Демо-магазин ниже полностью рабочий.</p>
+    <h1 data-i18n="h1">Виджет приёма платежей <em>UMB</em></h1>
+    <p data-i18n="lede">Один тег script — и на вашем сайте появляется кнопка «Оплатить в UmbraCoin» с проверкой платежа по txid. Демо-магазин ниже полностью рабочий.</p>
   </div>
 </div>
 
@@ -80,30 +80,30 @@
     <div class="grid">
       <div class="card">
         <h3 data-i18n="p1_t">Кофе с собой</h3>
-        <div class="price">2.50 OBSD</div>
+        <div class="price">2.50 UMB</div>
         <div class="desc" data-i18n="p1_d">Свежая обжарка, стакан 0.3 л.</div>
-        <button class="pay-btn" data-obsidian-pay data-i18n="pay_btn"
+        <button class="pay-btn" data-umbra-pay data-i18n="pay_btn"
           data-address="02a1f3c9d8e7b64501c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5"
           data-amount="2.50" data-merchant="Coffee Lab"></button>
       </div>
       <div class="card">
-        <h3 data-i18n="p2_t">Футболка «Obsidian»</h3>
-        <div class="price">18.00 OBSD</div>
+        <h3 data-i18n="p2_t">Футболка «UmbraCoin»</h3>
+        <div class="price">18.00 UMB</div>
         <div class="desc" data-i18n="p2_d">Хлопок 100%, Sizes S–XXL.</div>
-        <button class="pay-btn" data-obsidian-pay data-i18n="pay_btn"
+        <button class="pay-btn" data-umbra-pay data-i18n="pay_btn"
           data-address="03b2e4d6c8a0917263544536271809fabcdef0123456789abcdef01234567890"
-          data-amount="18.00" data-merchant="Obsidian Merch"></button>
+          data-amount="18.00" data-merchant="UmbraCoin Merch"></button>
       </div>
       <div class="card">
         <h3 data-i18n="p3_t">Донат проекту</h3>
         <div class="price" data-i18n="p3_price">любая сумма</div>
-        <div class="desc" data-i18n="p3_d">Поддержите развитие сети Obsidian.</div>
-        <button class="pay-btn" data-obsidian-pay data-i18n="pay_btn"
+        <div class="desc" data-i18n="p3_d">Поддержите развитие сети UmbraCoin.</div>
+        <button class="pay-btn" data-umbra-pay data-i18n="pay_btn"
           data-address="02a1f3c9d8e7b64501c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5"
-          data-amount="" data-merchant="Obsidian DAO"></button>
+          data-amount="" data-merchant="UmbraCoin DAO"></button>
       </div>
     </div>
-    <div class="note" data-i18n="demo_note">Как проверить платёж в демо: отправьте транзакцию в сеть Obsidian (или возьмите любой txid из обозревателя) и вставьте его в окно виджета — статус обновится автоматически.</div>
+    <div class="note" data-i18n="demo_note">Как проверить платёж в демо: отправьте транзакцию в сеть UmbraCoin (или возьмите любой txid из обозревателя) и вставьте его в окно виджета — статус обновится автоматически.</div>
   </div>
 </section>
 
@@ -113,24 +113,24 @@
 
     <h3 style="margin:0 0 10px;font-size:16px" data-i18n="step1">1. Подключите скрипт и добавьте кнопку</h3>
 <pre><span class="c">&lt;!-- 1. скрипт виджета --&gt;</span>
-&lt;script src=<span class="k">"https://ceet.fun:9443/obsidian/widget/widget.js"</span>&gt;&lt;/script&gt;
+&lt;script src=<span class="k">"https://ceet.fun:9443/umbra/widget/widget.js"</span>&gt;&lt;/script&gt;
 
 <span class="c">&lt;!-- 2. кнопка с параметрами платежа --&gt;</span>
-&lt;button data-obsidian-pay
+&lt;button data-umbra-pay
         data-address=<span class="k">"ПУБЛИЧНЫЙ_КЛЮЧ_ПОЛУЧАТЕЛЯ"</span>
         data-amount=<span class="k">"12.50"</span>
         data-merchant=<span class="k">"Ваш магазин"</span>&gt;
-  Оплатить в Obsidian
+  Оплатить в UmbraCoin
 &lt;/button&gt;</pre>
 
     <h3 style="margin:18px 0 10px;font-size:16px" data-i18n="step2">2. (Опционально) проверка платежа из вашего бэкенда</h3>
 <pre><span class="c">// промис: { status: "confirmed" | "pending" | "not_found" | "invalid", tx? }</span>
-ObsidianPay.check(<span class="k">"txid…"</span>).then(function (r) {
+UmbraCoinPay.check(<span class="k">"txid…"</span>).then(function (r) {
   <span class="k">if</span> (r.status === <span class="k">"confirmed"</span>) { <span class="c">/* отпустить товар */</span> }
 });
 
 <span class="c">// программное открытие окна оплаты:</span>
-ObsidianPay.pay({ address, amount, merchant });</pre>
+UmbraCoinPay.pay({ address, amount, merchant });</pre>
 
     <div class="note" data-i18n="sec_note">Виджет использует только read-only методы шлюза (get_tx, get_txpool) и публичный обозреватель. Приватные ключи на сайт не передаются и не нужны.</div>
   </div>
@@ -138,7 +138,7 @@ ObsidianPay.pay({ address, amount, merchant });</pre>
 
 <footer>
   <div class="wrap">
-    <span data-i18n="foot">Obsidian Pay · демо-виджет приёма платежей · v1.0</span>
+    <span data-i18n="foot">UmbraCoin Pay · демо-виджет приёма платежей · v1.0</span>
   </div>
 </footer>
 
@@ -148,48 +148,48 @@ ObsidianPay.pay({ address, amount, merchant });</pre>
   var I18N = {
     ru: {
       nav_home: "Главная", nav_explorer: "Обозреватель", nav_wallets: "Кошельки",
-      h1: "Виджет приёма платежей OBSD",
-      lede: "Один тег script — и на вашем сайте появляется кнопка «Оплатить в Obsidian» с проверкой платежа по txid. Демо-магазин ниже полностью рабочий.",
+      h1: "Виджет приёма платежей UMB",
+      lede: "Один тег script — и на вашем сайте появляется кнопка «Оплатить в UmbraCoin» с проверкой платежа по txid. Демо-магазин ниже полностью рабочий.",
       demo_h: "Демо-магазин",
-      pay_btn: "Оплатить в Obsidian",
+      pay_btn: "Оплатить в UmbraCoin",
       p1_t: "Кофе с собой", p1_d: "Свежая обжарка, стакан 0.3 л.",
-      p2_t: "Футболка «Obsidian»", p2_d: "Хлопок 100%, Sizes S–XXL.",
-      p3_t: "Донат проекту", p3_price: "любая сумма", p3_d: "Поддержите развитие сети Obsidian.",
-      demo_note: "Как проверить платёж в демо: отправьте транзакцию в сеть Obsidian (или возьмите любой txid из обозревателя) и вставьте его в окно виджета — статус обновится автоматически.",
+      p2_t: "Футболка «UmbraCoin»", p2_d: "Хлопок 100%, Sizes S–XXL.",
+      p3_t: "Донат проекту", p3_price: "любая сумма", p3_d: "Поддержите развитие сети UmbraCoin.",
+      demo_note: "Как проверить платёж в демо: отправьте транзакцию в сеть UmbraCoin (или возьмите любой txid из обозревателя) и вставьте его в окно виджета — статус обновится автоматически.",
       docs_h: "Подключение за 2 шага",
       step1: "1. Подключите скрипт и добавьте кнопку",
       step2: "2. (Опционально) проверка платежа из вашего бэкенда",
       sec_note: "Виджет использует только read-only методы шлюза (get_tx, get_txpool) и публичный обозреватель. Приватные ключи на сайт не передаются и не нужны.",
-      foot: "Obsidian Pay · демо-виджет приёма платежей · v1.0"
+      foot: "UmbraCoin Pay · демо-виджет приёма платежей · v1.0"
     },
     en: {
       nav_home: "Home", nav_explorer: "Explorer", nav_wallets: "Wallets",
-      h1: "OBSD payment widget",
-      lede: "One script tag — and your site gets a “Pay with Obsidian” button with txid payment checks. The demo shop below is fully working.",
+      h1: "UMB payment widget",
+      lede: "One script tag — and your site gets a “Pay with UmbraCoin” button with txid payment checks. The demo shop below is fully working.",
       demo_h: "Demo shop",
-      pay_btn: "Pay with Obsidian",
+      pay_btn: "Pay with UmbraCoin",
       p1_t: "Coffee to go", p1_d: "Fresh roast, 0.3 L cup.",
-      p2_t: "“Obsidian” T-shirt", p2_d: "100% cotton, sizes S–XXL.",
-      p3_t: "Donate to the project", p3_price: "any amount", p3_d: "Support the growth of the Obsidian network.",
-      demo_note: "How to check a payment in the demo: send a transaction on the Obsidian network (or take any txid from the explorer) and paste it into the widget window — the status updates automatically.",
+      p2_t: "“UmbraCoin” T-shirt", p2_d: "100% cotton, sizes S–XXL.",
+      p3_t: "Donate to the project", p3_price: "any amount", p3_d: "Support the growth of the UmbraCoin network.",
+      demo_note: "How to check a payment in the demo: send a transaction on the UmbraCoin network (or take any txid from the explorer) and paste it into the widget window — the status updates automatically.",
       docs_h: "Integrate in 2 steps",
       step1: "1. Add the script and a button",
       step2: "2. (Optional) check payments from your backend",
       sec_note: "The widget uses read-only gateway methods (get_tx, get_txpool) and the public explorer only. Private keys never leave the wallet.",
-      foot: "Obsidian Pay · payment widget demo · v1.0"
+      foot: "UmbraCoin Pay · payment widget demo · v1.0"
     }
   };
 
   function currentLang() {
     try {
-      var l = localStorage.getItem("obsidian-lang");
+      var l = localStorage.getItem("umbra-lang");
       if (l === "ru" || l === "en") return l;
     } catch (e) {}
     return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
   }
 
   function apply(lang) {
-    try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+    try { localStorage.setItem("umbra-lang", lang); } catch (e) {}
     var dict = I18N[lang] || I18N.ru;
     document.documentElement.lang = lang;
     var nodes = document.querySelectorAll("[data-i18n]");

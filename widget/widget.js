@@ -1,24 +1,24 @@
 /*!
- * ObsidianPay Widget v1.0
+ * UmbraCoinPay Widget v1.0
  *
- *   <script src="https://ceet.fun:9443/obsidian/widget/widget.js"></script>
- *   <button data-obsidian-pay data-address="PUBKEY" data-amount="12.50"
+ *   <script src="https://ceet.fun:9443/umbra/widget/widget.js"></script>
+ *   <button data-umbra-pay data-address="PUBKEY" data-amount="12.50"
  *
- *   ObsidianPay.pay({ address, amount, merchant, txid });
- *   ObsidianPay.check(txid).then(r => r.status); // confirmed | pending | not_found
+ *   UmbraCoinPay.pay({ address, amount, merchant, txid });
+ *   UmbraCoinPay.check(txid).then(r => r.status); // confirmed | pending | not_found
  */
 (function () {
   "use strict";
 
   var CFG = {
-    gateway: (window.OBSIDIAN_GATEWAY || "https://ceet.fun:9443/obsidian/api"),
-    explorer: (window.OBSIDIAN_EXPLORER || "https://ceet.fun:9443/obsidian/explorer/"),
-    ticker: "OBSD"
+    gateway: (window.UMBRA_GATEWAY || "https://ceet.fun:9443/obsidian/api"),
+    explorer: (window.UMBRA_EXPLORER || "https://ceet.fun:9443/umbra/explorer/"),
+    ticker: "UMB"
   };
 
   var I18N = {
     ru: {
-      title: "Оплата в Obsidian",
+      title: "Оплата в UmbraCoin",
       merchant: "Магазин",
       amount: "Сумма",
       address: "Адрес получателя",
@@ -31,15 +31,15 @@
       confirmed: "Платёж найден в блокчейне ✓",
       pending: "Транзакция в мемпуле, ожидает включения в блок",
       notFound: "Транзакция не найдена",
-      notFoundHint: "Проверьте txid: платёж должен быть отправлен в сеть Obsidian.",
+      notFoundHint: "Проверьте txid: платёж должен быть отправлен в сеть UmbraCoin.",
       errNet: "Ошибка связи со шлюзом. Попробуйте ещё раз.",
       errRpc: "Шлюз ответил ошибкой",
       close: "Закрыть",
       inExplorer: "Открыть в обозревателе",
-      btn: "Оплатить в Obsidian"
+      btn: "Оплатить в UmbraCoin"
     },
     en: {
-      title: "Pay with Obsidian",
+      title: "Pay with UmbraCoin",
       merchant: "Merchant",
       amount: "Amount",
       address: "Recipient address",
@@ -52,18 +52,18 @@
       confirmed: "Payment found on chain ✓",
       pending: "Transaction is in the mempool, waiting for a block",
       notFound: "Transaction not found",
-      notFoundHint: "Double-check the txid: the payment must be sent to the Obsidian network.",
+      notFoundHint: "Double-check the txid: the payment must be sent to the UmbraCoin network.",
       errNet: "Gateway unreachable. Please try again.",
       errRpc: "Gateway returned an error",
       close: "Close",
       inExplorer: "Open in explorer",
-      btn: "Pay with Obsidian"
+      btn: "Pay with UmbraCoin"
     }
   };
 
   function lang() {
     try {
-      var l = localStorage.getItem("obsidian-lang");
+      var l = localStorage.getItem("umbra-lang");
       if (l === "ru" || l === "en") return l;
     } catch (e) {}
     var n = (navigator.language || "en").toLowerCase();
@@ -203,7 +203,7 @@
     modal.appendChild(close);
 
     modal.appendChild(el("h3", null, t("title")));
-    modal.appendChild(el("div", "opay-sub", "Obsidian Network · " + CFG.ticker));
+    modal.appendChild(el("div", "opay-sub", "UmbraCoin Network · " + CFG.ticker));
 
     if (opts.merchant) {
       var mrow = el("div", "opay-row");
@@ -311,8 +311,8 @@
 
 
   function bindEl(node) {
-    if (node.__obsidianPayBound) return;
-    node.__obsidianPayBound = true;
+    if (node.__umbraPayBound) return;
+    node.__umbraPayBound = true;
     if (!node.textContent || !node.textContent.trim()) {
       node.textContent = t("btn");
     }
@@ -328,7 +328,7 @@
   }
 
   function initAll(root) {
-    var nodes = (root || document).querySelectorAll("[data-obsidian-pay]");
+    var nodes = (root || document).querySelectorAll("[data-umbra-pay]");
     for (var i = 0; i < nodes.length; i++) bindEl(nodes[i]);
   }
 
@@ -338,7 +338,7 @@
     initAll();
   }
 
-  window.ObsidianPay = {
+  window.UmbraCoinPay = {
     version: "1.0.0",
     config: function (c) { for (var k in c) { if (CFG.hasOwnProperty(k)) CFG[k] = c[k]; } },
     pay: open,

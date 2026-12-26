@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OBSD — Виджеты приёма платежей | Payment widgets</title>
-<meta name="description" content="Готовые виджеты приёма платежей в OBSD: donate и checkout. Один script-тег, без сборки, CryptoNote-приватность.">
+<title>UMB — Виджеты приёма платежей | Payment widgets</title>
+<meta name="description" content="Готовые виджеты приёма платежей в UMB: donate и checkout. Один script-тег, без сборки, CryptoNote-приватность.">
 <style>
   :root{--bg:#0A0B0F;--surface:#12141B;--border:#232634;--text:#E8E9EE;--muted:#8A90A2;--accent:#E8613C;}
   *{box-sizing:border-box;}
@@ -57,22 +57,22 @@
 </header>
 
 <main>
-  <h1 data-i18n="title">Виджеты приёма платежей OBSD</h1>
+  <h1 data-i18n="title">Виджеты приёма платежей UMB</h1>
   <p class="sub" data-i18n="subtitle">Подключите приём криптовалюты за один script-тег. Без сборки, без зависимостей, с приватностью CryptoNote.</p>
 
-  <div class="note" data-i18n="demoNote">Демо ниже работает против боевого шлюза: реальные инвойсы создаются в тестовом режиме и ничего не стоят. Сумма списывается только если у вас есть OBSD и вы отправите платёж.</div>
+  <div class="note" data-i18n="demoNote">Демо ниже работает против боевого шлюза: реальные инвойсы создаются в тестовом режиме и ничего не стоят. Сумма списывается только если у вас есть UMB и вы отправите платёж.</div>
 
   <!-- ===================== DONATE ===================== -->
   <div class="card">
     <span class="badge" data-i18n="donateBadge">Донат</span>
     <h2 style="margin-top:0" data-i18n="donateTitle">Виджет «Поддержать»</h2>
-    <p data-i18n="donateDesc">Кнопка открывает окно с QR-кодом и адресом депозита, создаёт инвойс на 1 OBSD и отслеживает поступление с подтверждениями. Поддерживает и «любую сумму» (amountAtoms: null).</p>
+    <p data-i18n="donateDesc">Кнопка открывает окно с QR-кодом и адресом депозита, создаёт инвойс на 1 UMB и отслеживает поступление с подтверждениями. Поддерживает и «любую сумму» (amountAtoms: null).</p>
     <div class="demo-row">
-      <div data-obsidian-donate></div>
+      <div data-umbra-donate></div>
     </div>
     <h3 data-i18n="embedTitle">Подключение</h3>
 <pre><code>&lt;script&gt;
-  window.ObsidianDonate = {
+  window.UmbraCoinDonate = {
     gateway: "https://ceet.fun:9443/obsidian/api",
     amountObs: 1,          // или amountAtoms: 1000000; null = любая сумма
     confirmations: 1,      // 1..100000
@@ -80,32 +80,32 @@
     onPaid: function (inv) { console.log("paid", inv); }
   };
 &lt;/script&gt;
-&lt;script src="https://ceet.fun:9443/obsidian/widgets/obsidian-donate.js" defer&gt;&lt;/script&gt;
+&lt;script src="https://ceet.fun:9443/umbra/widgets/umbra-donate.js" defer&gt;&lt;/script&gt;
 
-&lt;div data-obsidian-donate&gt;&lt;/div&gt;   &lt;!-- сюда встроится кнопка --&gt;</code></pre>
+&lt;div data-umbra-donate&gt;&lt;/div&gt;   &lt;!-- сюда встроится кнопка --&gt;</code></pre>
   </div>
 
   <!-- ===================== CHECKOUT ===================== -->
   <div class="card">
     <span class="badge" data-i18n="checkoutBadge">Оплата заказа</span>
     <h2 style="margin-top:0" data-i18n="checkoutTitle">Checkout-виджет</h2>
-    <p data-i18n="checkoutDesc">Приём оплаты за заказ: фиксированная сумма, номер заказа в метке инвойса, опциональный редирект после оплаты. Метод <code>ObsidianCheckout.open()</code> возвращает Promise.</p>
+    <p data-i18n="checkoutDesc">Приём оплаты за заказ: фиксированная сумма, номер заказа в метке инвойса, опциональный редирект после оплаты. Метод <code>UmbraCoinCheckout.open()</code> возвращает Promise.</p>
     <div class="demo-row">
-      <button class="obsd-demo-btn" data-obsidian-checkout data-amount="0.5" data-order-id="demo-001" data-title="Демо-заказ #demo-001" data-i18n="payDemo">Оплатить демо-заказ 0.5 OBSD</button>
+      <button class="umb-demo-btn" data-umbra-checkout data-amount="0.5" data-order-id="demo-001" data-title="Демо-заказ #demo-001" data-i18n="payDemo">Оплатить демо-заказ 0.5 UMB</button>
     </div>
     <h3 data-i18n="embedTitle">Подключение</h3>
 <pre><code>&lt;script&gt;
-  window.ObsidianCheckout = {
+  window.UmbraCoinCheckout = {
     gateway: "https://ceet.fun:9443/obsidian/api",
     successUrl: "/thanks",           // необязательно
     onPaid: function (inv) {},
     onError: function (err) {}
   };
 &lt;/script&gt;
-&lt;script src="https://ceet.fun:9443/obsidian/widgets/obsidian-checkout.js" defer&gt;&lt;/script&gt;
+&lt;script src="https://ceet.fun:9443/umbra/widgets/umbra-checkout.js" defer&gt;&lt;/script&gt;
 
 &lt;script&gt;
-  ObsidianCheckoutWidget.open({
+  UmbraCoinCheckoutWidget.open({
     amountObs: 2.5,
     orderId: "order-42"
   }).then(function (inv) { location.href = "/thanks"; });
@@ -116,13 +116,13 @@
   <div class="card">
     <span class="badge">REST</span>
     <h2 style="margin-top:0" data-i18n="apiTitle">Инвойсы — короткий справочник</h2>
-    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/obsidian/api</code>. Денежная единица — atoms: <b>1 OBSD = 1 000 000 atoms</b>.</p>
+    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/obsidian/api</code>. Денежная единица — atoms: <b>1 UMB = 1 000 000 atoms</b>.</p>
     <table>
       <tr><th>Запрос</th><th>Назначение</th></tr>
       <tr><td><code>POST /invoice</code></td><td data-i18n="apiCreate">Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).</td></tr>
       <tr><td><code>GET /invoice/{id}</code></td><td data-i18n="apiCheck">Проверить статус: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. Ключей не возвращает.</td></tr>
     </table>
-    <div class="note" data-i18n="secNote1"><b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком <code>X-API-Key</code>) и отдавайте браузеру только <code>invoiceId</code>; вебхук <code>callback_url</code> подписывается HMAC-SHA256 (заголовок <code>X-Obsidian-Signature: sha256=…</code>, префикс <code>sha256=</code> нужно отрезать при проверке).</div>
+    <div class="note" data-i18n="secNote1"><b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком <code>X-API-Key</code>) и отдавайте браузеру только <code>invoiceId</code>; вебхук <code>callback_url</code> подписывается HMAC-SHA256 (заголовок <code>X-UmbraCoin-Signature: sha256=…</code>, префикс <code>sha256=</code> нужно отрезать при проверке).</div>
     <div class="note ok" data-i18n="secNote2"><b>Вебхуки.</b> Укажите <code>callback_url</code> при создании инвойса — шлюз отправит событие <code>invoice_paid</code> (3 попытки, backoff 2с/10с). Пример приёмника: <a href="../sdk/js/webhook-node-example.js">webhook-node-example.js</a>.</div>
   </div>
 
@@ -143,7 +143,7 @@
 </main>
 
 <footer>
-  OBSD · CryptoNote privacy coin · <span data-i18n="footerLinks">Виджеты бесплатны и распространяются по лицензии MIT</span>
+  UMB · CryptoNote privacy coin · <span data-i18n="footerLinks">Виджеты бесплатны и распространяются по лицензии MIT</span>
 </footer>
 
 <script>
@@ -151,20 +151,20 @@
 var TXT = {
   ru: {
     navHome:"Главная", navWallet:"Кошелёк", navExplorer:"Обозреватель", navDocs:"Документация", navSdk:"SDK",
-    title:"Виджеты приёма платежей OBSD",
+    title:"Виджеты приёма платежей UMB",
     subtitle:"Подключите приём криптовалюты за один script-тег. Без сборки, без зависимостей, с приватностью CryptoNote.",
-    demoNote:"Демо ниже работает против боевого шлюза: реальные инвойсы создаются в тестовом режиме и ничего не стоят. Сумма списывается только если у вас есть OBSD и вы отправите платёж.",
+    demoNote:"Демо ниже работает против боевого шлюза: реальные инвойсы создаются в тестовом режиме и ничего не стоят. Сумма списывается только если у вас есть UMB и вы отправите платёж.",
     donateBadge:"Донат", donateTitle:"Виджет «Поддержать»",
-    donateDesc:"Кнопка открывает окно с QR-кодом и адресом депозита, создаёт инвойс на 1 OBSD и отслеживает поступление с подтверждениями. Поддерживает и «любую сумму» (amountAtoms: null).",
+    donateDesc:"Кнопка открывает окно с QR-кодом и адресом депозита, создаёт инвойс на 1 UMB и отслеживает поступление с подтверждениями. Поддерживает и «любую сумму» (amountAtoms: null).",
     checkoutBadge:"Оплата заказа", checkoutTitle:"Checkout-виджет",
-    checkoutDesc:"Приём оплаты за заказ: фиксированная сумма, номер заказа в метке инвойса, опциональный редирект после оплаты. Метод ObsidianCheckout.open() возвращает Promise.",
-    payDemo:"Оплатить демо-заказ 0.5 OBSD",
+    checkoutDesc:"Приём оплаты за заказ: фиксированная сумма, номер заказа в метке инвойса, опциональный редирект после оплаты. Метод UmbraCoinCheckout.open() возвращает Promise.",
+    payDemo:"Оплатить демо-заказ 0.5 UMB",
     embedTitle:"Подключение",
     apiTitle:"Инвойсы — короткий справочник",
-    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/obsidian/api. Денежная единица — atoms: 1 OBSD = 1 000 000 atoms.",
+    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/obsidian/api. Денежная единица — atoms: 1 UMB = 1 000 000 atoms.",
     apiCreate:"Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).",
     apiCheck:"Проверить статус: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. Ключей не возвращает.",
-    secNote1:"<b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком X-API-Key) и отдавайте браузеру только invoiceId; вебхук callback_url подписывается HMAC-SHA256 (заголовок X-Obsidian-Signature: sha256=…, префикс нужно отрезать при проверке).",
+    secNote1:"<b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком X-API-Key) и отдавайте браузеру только invoiceId; вебхук callback_url подписывается HMAC-SHA256 (заголовок X-UmbraCoin-Signature: sha256=…, префикс нужно отрезать при проверке).",
     secNote2:"<b>Вебхуки.</b> Укажите callback_url при создании инвойса — шлюз отправит событие invoice_paid (3 попытки, backoff 2с/10с). Пример приёмника: webhook-node-example.js.",
     faqTitle:"Частые вопросы",
     q1:"Где хранятся ключи?",
@@ -179,20 +179,20 @@ var TXT = {
   },
   en: {
     navHome:"Home", navWallet:"Wallet", navExplorer:"Explorer", navDocs:"Docs", navSdk:"SDK",
-    title:"OBSD payment widgets",
+    title:"UMB payment widgets",
     subtitle:"Accept crypto with a single script tag. No build step, no dependencies, CryptoNote privacy.",
-    demoNote:"The demos below hit the live gateway: invoices are created in test mode and cost nothing. Coins are only moved if you actually own OBSD and send a payment.",
+    demoNote:"The demos below hit the live gateway: invoices are created in test mode and cost nothing. Coins are only moved if you actually own UMB and send a payment.",
     donateBadge:"Donate", donateTitle:"Donate widget",
-    donateDesc:"The button opens a modal with QR code and deposit address, creates a 1 OBSD invoice and tracks arrival with confirmations. “Any amount” mode is supported (amountAtoms: null).",
+    donateDesc:"The button opens a modal with QR code and deposit address, creates a 1 UMB invoice and tracks arrival with confirmations. “Any amount” mode is supported (amountAtoms: null).",
     checkoutBadge:"Checkout", checkoutTitle:"Checkout widget",
-    checkoutDesc:"Accept order payments: fixed amount, order id in the invoice label, optional redirect after payment. ObsidianCheckout.open() returns a Promise.",
-    payDemo:"Pay demo order 0.5 OBSD",
+    checkoutDesc:"Accept order payments: fixed amount, order id in the invoice label, optional redirect after payment. UmbraCoinCheckout.open() returns a Promise.",
+    payDemo:"Pay demo order 0.5 UMB",
     embedTitle:"Installation",
     apiTitle:"Invoices — quick reference",
-    apiDesc:"Gateway base URL: https://ceet.fun:9443/obsidian/api. Unit is atoms: 1 OBSD = 1,000,000 atoms.",
+    apiDesc:"Gateway base URL: https://ceet.fun:9443/obsidian/api. Unit is atoms: 1 UMB = 1,000,000 atoms.",
     apiCreate:"Create invoice: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. Response includes the address and one-time keys (view_key, spend_key, check_url).",
     apiCheck:"Check status: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. No keys returned.",
-    secNote1:"<b>Security.</b> Widgets run without an API key — invoice keys are only for the payer and are never exposed to the customer’s browser. For production, create invoices <b>server-side</b> (POST /invoice with X-API-Key header) and pass only the invoiceId to the browser; webhook callback_url is signed with HMAC-SHA256 (header X-Obsidian-Signature: sha256=…, strip the prefix when verifying).",
+    secNote1:"<b>Security.</b> Widgets run without an API key — invoice keys are only for the payer and are never exposed to the customer’s browser. For production, create invoices <b>server-side</b> (POST /invoice with X-API-Key header) and pass only the invoiceId to the browser; webhook callback_url is signed with HMAC-SHA256 (header X-UmbraCoin-Signature: sha256=…, strip the prefix when verifying).",
     secNote2:"<b>Webhooks.</b> Provide callback_url when creating an invoice — the gateway sends the invoice_paid event (3 attempts, 2s/10s backoff). Sample receiver: webhook-node-example.js.",
     faqTitle:"FAQ",
     q1:"Where are keys stored?",
@@ -217,12 +217,12 @@ function applyLang(lang) {
   var bRu = document.getElementById("btn-ru"), bEn = document.getElementById("btn-en");
   if (bRu) bRu.classList.toggle("active", lang === "ru");
   if (bEn) bEn.classList.toggle("active", lang === "en");
-  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  try { localStorage.setItem("umbra-lang", lang); } catch (e) {}
 }
 
 (function () {
   var saved = null;
-  try { saved = localStorage.getItem("obsidian-lang"); } catch (e) {}
+  try { saved = localStorage.getItem("umbra-lang"); } catch (e) {}
   var lang = (saved === "en" || saved === "ru") ? saved
     : ((navigator.language || "ru").toLowerCase().indexOf("ru") === 0 ? "ru" : "en");
   applyLang(lang);
@@ -233,7 +233,7 @@ function applyLang(lang) {
 /* Кнопка демо-checkout — стили как у нативных кнопок виджетов */
 (function () {
   var st = document.createElement("style");
-  st.textContent = ".obsd-demo-btn{padding:11px 22px;border-radius:10px;border:1px solid #E8613C;background:#E8613C;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;}";
+  st.textContent = ".umb-demo-btn{padding:11px 22px;border-radius:10px;border:1px solid #E8613C;background:#E8613C;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;}";
   document.head.appendChild(st);
 })();
 
@@ -245,16 +245,16 @@ function applyLang(lang) {
   try { gw = new URLSearchParams(location.search).get("gateway"); } catch (e) {}
   if (gw && gw.length > 0) {
     // Локальная отладка: QR-скрипт берём из локального site (../wallet/qrcode.js).
-    window.ObsidianDonate = {
+    window.UmbraCoinDonate = {
       gateway: gw, qrScriptUrl: "../wallet/qrcode.js",
       amountAtoms: 1000000, confirmations: 1, ttlSec: 3600,
-      onPaid: function (inv) { console.log("[OBSD donate] paid:", inv); }
+      onPaid: function (inv) { console.log("[UMB donate] paid:", inv); }
     };
-    window.ObsidianCheckout = {
+    window.UmbraCoinCheckout = {
       gateway: gw, qrScriptUrl: "../wallet/qrcode.js",
       confirmations: 1, ttlSec: 3600,
-      onPaid: function (inv) { console.log("[OBSD checkout] paid:", inv); },
-      onError: function (err) { console.warn("[OBSD checkout] error:", err); }
+      onPaid: function (inv) { console.log("[UMB checkout] paid:", inv); },
+      onError: function (err) { console.warn("[UMB checkout] error:", err); }
     };
     // Примечание поверх демо: шлюз переопределён параметром ?gateway=.
     var note = document.querySelector("[data-i18n='demoNote']");
@@ -265,24 +265,24 @@ function applyLang(lang) {
     }
     return;
   }
-  window.ObsidianDonate = {
+  window.UmbraCoinDonate = {
     gateway: "https://ceet.fun:9443/obsidian/api",
     amountAtoms: 1000000,
     confirmations: 1,
     ttlSec: 3600,
-    onPaid: function (inv) { console.log("[OBSD donate] paid:", inv); }
+    onPaid: function (inv) { console.log("[UMB donate] paid:", inv); }
   };
-  window.ObsidianCheckout = {
+  window.UmbraCoinCheckout = {
     gateway: "https://ceet.fun:9443/obsidian/api",
     confirmations: 1,
     ttlSec: 3600,
-    onPaid: function (inv) { console.log("[OBSD checkout] paid:", inv); },
-    onError: function (err) { console.warn("[OBSD checkout] error:", err); }
+    onPaid: function (inv) { console.log("[UMB checkout] paid:", inv); },
+    onError: function (err) { console.warn("[UMB checkout] error:", err); }
   };
 })();
 </script>
-<script src="./obsidian-donate.js" defer></script>
-<script src="./obsidian-checkout.js" defer></script>
+<script src="./umbra-donate.js" defer></script>
+<script src="./umbra-checkout.js" defer></script>
 
 </body>
 </html>

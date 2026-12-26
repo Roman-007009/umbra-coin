@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Obsidian — обозреватель блоков сети: блоки, транзакции, выходы и мемпул в реальном времени.">
-<title>OBSIDIAN — обозреватель блоков</title>
+<meta name="description" content="UmbraCoin — обозреватель блоков сети: блоки, транзакции, выходы и мемпул в реальном времени.">
+<title>UMBRA — обозреватель блоков</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -210,9 +210,9 @@
 
 <nav>
   <div class="wrap nav-in">
-    <a class="logo" href="../" title="Obsidian">
+    <a class="logo" href="../" title="UmbraCoin">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="none" stroke="#E8613C" stroke-width="2"/></svg>
-      OBSIDIAN
+      UMBRA
     </a>
     <span class="tag" data-i18n="explorer_tag"></span>
     <a href="../wallets/" data-i18n="nav_wallets" style="color:var(--muted);text-decoration:none;font-size:13px;"></a>
@@ -259,10 +259,10 @@
 
 const I18N = {
   ru: {
-    page_title: "OBSIDIAN — обозреватель блоков",
+    page_title: "UMBRA — обозреватель блоков",
     explorer_tag: "обозреватель", nav_wallets: "Кошельки", nav_docs: "API",
     site_link: "← На главную",
-    foot_note: "Открытый RPC-шлюз Obsidian. Только чтение.",
+    foot_note: "Открытый RPC-шлюз UmbraCoin. Только чтение.",
     search_ph: "Высота блока, хеш блока или txid",
     search_btn: "Найти",
     q_blocks: "Блоки",
@@ -333,10 +333,10 @@ const I18N = {
     dash: "—"
   },
   en: {
-    page_title: "OBSIDIAN — block explorer",
+    page_title: "UMBRA — block explorer",
     explorer_tag: "explorer", nav_wallets: "Wallets", nav_docs: "API",
     site_link: "← Back to site",
-    foot_note: "Open read-only RPC gateway of Obsidian.",
+    foot_note: "Open read-only RPC gateway of UmbraCoin.",
     search_ph: "Block height, block hash or txid",
     search_btn: "Search",
     q_blocks: "Blocks",
@@ -416,7 +416,7 @@ const loc = () => (lang === "ru" ? "ru-RU" : "en-US");
 
 function detectLang() {
   try {
-    const saved = localStorage.getItem("obsidian-lang");
+    const saved = localStorage.getItem("umbra-lang");
     if (saved === "ru" || saved === "en") return saved;
   } catch (e) { /* ignore */ }
   return (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
@@ -424,7 +424,7 @@ function detectLang() {
 
 function applyLang(l) {
   lang = l === "en" ? "en" : "ru";
-  try { localStorage.setItem("obsidian-lang", lang); } catch (e) { /* ignore */ }
+  try { localStorage.setItem("umbra-lang", lang); } catch (e) { /* ignore */ }
   document.documentElement.lang = lang;
   document.title = t("page_title");
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
@@ -436,7 +436,7 @@ function applyLang(l) {
 
 /* ============================== RPC ============================== */
 
-const GW = (window.OBSIDIAN_GATEWAY || "/obsidian/api").replace(/\/+$/, "");
+const GW = (window.UMBRA_GATEWAY || "/obsidian/api").replace(/\/+$/, "");
 const RPC_URL = GW + "/rpc";
 let rpcId = 0;
 
@@ -744,15 +744,15 @@ function renderBlock(app, b) {
     [esc(t("kv_nonce")), '<span class="mono">' + esc(b.nonce || "—") + "</span>"],
     [esc(t("kv_merkle")), hashCell(b.merkle_root)],
     [esc(t("kv_txcount")), esc(String(b.tx_count != null ? b.tx_count : ((b.txs || []).length)))],
-    [esc(t("kv_fees_total")), '<span class="mono">' + esc(fmtAtoms(b.total_fees || 0)) + " OBSD</span>"],
-    [esc(t("kv_reward")), '<span class="mono accent">' + esc(fmtAtoms(reward)) + " OBSD</span>"]
+    [esc(t("kv_fees_total")), '<span class="mono">' + esc(fmtAtoms(b.total_fees || 0)) + " UMB</span>"],
+    [esc(t("kv_reward")), '<span class="mono accent">' + esc(fmtAtoms(reward)) + " UMB</span>"]
   ]) + "</div>";
 
   html += '<div class="card"><h3>' + esc(t("miner_tx")) + "</h3>";
   if (b.miner_tx) {
     const amt = sumOutputs(b.miner_tx);
     html += '<div class="txbrief">' + txLink(b.miner_tx.txid, 20, 10) +
-      '<span class="muted mono">' + esc(fmtAtoms(amt)) + " OBSD · " + esc(t("kv_fee")) + " " + esc(fmtAtoms(b.miner_tx.fee || 0)) + "</span></div>";
+      '<span class="muted mono">' + esc(fmtAtoms(amt)) + " UMB · " + esc(t("kv_fee")) + " " + esc(fmtAtoms(b.miner_tx.fee || 0)) + "</span></div>";
   } else {
     html += '<span class="muted">' + esc(t("dash")) + "</span>";
   }
@@ -794,7 +794,7 @@ function renderTx(app, tx) {
   let html = crumbs(app) + '<h1 class="page-title">' + esc(t("tx")) + "</h1>";
   html += '<div class="card">' + kv([
     [esc(t("kv_txid")), hashCell(tx.txid)],
-    [esc(t("kv_fee")), '<span class="mono">' + esc(fmtAtoms(tx.fee || 0)) + " OBSD</span>"],
+    [esc(t("kv_fee")), '<span class="mono">' + esc(fmtAtoms(tx.fee || 0)) + " UMB</span>"],
     [esc(t("kv_version")), esc(String(tx.version != null ? tx.version : "—"))],
     [esc(t("kv_unlock")), tx.unlock_time ? esc(fmtDateTime(tx.unlock_time)) : esc(t("dash"))],
     [esc(t("kv_extra")), extra]
@@ -849,7 +849,7 @@ async function viewUtxo(app, txid, idx) {
       '<div class="card">' + kv([
         [esc(t("kv_txid")), txLink(u.txid || txid, 24, 10)],
         [esc(t("col_out")), '<span class="mono">' + esc(idx) + "</span>"],
-        [esc(t("kv_utxo_amount")), '<span class="mono accent">' + esc(fmtAtoms(u.amount || 0)) + " OBSD</span>"],
+        [esc(t("kv_utxo_amount")), '<span class="mono accent">' + esc(fmtAtoms(u.amount || 0)) + " UMB</span>"],
         [esc(t("kv_utxo_status")), status],
         [esc(t("kv_spent_in")), spentIn],
         [esc(t("col_pk")), hashCell(u.public_key, 20, 12)],

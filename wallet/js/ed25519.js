@@ -1,7 +1,7 @@
 "use strict";
 // Ed25519 curve arithmetic (twisted Edwards, a = -1), pure JS with BigInt.
 // Enough for public-key derivation: scalarmul + compress (+ decompress for G).
-// Browser: classic script -> globalThis.ObsdEd25519. Node: module.exports.
+// Browser: classic script -> globalThis.UmbraEd25519. Node: module.exports.
 
 (function () {
   const P = (1n << 255n) - 19n; // field prime
@@ -137,5 +137,5 @@
     modpow, modinv, norm, padd, pdouble, scalarmul, compress, decompress, toAffine, fromHex,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof globalThis !== "undefined") globalThis.ObsdEd25519 = api;
+  if (typeof globalThis !== "undefined") globalThis.UmbraEd25519 = api;
 })();

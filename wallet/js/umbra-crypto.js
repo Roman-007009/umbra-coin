@@ -1,13 +1,13 @@
 "use strict";
-// OBSD wallet crypto bindings: hash32, tagged Hs, account keygen/import.
+// UMB wallet crypto bindings: hash32, tagged Hs, account keygen/import.
 // Mirrors crypto-core/src/{hash.rs, stealth.rs} byte-for-byte (see vectors.json).
 // Requires blake2b.js and ed25519.js to be loaded first.
-// Browser: classic script -> globalThis.ObsdCrypto. Node: module.exports.
+// Browser: classic script -> globalThis.UmbraCrypto. Node: module.exports.
 
 (function () {
-  const blake = globalThis.ObsdBlake2b;
-  const ed = globalThis.ObsdEd25519;
-  if (!blake || !ed) throw new Error("obsidian-crypto: load blake2b.js and ed25519.js first");
+  const blake = globalThis.UmbraBlake2b;
+  const ed = globalThis.UmbraEd25519;
+  if (!blake || !ed) throw new Error("umbra-crypto: load blake2b.js and ed25519.js first");
 
   const HS_TAG = "OBSD/stealth/Hs/v1:";
 
@@ -146,5 +146,5 @@
     newWallet, importWallet,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof globalThis !== "undefined") globalThis.ObsdCrypto = api;
+  if (typeof globalThis !== "undefined") globalThis.UmbraCrypto = api;
 })();
