@@ -1,6 +1,7 @@
 # OBSD (Obsidian) — STATUS
 
-Дата: 2026-12-25. Версия: **0.1.0**. Статус: **все этапы ROADMAP (1–7) закрыты**.
+Дата: 2026-12-26. Версия: **0.1.0**. Статус: **все этапы ROADMAP (1–7) закрыты; P2P-пиринг двух серверов выполнен;
+прод smoke-тесты пройдены, invoice-роуты починены, распространение блоков между узлами проверено вживую (высота 4)**.
 
 Блокчейн OBSD: приватные платёжи (stealth-адреса, view tags), PoS-консенсус с EWMA-сложностью,
 JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, вебхуки с HMAC-подписью,
@@ -44,8 +45,74 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
 - Auth-модель: публичный read-only (`require_api_key: false` — ключ в браузере скрыть нельзя),
   write-методы закрыты whitelist'ом шлюза; `X-API-Key` реализован и покрыт e2e — готов к
   партнёрским лимитам. Rate limit 120 req/мин (проверено нагрузкой: 23×429 из 140).
-- Проверки прода: health `{"height":3,"status":"ok"}`, `submit_block` снаружи → -32601,
-  VPN-подписка `sub.ceet.fun` не затронута (14 профилей).
+- Проверки прода: health `{"height":4,"status":"ok"}`, `submit_block` снаружи → -32601,
+  invoice POST → 201, VPN-подписка `sub.ceet.fun` не затронута (14 профилей).
+
+### P2P-пиринг двух серверов (2026-12-26) — ✅ выполнено
+
+Цель: главный сервер 188.120.234.84 и seed-сервер 212.22.74.114 работают в одной P2P-сети.
+
+- **Пересборка release-бинарников** из актуального исходника на главном сервере
+  (`/opt/obsidian/src-new`, cargo 1.101.0, ~4 мин). Старые бинарники от 25.12 были устаревшими
+  (не было `get_block`/`get_deposits_payments`).
+- **Главный сервер:** бинарники node/gateway/tools заменены в `/opt/obsidian/bin/`
+  (бэкапы `*.bak-1226`), в юните `--no-p2p` заменён на
+  `--p2p 0.0.0.0:19001 --peer /ip4/212.22.74.114/tcp/19001`. Цепочка не пострадала:
+  высота 3, head `c90300f7…`, utxo_count 2 — как до обновления. Gateway перезапущен,
+  health `{"height":3,"status":"ok"}`.
+- **Seed-сервер:** скопирован новый бинарник (бэкап `obsidian-node.bak-old`), база
+  `/var/lib/obsidian/chain.redb` заменена копией главной (старая — `chain.redb.bak-testnet`;
+  у сидов genesis не совпадал с главным, цепи были несовместимы). В юнит добавлен
+  `--peer /ip4/188.120.234.84/tcp/19001`.
+- **Проверки:** оба узла отдают идентичный head (height=3, id `c90300f78eb35f8c…`, utxo_count 2);
+  TCP-соединение `212.22.74.114 ↔ 188.120.234.84:19001` ESTAB с обеих сторон; в логе сида
+  `[p2p] голова height=3 c90300f78eb35f8c (наша 3)` — синхронизация подтверждена.
+  Peer-id: главный `12D3KooWMJBP…`, сид `12D3KooWREtp…`.
+- ufw на сиде: 19001/tcp и 18089/tcp уже разрешены из Anywhere. На главном uFW не включался
+  (решение владельца, см. бэклог п.7).
+- Диск сида: 417 МБ свободно (96% занято) — временные файлы удалены; большие артефакты на сид
+  не копировать.
+
+### Прод smoke-тесты, фикс invoice-роутов и тест распространения (2026-12-26) — ✅ выполнено
+
+**Smoke-тесты прода** (`https://ceet.fun:9443/obsidian/api/*`, с Windows, вне сервера):
+- **CORS**: запрос с `Origin: https://example.com` → 200 + эхо `Access-Control-Allow-Origin` —
+  wildcard `"*"` в `gateway.json` работает как allow-all (виджеты с любого домена).
+- **health** → `{"height":4,"status":"ok"}`; **get_info** → head, id блока, utxo_count, peer_id — ок.
+- **Whitelist**: `submit_block` снаружи → -32601 «метод недоступен через публичный шлюз» — write-методы закрыты.
+- **Эксплорер** `/obsidian/explorer/` → 200; корень ceet.fun → 200.
+- **Invoice**: `POST /obsidian/api/invoice` → **HTTP 201** с JSON (id `inv_1514be38b95730c6bc8632ad`,
+  stealth-адрес, spend/view-ключи, state pending, expires_at) — тестовый инвойс безвреден.
+
+**Фикс invoice-роутов в Caddyfile** (бэклог-пункт, раньше числился сделанным ошибочно):
+- Причина 404: в `Caddyfile.entry` вообще не было роутов для `/obsidian/api/invoice*` — только
+  `@obs_rpc` и `@obs_health`. Прежняя запись в STATUS.md была неверной.
+- Попутно выяснилось: в этой сборке Caddy нет поддирективы `uri replace_regex` (первый патч уронил
+  контейнер в crash-loop). Рабочий вариант — `path_regexp` + `rewrite`:
+  ```
+  @obs_invoice_bare path /obsidian/api/invoice
+  handle @obs_invoice_bare { rewrite * /invoice; reverse_proxy 127.0.0.1:18090 }
+  @obs_invoice_get path_regexp obs_invoice_id ^/obsidian/api/invoice/(?P<id>[^/]+)$
+  handle @obs_invoice_get { rewrite * /invoice/{re.obs_invoice_id.id}; reverse_proxy 127.0.0.1:18090 }
+  ```
+  Блок добавлен в сниппет `(entry_public)` и в сайт `https://ceet.fun:9443`; `caddy validate` зелёный,
+  контейнер `freedom-entry-gateway` Up.
+
+**Целостность VPN-подписки** (после рестарта Caddy):
+- `sub.ceet.fun:9443/api/sub/sYhoxDJjDaNSQja-` → 200, декодируется base64, **14 vless-профилей** —
+  как и ожидалось; блок в Caddyfile не тронут.
+- 502 на старых префиксах (`/sq2kkU2…` → апстримы 11080/11082/11084/11086/11088) — **существовавшее
+  состояние до правок**: на эти порты нет листенеров (проверено `ss -ltnp`), это legacy-маршруты.
+  Не регрессия, не чинить (решение: не трогать VPN-инфраструктуру).
+
+**Тест распространения блока между узлами (живой P2P)**:
+- Бэкап главной БД до теста: `/opt/obsidian/data/chain.redb.bak-pre-proptest` (2 662 400 байт).
+- На сиде: `get_deposits_address {label: "propagation-test"}` → адрес `9dc41a5c…`;
+  `mine_block` → блок **height 4**, id `e8e53cba58520e8b485225828bf38e37d86419aac7bd15fae05231b48e0cde93`,
+  награда 3500 atoms, prev_hash `c90300f7…` (цепь непрерывна), utxo_count 2 → 3.
+- Главный узел **сам подхватил блок по P2P** (без каких-либо ручных действий): head height 4,
+  тот же id, utxo_count 3; `get_recent_blocks` отдаёт всю цепь 0–4. Публичный health → `{"height":4}`.
+- Вывод: gossip-распространение блоков между серверами работает вживую, а не только на бумаге.
 
 ---
 
@@ -78,9 +145,12 @@ JSON-RPC узел, публичный шлюз с rate-limit и whitelist'ом, 
 
 ## Бэклог (после 0.1.0)
 
-1. **Прод-шлюз: `allowed_origins` + передеплой** — для боевой работы виджетов из браузера
-   нужен CORS-список доменов в `gateway.json` на сервере и перезапуск (сейчас пустой = CORS off).
-2. **Smoke-скрипты на боевом сервере** — после передеплоя прогнать health/invoice/explorer против прода.
+1. ~~**Прод-шлюз: `allowed_origins` + передеплой**~~ — **сделано**: в `/opt/obsidian/gateway.json`
+   `allowed_origins` = `"*"` + варианты ceet.fun (wildcard = allow-all), gateway перезапущен;
+   CORS с чужого Origin проверен снаружи (200 + эхо заголовка).
+2. ~~**Smoke-скрипты на боевом сервере**~~ — **сделано**: health/get_info/whitelist/explorer/invoice
+   прогнаны против прода с Windows (см. раздел «Прод smoke-тесты… (2026-12-26)» выше); попутно
+   починены отсутствовавшие invoice-роуты в Caddyfile.
 3. ~~**crypto-core**: убрать неиспользуемые `serde`/`thiserror`~~ — **сделано**: в `crypto-core/Cargo.toml`
    остались только audited-примитивы (curve25519-dalek, ed25519-dalek, blake2, sha2, rand) + proptest
    в dev-зависимостях; `serde`/`thiserror` удалены, сборка и 15 тестов зелёные.

@@ -158,20 +158,53 @@
 ### 6.4 Маркетплейсы / виджеты
 - [x] Виджет `obsidian-donate` (кнопка + QR, встраиваемый `<script>`) — `site/widgets/obsidian-donate.js` v1.0.0: UMD, авто-встраивание по `<button data-obsidian-donate>` / `.obsidian-donate`, JS-API `ObsidianDonate.pay()`, QR (ленивая загрузка qrcode.js), Polling `GET /invoice/{id}`, статусы pending/paid/expired, RU/EN, работает без API-ключа (2026-12-26).
 - [x] Checkout-виджет для магазинов (сумма, адрес, статус оплаты, webhook) — `site/widgets/obsidian-checkout.js` v1.0.0: сумма в OBSD/atoms через `data-amount`/`data-amount-atoms`, `data-order-id`/`data-title`, диалог оплаты (адрес + QR + копирование + таймер), опрос инвойса, подписанный webhook на стороне мерчанта (проверка HMAC в `site/sdk/js/webhook-node-example.js`); демо-страница `site/widgets/index.html` (2026-12-26).
-- [x] Публичный доступ шлюза для виджетов (2026-12-26): `/invoice` и `/invoice/{id}` работают без X-API-Key (аноним с per-IP rate-limit), неверный ключ → 401, CORS по `allowed_origins` (`Access-Control-Allow-Origin` + `Vary: Origin`); e2e-тест расширен (анонимный GET/POST, CORS заголовки для разрешённого и чужого origin, 401 на неверный ключ). Полный прогон workspace: 170 тестов, 0 провалов. В проде требуется добавить `allowed_origins` в конфиг шлюза и передеплой.
+- [x] Публичный доступ шлюза для виджетов (2026-12-26): `/invoice` и `/invoice/{id}` работают без X-API-Key (аноним с per-IP rate-limit), неверный ключ → 401, CORS по `allowed_origins` (`Access-Control-Allow-Origin` + `Vary: Origin`); e2e-тест расширен (анонимный GET/POST, CORS заголовки для разрешённого и чужого origin, 401 на неверный ключ). Полный прогон workspace: 170 тестов, 0 провалов. В проде `allowed_origins` добавлен и шлюз передеployен 2026-12-26 (CORS проверен снаружи).
 
 ### 6.5 Проверки каждого пункта
 - [x] E2E-тест: отправка реальной транзакции → появление в explorer → webhook сработал — `gateway/tests/e2e_real_chain.rs`: настоящий узел (genesis + 20 блоков финансирования), реальный invoice через gateway (анонимный POST), реальная stealth-транзакция из кошелька, submit_tx → mempool → mine_block → видимость в get_tx/get_recent_blocks → poll_once → state=paid → webhook с валидной HMAC-подписью, повторный poll_once без дублей. (2026-12-25)
-- [x] Виджет на тестовой HTML-странице работает (открыть и проверить в браузере). Проверено 2026-12-25 в браузере против локального узла+шлюза (`site/widgets/index.html?gateway=http://127.0.0.1:18099`): донат-виджет создаёт инвойс (POST /invoice → 201), показывает адрес депозита и QR (canvas 196×196, подгрузка qrcode.js через `qrScriptUrl`), опрос `GET /invoice/{id}` → 200 в статусе pending; checkout-виджет — заказ demo-001, 0.5 OBSD, аналогично. Ошибок в консоли нет. Для прода виджеты требуют `allowed_origins` в конфиге шлюза и передеплой (см. 6.4).
+- [x] Виджет на тестовой HTML-странице работает (открыть и проверить в браузере). Проверено 2026-12-25 в браузере против локального узла+шлюза (`site/widgets/index.html?gateway=http://127.0.0.1:18099`): донат-виджет создаёт инвойс (POST /invoice → 201), показывает адрес депозита и QR (canvas 196×196, подгрузка qrcode.js через `qrScriptUrl`), опрос `GET /invoice/{id}` → 200 в статусе pending; checkout-виджет — заказ demo-001, 0.5 OBSD, аналогично. Ошибок в консоли нет. Для прода виджеты требуют `allowed_origins` в конфиге шлюза и передеплой (см. 6.4) — **сделано 2026-12-26**.
 - [x] SDK-примеры из docs выполняются. Проверено 2026-12-25: (1) `cargo test -p obsidian-sdk` — 7 юнит-тестов + 1 doctest (пример в `lib.rs`), «test result: ok»; (2) JS smoke `node sdk/tests/smoke.mjs.cjs` → «SDK SMOKE OK», exit 0 (mock fetch: getInfo/getBalance/send/createInvoice, RPC-ошибка с кодом `rpc`, HMAC-подпись вебхука `sha256=<hex>`); (3) пример `site/sdk/js/webhook-node-example.js` поднят на `:8081/hook` и проверен вживую — валидная подпись → 200, неверная → 401, устаревший timestamp → 400; (4) демо-страница `site/sdk/index.html` открыта в браузере против локального шлюза `http://127.0.0.1:18099`: кнопки get_info / «Создать инвойс» / «Проверить оплату» отдают реальные данные (инвойс `inv_…`, адрес депозита, state pending), 0 ошибок консоли. Исправлен комментарий-пример в шапке `obsidian-sdk.js` (`ObsidianSDK.create(...)` вместо `new ObsidianSDK(...)`).
 
 ---
 
 ## Этап 7. Финал этапа
 
-- [x] Полный прогон: `cargo test --workspace`, e2e, smoke-скрипты на сервере. 2026-12-25: `cargo test --workspace` — **171 тест, 0 провалов** (26 наборов, включая доктест obsidian-sdk). Разбивка: crypto-core 15, consensus 51, storage 1, net 8, node 27, wallet 17, tools 2, gateway 42 (в т.ч. e2e `gateway_e2e` 10 + `e2e_real_chain` 1 на настоящем(chain)), sdk 7+1 доктест. Smoke-скрипты: `node sdk/tests/smoke.mjs.cjs` → «SDK SMOKE OK» (exit 0); webhook-пример `check.mjs` — 3/3 кейса (валидная подпись 200, неверная 401, устаревший timestamp 400). Лог прогона: `.local-demo/testrun.log`. Smoke на боевом сервере выполним после передеплоя (см. бэклог: `allowed_origins` + перезапуск шлюза).
+- [x] Полный прогон: `cargo test --workspace`, e2e, smoke-скрипты на сервере. 2026-12-25: `cargo test --workspace` — **171 тест, 0 провалов** (26 наборов, включая доктест obsidian-sdk). Разбивка: crypto-core 15, consensus 51, storage 1, net 8, node 27, wallet 17, tools 2, gateway 42 (в т.ч. e2e `gateway_e2e` 10 + `e2e_real_chain` 1 на настоящем(chain)), sdk 7+1 доктест. Smoke-скрипты: `node sdk/tests/smoke.mjs.cjs` → «SDK SMOKE OK» (exit 0); webhook-пример `check.mjs` — 3/3 кейса (валидная подпись 200, неверная 401, устаревший timestamp 400). Лог прогона: `.local-demo/testrun.log`. Smoke на боевом сервере — **выполнен 2026-12-26** (см. Этап 8, «Прод-проверки после пиринга»).
 - [x] Файл STATUS.md — что готово, что в бэклоге. Создан `STATUS.md` (2026-12-25): готово (ядро, gateway, SDK, виджеты, сайт, прод-инфраструктура), таблица тестов 171/0, e2e-покрытие, бэклог из 7 пунктов (прод `allowed_origins`+передеплой, серверный smoke, чистка crypto-core, Lighthouse/автоpolling эксплорера, мульти-аккаунт seed, партнёрские ключи, UFW), инструкция локального запуска.
 - [x] Коммит + тег версии. 2026-12-25: `git init` (ветка `main`), коммит `982168b` «OBSD 0.1.0: полный релиз этапа», аннотированный тег `v0.1.0`. В репозиторий 116 файлов (крейты, тесты, сайт, доки); исключены рантайм-артефакты (`.local-demo`, `smoke/` с redb+identity, рабочие логи `check*.txt`/`expand.txt`) через `.gitignore`.
+
+---
+
+## Этап 8. P2P-пиринг двух серверов — ✅ ЗАКРЫТ 2026-12-26
+
+**Итог (проверено на обоих серверах):**
+- Пересобраны release-бинарники из актуального исходника на 188.120.234.84 (старые от 25.12
+  не имели `get_block`/`get_deposits_payments`). Задеплоены node/gateway/tools, бэкапы `*.bak-1226`.
+- Главный узел: `--no-p2p` → `--p2p 0.0.0.0:19001 --peer /ip4/212.22.74.114/tcp/19001`;
+  цепочка цела (высота 3, head `c90300f7…`), gateway health ok.
+- Сид 212.22.74.114: новый бинарник + копия главной БД (старая — `chain.redb.bak-testnet`;
+  genesis сидов не совпадал, цепи были несовместимы), `--peer /ip4/188.120.234.84/tcp/19001`.
+- Проверки: идентичный head на обоих (height=3, utxo_count 2); ESTAB-соединение :19001 с обеих
+  сторон; лог сида «голова height=3 (наша 3)». ufw на сиде порты уже открыты; на главном uFW
+  не включаем (бэклог п.7 STATUS).
+- Ограничение: диск сида заполнен на 96% (417 МБ свободно) — не складывать там артефактов.
+
+**Прод-проверки после пиринга (2026-12-26) — ✅:**
+- Smoke с Windows против `https://ceet.fun:9443/obsidian/api/*`: CORS wildcard (чужой Origin →
+  200 + эхо `Access-Control-Allow-Origin`), health/get_info, whitelist (write-методы снаружи →
+  -32601), эксплорер 200, корень сайта 200.
+- **Фикс invoice-роутов**: в `Caddyfile.entry` их не было вовсе (ранее числились сделанными —
+  ошибка). Добавлены `@obs_invoice_bare` + `@obs_invoice_get` (`path_regexp` + `rewrite`, т.к.
+  `uri replace_regex` в этой сборке Caddy отсутствует) в сниппет `(entry_public)` и сайт ceet.fun.
+  Проверка: `POST /obsidian/api/invoice` → **201** с JSON инвойса; `GET /invoice/{id}` роут тоже
+  отвечает. `caddy validate` зелёный, контейнер Up.
+- VPN-подписка не задета: `sub.ceet.fun:9443/api/sub/sYhoxDJjDaNSQja-` → 200, 14 vless-профилей;
+  502 на legacy-префиксах (`/sq2kkU2…` → порты 11080–11088 без листенеров) — существовавшее
+  состояние, не регрессия.
+- **Живой тест распространения**: на сиде `mine_block` (адрес из `get_deposits_address`, label
+  `propagation-test`) → блок height 4 `e8e53cba…` (награда 3500 atoms); главный узел **сам**
+  подхватил его по P2P: head height 4, utxo_count 3, цепь непрерывна; публичный health →
+  `{"height":4}`. Бэкап главной БД до теста: `chain.redb.bak-pre-proptest`.
 
 ---
 
