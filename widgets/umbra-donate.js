@@ -5,7 +5,7 @@
  *
  *   <script>
  *     window.UmbraCoinDonate = {
- *       gateway: "https://ceet.fun:9443/obsidian/api", // public gateway (read-only RPC + /invoice)
+ *       gateway: "https://ceet.fun:9443/umbra/api", // public gateway (read-only RPC + /invoice)
  *       onPaid: function (inv) {}, onOpen: function (inv) {}, onError: function (err) {}
  *     };
  *   </script>
@@ -250,7 +250,7 @@
     this.lang = detectLang(this.cfg);
     this.gateway = validGateway(this.cfg.gateway)
       ? this.cfg.gateway.replace(/\/+$/, "")
-      : "https://ceet.fun:9443/obsidian/api";
+      : "https://ceet.fun:9443/umbra/api";
     this.qrScriptUrl = this.cfg.qrScriptUrl || deriveQrScriptUrl(this.gateway);
     this.amountAtoms = normalizeAmount(this.cfg);
     this.invoice = null;

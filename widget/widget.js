@@ -11,8 +11,8 @@
   "use strict";
 
   var CFG = {
-    gateway: (window.UMBRA_GATEWAY || "https://ceet.fun:9443/obsidian/api"),
-    explorer: (window.UMBRA_EXPLORER || "https://ceet.fun:9443/umbra/explorer/"),
+    gateway: (window.UMB_GATEWAY || "https://ceet.fun:9443/umbra/api"),
+    explorer: (window.UMB_EXPLORER || "https://ceet.fun:9443/umbra/explorer/"),
     ticker: "UMB"
   };
 

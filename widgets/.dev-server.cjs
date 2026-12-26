@@ -5,7 +5,7 @@ const rootAbs = path.resolve(root);
 const GATEWAY = { host: "127.0.0.1", port: 18090 };
 http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || "/").split("?")[0]);
-  if (p === "/obsidian/api" || p.startsWith("/obsidian/api/")) {
+  if (p === "/umbra/api" || p.startsWith("/umbra/api/")) {
     const proxy = http.request({
       hostname: GATEWAY.host, port: GATEWAY.port, path: "/", method: req.method,
       headers: { ...req.headers, host: `${GATEWAY.host}:${GATEWAY.port}` },

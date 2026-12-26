@@ -5,7 +5,7 @@
  *
  *   <script>
  *     window.UmbraCoinCheckout = {
- *       gateway: "https://ceet.fun:9443/obsidian/api",
+ *       gateway: "https://ceet.fun:9443/umbra/api",
  *       confirmations: 1,
  *       ttlSec: 3600,
  *       onPaid: function (inv) {}, onError: function (err) {}
@@ -262,7 +262,7 @@
     this.lang = detectLang(this.cfg);
     this.gateway = validGateway(this.cfg.gateway)
       ? this.cfg.gateway.replace(/\/+$/, "")
-      : "https://ceet.fun:9443/obsidian/api";
+      : "https://ceet.fun:9443/umbra/api";
     this.qrScriptUrl = this.cfg.qrScriptUrl || deriveQrScriptUrl(this.gateway);
     this.modalEl = null;
     this.pollTimer = null;
@@ -630,7 +630,7 @@
     createInvoice: function (opts) {
       opts = opts || {};
       var gateway = validGateway(opts.gateway) ? opts.gateway.replace(/\/+$/, "")
-        : (instance ? instance.gateway : "https://ceet.fun:9443/obsidian/api");
+        : (instance ? instance.gateway : "https://ceet.fun:9443/umbra/api");
       var amountAtoms = null;
       if (typeof opts.amountAtoms === "number" && opts.amountAtoms > 0) amountAtoms = Math.floor(opts.amountAtoms);
       else if (typeof opts.amountUmb === "number" && opts.amountUmb > 0) amountAtoms = Math.round(opts.amountUmb * ATOMS_PER_UMB);

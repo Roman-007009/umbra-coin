@@ -126,10 +126,10 @@
     <h2 data-i18n="rpc_h">RPC-доступ</h2>
     <p style="color:var(--muted);font-size:14px" data-i18n="rpc_lede">Публичный read-only эндпоинт доступен без ключа. Формат — обычный JSON-RPC 2.0.</p>
     <pre><code><span class="c"># endpoint</span>
-https://ceet.fun:9443/obsidian/api/rpc
+https://ceet.fun:9443/umbra/api/rpc
 
 <span class="c" data-i18n="rpc_c_req"># запрос</span>
-curl -s https://ceet.fun:9443/obsidian/api/rpc \
+curl -s https://ceet.fun:9443/umbra/api/rpc \
   -H <span class="s">"Content-Type: application/json"</span> \
   -d <span class="s">'{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'</span></code></pre>
     <div class="card" style="margin-top:12px">
@@ -153,7 +153,7 @@ curl -s https://ceet.fun:9443/obsidian/api/rpc \
   <section id="deposits">
     <h2 data-i18n="dep_h">Депозитные адреса</h2>
     <p style="color:var(--muted);font-size:14px" data-i18n="dep_lede">Для каждой метки (label) — например, имени биржи или пары — нода детерминированно выводит отдельную pair «view/spend» и публичный адрес депозита. Один label = один депозитный поток; метки не пересекаются.</p>
-    <pre><code>POST /obsidian/api/rpc
+    <pre><code>POST /umbra/api/rpc
 {"jsonrpc":"2.0","id":1,"method":"get_deposits_address",
  "params":{"label":"binance-hot-1"}}
 
@@ -184,7 +184,7 @@ curl -s https://ceet.fun:9443/obsidian/api/rpc \
 <span class="k">const</span> crypto = require(<span class="s">"crypto"</span>);
 <span class="k">const</span> mac = crypto.createHmac(<span class="s">"sha256"</span>, SECRET)
   .update(rawBody).digest(<span class="s">"hex"</span>);
-<span class="k">const</span> ok = mac === req.headers[<span class="s">"x-obsidian-signature"</span>].slice(7);</code></pre>
+<span class="k">const</span> ok = mac === req.headers[<span class="s">"x-umbra-signature"</span>].slice(7);</code></pre>
     <p class="note" data-i18n="hook_note">Рекомендация для зачёта депозита — 6 подтверждений; поле <code>confirmations</code> в <code>tx_confirmed</code> помогает не спешить с зачислением.</p>
   </section>
 
@@ -352,7 +352,7 @@ applyLang(currentLang());
 
 /* Живые метрики: get_info с публичного RPC, деградация в «—». */
 (function () {
-  var ENDPOINT = "https://ceet.fun:9443/obsidian/api/rpc";
+  var ENDPOINT = "https://ceet.fun:9443/umbra/api/rpc";
   function set(id, v) { document.getElementById(id).textContent = v; }
   function poll() {
     fetch(ENDPOINT, {

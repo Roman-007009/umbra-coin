@@ -85,15 +85,15 @@
     </div>
     <div class="card">
       <h3 data-i18n="base_h">Базовый URL</h3>
-      <p><code>POST https://ceet.fun:9443/obsidian/api/rpc</code> — JSON-RPC 2.0, только чтение, CORS открыт. Запасной адрес: <code>https://ceet.fun/obsidian/api/rpc</code> (порт 443).</p>
+      <p><code>POST https://ceet.fun:9443/umbra/api/rpc</code> — JSON-RPC 2.0, только чтение, CORS открыт. Запасной адрес: <code>https://ceet.fun/umbra/api/rpc</code> (порт 443).</p>
     </div>
     <pre><code><span class="c"># пример: состояние сети</span>
-curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
+curl -X POST https://ceet.fun:9443/umbra/api/rpc \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 
 <span class="c"># пример: блок по высоте</span>
-curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
+curl -X POST https://ceet.fun:9443/umbra/api/rpc \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":2,"method":"get_block","params":{"height":1}}'</code></pre>
   </section>

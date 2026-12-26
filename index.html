@@ -220,7 +220,7 @@
   <div class="wrap nav-in">
     <a class="logo" href="#top">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="none" stroke="#E8613C" stroke-width="2.4"/></svg>
-      UMBRA
+      UmbraCoin
     </a>
     <div class="nav-links">
       <a href="#network" data-i18n="nav_network"></a>
@@ -351,7 +351,7 @@
     <h2 data-i18n="api_title"></h2>
     <p class="lede" data-i18n="api_lede"></p>
 <pre><span class="c"># network state — last 10 blocks</span>
-curl -X POST https://<span class="k">ceet.fun:9443/obsidian/api/rpc</span> \
+curl -X POST https://<span class="k">ceet.fun:9443/umbra/api/rpc</span> \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_recent_blocks","params":{"limit":10}}'</pre>
     <div class="grid c3">
@@ -531,7 +531,7 @@ $("#btn-en").addEventListener("click", () => applyLang("en"));
 applyLang(detectLang());
 
 // Живая высота сети: подтягиваем /health через публичный шлюз (тот же origin).
-const GW = window.UMBRA_GATEWAY || "/obsidian/api";
+const GW = window.UMB_GATEWAY || "/umbra/api";
 if (GW) {
   fetch(GW.replace(/\/$/, "") + "/health")
     .then((r) => (r.ok ? r.json() : null))

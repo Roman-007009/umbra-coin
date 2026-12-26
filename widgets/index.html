@@ -73,7 +73,7 @@
     <h3 data-i18n="embedTitle">Подключение</h3>
 <pre><code>&lt;script&gt;
   window.UmbraCoinDonate = {
-    gateway: "https://ceet.fun:9443/obsidian/api",
+    gateway: "https://ceet.fun:9443/umbra/api",
     amountUmb: 1,          // или amountAtoms: 100; null = любая сумма
     confirmations: 1,      // 1..100000
     ttlSec: 3600,          // 60..604800
@@ -96,7 +96,7 @@
     <h3 data-i18n="embedTitle">Подключение</h3>
 <pre><code>&lt;script&gt;
   window.UmbraCoinCheckout = {
-    gateway: "https://ceet.fun:9443/obsidian/api",
+    gateway: "https://ceet.fun:9443/umbra/api",
     successUrl: "/thanks",           // необязательно
     onPaid: function (inv) {},
     onError: function (err) {}
@@ -116,7 +116,7 @@
   <div class="card">
     <span class="badge">REST</span>
     <h2 style="margin-top:0" data-i18n="apiTitle">Инвойсы — короткий справочник</h2>
-    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/obsidian/api</code>. Денежная единица — atoms: <b>1 UMB = 100 atoms</b>.</p>
+    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/umbra/api</code>. Денежная единица — atoms: <b>1 UMB = 100 atoms</b>.</p>
     <table>
       <tr><th>Запрос</th><th>Назначение</th></tr>
       <tr><td><code>POST /invoice</code></td><td data-i18n="apiCreate">Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).</td></tr>
@@ -161,7 +161,7 @@ var TXT = {
     payDemo:"Оплатить демо-заказ 0.5 UMB",
     embedTitle:"Подключение",
     apiTitle:"Инвойсы — короткий справочник",
-    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/obsidian/api. Денежная единица — atoms: 1 UMB = 100 atoms.",
+    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/umbra/api. Денежная единица — atoms: 1 UMB = 100 atoms.",
     apiCreate:"Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).",
     apiCheck:"Проверить статус: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. Ключей не возвращает.",
     secNote1:"<b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком X-API-Key) и отдавайте браузеру только invoiceId; вебхук callback_url подписывается HMAC-SHA256 (заголовок X-UmbraCoin-Signature: sha256=…, префикс нужно отрезать при проверке).",
@@ -189,7 +189,7 @@ var TXT = {
     payDemo:"Pay demo order 0.5 UMB",
     embedTitle:"Installation",
     apiTitle:"Invoices — quick reference",
-    apiDesc:"Gateway base URL: https://ceet.fun:9443/obsidian/api. Unit is atoms: 1 UMB = 1,000,000 atoms.",
+    apiDesc:"Gateway base URL: https://ceet.fun:9443/umbra/api. Unit is atoms: 1 UMB = 1,000,000 atoms.",
     apiCreate:"Create invoice: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. Response includes the address and one-time keys (view_key, spend_key, check_url).",
     apiCheck:"Check status: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. No keys returned.",
     secNote1:"<b>Security.</b> Widgets run without an API key — invoice keys are only for the payer and are never exposed to the customer’s browser. For production, create invoices <b>server-side</b> (POST /invoice with X-API-Key header) and pass only the invoiceId to the browser; webhook callback_url is signed with HMAC-SHA256 (header X-UmbraCoin-Signature: sha256=…, strip the prefix when verifying).",
@@ -239,7 +239,7 @@ function applyLang(lang) {
 
 /* Конфигурация и загрузка виджетов.
    Параметр ?gateway=... переопределяет адрес шлюза (для локальной отладки:
-   http://127.0.0.1:<port>/obsidian/api или просто http://host:port). */
+   http://127.0.0.1:<port>/umbra/api или просто http://host:port). */
 (function () {
   var gw = null;
   try { gw = new URLSearchParams(location.search).get("gateway"); } catch (e) {}
@@ -266,14 +266,14 @@ function applyLang(lang) {
     return;
   }
   window.UmbraCoinDonate = {
-    gateway: "https://ceet.fun:9443/obsidian/api",
+    gateway: "https://ceet.fun:9443/umbra/api",
     amountAtoms: 100,
     confirmations: 1,
     ttlSec: 3600,
     onPaid: function (inv) { console.log("[UMB donate] paid:", inv); }
   };
   window.UmbraCoinCheckout = {
-    gateway: "https://ceet.fun:9443/obsidian/api",
+    gateway: "https://ceet.fun:9443/umbra/api",
     confirmations: 1,
     ttlSec: 3600,
     onPaid: function (inv) { console.log("[UMB checkout] paid:", inv); },
