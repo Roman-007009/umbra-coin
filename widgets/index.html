@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSD — Виджеты приёма платежей | Payment widgets</title>
+<meta name="description" content="Готовые виджеты приёма платежей в OBSD: donate и checkout. Один script-тег, без сборки, CryptoNote-приватность.">
+<style>
+  :root{--bg:#0A0B0F;--surface:#12141B;--border:#232634;--text:#E8E9EE;--muted:#8A90A2;--accent:#E8613C;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+  a{color:var(--accent);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  .logo{font-weight:800;font-size:18px;color:#fff;}
+  .logo span{color:var(--accent);}
+  nav{display:flex;gap:14px;flex-wrap:wrap;}
+  nav a{color:var(--muted);font-size:14px;}
+  nav a:hover{color:#fff;text-decoration:none;}
+  .lang-switch{margin-left:auto;display:flex;gap:6px;}
+  .lang-switch button{background:none;border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;}
+  .lang-switch button.active{color:#fff;border-color:var(--accent);}
+  main{max-width:860px;margin:0 auto;padding:34px 20px 70px;}
+  h1{font-size:30px;margin:8px 0 6px;color:#fff;}
+  h2{font-size:20px;margin:40px 0 10px;color:#fff;}
+  .sub{color:var(--muted);margin:0 0 26px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin:16px 0;}
+  .demo-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+  .badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 10px;margin-bottom:8px;}
+  pre{background:#07080C;border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow:auto;font:12.5px/1.55 ui-monospace,Consolas,monospace;color:#C8CCD8;}
+  code{font-family:ui-monospace,Consolas,monospace;}
+  .note{border-left:3px solid var(--accent);background:rgba(232,97,60,.07);padding:10px 14px;border-radius:0 8px 8px 0;color:#D5D8E0;font-size:14px;margin:14px 0;}
+  .ok{border-left-color:#3CC46B;background:rgba(60,196,107,.07);}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);}
+  th{color:var(--muted);font-weight:600;}
+  footer{border-top:1px solid var(--border);padding:20px 22px;color:var(--muted);font-size:13px;text-align:center;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">OBSI<span>DIAN</span></div>
+  <nav>
+    <a href="../" data-i18n="navHome">Главная</a>
+    <a href="../wallet/" data-i18n="navWallet">Кошелёк</a>
+    <a href="../explorer/" data-i18n="navExplorer">Обозреватель</a>
+    <a href="../docs/" data-i18n="navDocs">Документация</a>
+    <a href="../sdk/" data-i18n="navSdk">SDK</a>
+  </nav>
+  <div class="lang-switch">
+    <button id="btn-ru" class="active">RU</button>
+    <button id="btn-en">EN</button>
+  </div>
+</header>
+
+<main>
+  <h1 data-i18n="title">Виджеты приёма платежей OBSD</h1>
+  <p class="sub" data-i18n="subtitle">Подключите приём криптовалюты за один script-тег. Без сборки, без зависимостей, с приватностью CryptoNote.</p>
+
+  <div class="note" data-i18n="demoNote">Демо ниже работает против боевого шлюза: реальные инвойсы создаются в тестовом режиме и ничего не стоят. Сумма списывается только если у вас есть OBSD и вы отправите платёж.</div>
+
+  <!-- ===================== DONATE ===================== -->
+  <div class="card">
+    <span class="badge" data-i18n="donateBadge">Донат</span>
+    <h2 style="margin-top:0" data-i18n="donateTitle">Виджет «Поддержать»</h2>
+    <p data-i18n="donateDesc">Кнопка открывает окно с QR-кодом и адресом депозита, создаёт инвойс на 1 OBSD и отслеживает поступление с подтверждениями. Поддерживает и «любую сумму» (amountAtoms: null).</p>
+    <div class="demo-row">
+      <div data-obsidian-donate></div>
+    </div>
+    <h3 data-i18n="embedTitle">Подключение</h3>
+<pre><code>&lt;script&gt;
+  window.ObsidianDonate = {
+    gateway: "https://ceet.fun:9443/obsidian/api",
+    amountObs: 1,          // или amountAtoms: 1000000; null = любая сумма
+    confirmations: 1,      // 1..100000
+    ttlSec: 3600,          // 60..604800
+    onPaid: function (inv) { console.log("paid", inv); }
+  };
+&lt;/script&gt;
+&lt;script src="https://ceet.fun:9443/obsidian/widgets/obsidian-donate.js" defer&gt;&lt;/script&gt;
+
+&lt;div data-obsidian-donate&gt;&lt;/div&gt;   &lt;!-- сюда встроится кнопка --&gt;</code></pre>
+  </div>
+
+  <!-- ===================== CHECKOUT ===================== -->
+  <div class="card">
+    <span class="badge" data-i18n="checkoutBadge">Оплата заказа</span>
+    <h2 style="margin-top:0" data-i18n="checkoutTitle">Checkout-виджет</h2>
+    <p data-i18n="checkoutDesc">Приём оплаты за заказ: фиксированная сумма, номер заказа в метке инвойса, опциональный редирект после оплаты. Метод <code>ObsidianCheckout.open()</code> возвращает Promise.</p>
+    <div class="demo-row">
+      <button class="obsd-demo-btn" data-obsidian-checkout data-amount="0.5" data-order-id="demo-001" data-title="Демо-заказ #demo-001" data-i18n="payDemo">Оплатить демо-заказ 0.5 OBSD</button>
+    </div>
+    <h3 data-i18n="embedTitle">Подключение</h3>
+<pre><code>&lt;script&gt;
+  window.ObsidianCheckout = {
+    gateway: "https://ceet.fun:9443/obsidian/api",
+    successUrl: "/thanks",           // необязательно
+    onPaid: function (inv) {},
+    onError: function (err) {}
+  };
+&lt;/script&gt;
+&lt;script src="https://ceet.fun:9443/obsidian/widgets/obsidian-checkout.js" defer&gt;&lt;/script&gt;
+
+&lt;script&gt;
+  ObsidianCheckoutWidget.open({
+    amountObs: 2.5,
+    orderId: "order-42"
+  }).then(function (inv) { location.href = "/thanks"; });
+&lt;/script&gt;</code></pre>
+  </div>
+
+  <!-- ===================== INVOICE API ===================== -->
+  <div class="card">
+    <span class="badge">REST</span>
+    <h2 style="margin-top:0" data-i18n="apiTitle">Инвойсы — короткий справочник</h2>
+    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/obsidian/api</code>. Денежная единица — atoms: <b>1 OBSD = 1 000 000 atoms</b>.</p>
+    <table>
+      <tr><th>Запрос</th><th>Назначение</th></tr>
+      <tr><td><code>POST /invoice</code></td><td data-i18n="apiCreate">Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).</td></tr>
+      <tr><td><code>GET /invoice/{id}</code></td><td data-i18n="apiCheck">Проверить статус: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. Ключей не возвращает.</td></tr>
+    </table>
+    <div class="note" data-i18n="secNote1"><b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком <code>X-API-Key</code>) и отдавайте браузеру только <code>invoiceId</code>; вебхук <code>callback_url</code> подписывается HMAC-SHA256 (заголовок <code>X-Obsidian-Signature: sha256=…</code>, префикс <code>sha256=</code> нужно отрезать при проверке).</div>
+    <div class="note ok" data-i18n="secNote2"><b>Вебхуки.</b> Укажите <code>callback_url</code> при создании инвойса — шлюз отправит событие <code>invoice_paid</code> (3 попытки, backoff 2с/10с). Пример приёмника: <a href="../sdk/js/webhook-node-example.js">webhook-node-example.js</a>.</div>
+  </div>
+
+  <!-- ===================== FAQ ===================== -->
+  <div class="card">
+    <h2 style="margin-top:0" data-i18n="faqTitle">Частые вопросы</h2>
+    <div class="grid2">
+      <div>
+        <p><b data-i18n="q1">Где хранятся ключи?</b><br><span data-i18n="a1">Ключи view/spend генерируются узлом, возвращаются один раз при создании инвойса и хранятся только у вас (в ответе) и в шлюзе до истечения TTL. Браузер конечного покупателя их не получает.</span></p>
+        <p><b data-i18n="q2">Сколько ждать подтверждения?</b><br><span data-i18n="a2">По умолчанию 1 подтверждение; настраивается параметром confirmations (1..100000).</span></p>
+      </div>
+      <div>
+        <p><b data-i18n="q3">Что если сумма не придёт?</b><br><span data-i18n="a3">Инвойс живёт ttl_sec секунд (по умолчанию 1 час, максимум 7 дней), затем статус становится expired.</span></p>
+        <p><b data-i18n="q4">Можно ли принимать любые суммы?</b><br><span data-i18n="a4">Да: не указывайте amount_atoms — донат-виджет и инвойс будут принимать любую сумму на адрес.</span></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  OBSD · CryptoNote privacy coin · <span data-i18n="footerLinks">Виджеты бесплатны и распространяются по лицензии MIT</span>
+</footer>
+
+<script>
+/* ---------------- i18n витрины ---------------- */
+var TXT = {
+  ru: {
+    navHome:"Главная", navWallet:"Кошелёк", navExplorer:"Обозреватель", navDocs:"Документация", navSdk:"SDK",
+    title:"Виджеты приёма платежей OBSD",
+    subtitle:"Подключите приём криптовалюты за один script-тег. Без сборки, без зависимостей, с приватностью CryptoNote.",
+    demoNote:"Демо ниже работает против боевого шлюза: реальные инвойсы создаются в тестовом режиме и ничего не стоят. Сумма списывается только если у вас есть OBSD и вы отправите платёж.",
+    donateBadge:"Донат", donateTitle:"Виджет «Поддержать»",
+    donateDesc:"Кнопка открывает окно с QR-кодом и адресом депозита, создаёт инвойс на 1 OBSD и отслеживает поступление с подтверждениями. Поддерживает и «любую сумму» (amountAtoms: null).",
+    checkoutBadge:"Оплата заказа", checkoutTitle:"Checkout-виджет",
+    checkoutDesc:"Приём оплаты за заказ: фиксированная сумма, номер заказа в метке инвойса, опциональный редирект после оплаты. Метод ObsidianCheckout.open() возвращает Promise.",
+    payDemo:"Оплатить демо-заказ 0.5 OBSD",
+    embedTitle:"Подключение",
+    apiTitle:"Инвойсы — короткий справочник",
+    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/obsidian/api. Денежная единица — atoms: 1 OBSD = 1 000 000 atoms.",
+    apiCreate:"Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).",
+    apiCheck:"Проверить статус: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. Ключей не возвращает.",
+    secNote1:"<b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком X-API-Key) и отдавайте браузеру только invoiceId; вебхук callback_url подписывается HMAC-SHA256 (заголовок X-Obsidian-Signature: sha256=…, префикс нужно отрезать при проверке).",
+    secNote2:"<b>Вебхуки.</b> Укажите callback_url при создании инвойса — шлюз отправит событие invoice_paid (3 попытки, backoff 2с/10с). Пример приёмника: webhook-node-example.js.",
+    faqTitle:"Частые вопросы",
+    q1:"Где хранятся ключи?",
+    a1:"Ключи view/spend генерируются узлом, возвращаются один раз при создании инвойса и хранятся только у вас (в ответе) и в шлюзе до истечения TTL. Браузер конечного покупателя их не получает.",
+    q2:"Сколько ждать подтверждения?",
+    a2:"По умолчанию 1 подтверждение; настраивается параметром confirmations (1..100000).",
+    q3:"Что если сумма не придёт?",
+    a3:"Инвойс живёт ttl_sec секунд (по умолчанию 1 час, максимум 7 дней), затем статус становится expired.",
+    q4:"Можно ли принимать любые суммы?",
+    a4:"Да: не указывайте amount_atoms — донат-виджет и инвойс будут принимать любую сумму на адрес.",
+    footerLinks:"Виджеты бесплатны и распространяются по лицензии MIT"
+  },
+  en: {
+    navHome:"Home", navWallet:"Wallet", navExplorer:"Explorer", navDocs:"Docs", navSdk:"SDK",
+    title:"OBSD payment widgets",
+    subtitle:"Accept crypto with a single script tag. No build step, no dependencies, CryptoNote privacy.",
+    demoNote:"The demos below hit the live gateway: invoices are created in test mode and cost nothing. Coins are only moved if you actually own OBSD and send a payment.",
+    donateBadge:"Donate", donateTitle:"Donate widget",
+    donateDesc:"The button opens a modal with QR code and deposit address, creates a 1 OBSD invoice and tracks arrival with confirmations. “Any amount” mode is supported (amountAtoms: null).",
+    checkoutBadge:"Checkout", checkoutTitle:"Checkout widget",
+    checkoutDesc:"Accept order payments: fixed amount, order id in the invoice label, optional redirect after payment. ObsidianCheckout.open() returns a Promise.",
+    payDemo:"Pay demo order 0.5 OBSD",
+    embedTitle:"Installation",
+    apiTitle:"Invoices — quick reference",
+    apiDesc:"Gateway base URL: https://ceet.fun:9443/obsidian/api. Unit is atoms: 1 OBSD = 1,000,000 atoms.",
+    apiCreate:"Create invoice: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. Response includes the address and one-time keys (view_key, spend_key, check_url).",
+    apiCheck:"Check status: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. No keys returned.",
+    secNote1:"<b>Security.</b> Widgets run without an API key — invoice keys are only for the payer and are never exposed to the customer’s browser. For production, create invoices <b>server-side</b> (POST /invoice with X-API-Key header) and pass only the invoiceId to the browser; webhook callback_url is signed with HMAC-SHA256 (header X-Obsidian-Signature: sha256=…, strip the prefix when verifying).",
+    secNote2:"<b>Webhooks.</b> Provide callback_url when creating an invoice — the gateway sends the invoice_paid event (3 attempts, 2s/10s backoff). Sample receiver: webhook-node-example.js.",
+    faqTitle:"FAQ",
+    q1:"Where are keys stored?",
+    a1:"View/spend keys are generated by the node, returned once on invoice creation and kept only by you (in the response) and the gateway until TTL. The customer’s browser never receives them.",
+    q2:"How many confirmations?",
+    a2:"One confirmation by default; configurable via confirmations (1..100000).",
+    q3:"What if the payment never arrives?",
+    a3:"The invoice lives for ttl_sec seconds (default 1 hour, max 7 days), then its state becomes expired.",
+    q4:"Can I accept any amount?",
+    a4:"Yes: omit amount_atoms — the donate widget and invoice will accept any amount to the address.",
+    footerLinks:"Widgets are free and released under the MIT license"
+  }
+};
+
+function applyLang(lang) {
+  document.documentElement.lang = lang;
+  var nodes = document.querySelectorAll("[data-i18n]");
+  for (var i = 0; i < nodes.length; i++) {
+    var key = nodes[i].getAttribute("data-i18n");
+    if (TXT[lang] && TXT[lang][key] !== undefined) nodes[i].innerHTML = TXT[lang][key];
+  }
+  var bRu = document.getElementById("btn-ru"), bEn = document.getElementById("btn-en");
+  if (bRu) bRu.classList.toggle("active", lang === "ru");
+  if (bEn) bEn.classList.toggle("active", lang === "en");
+  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+}
+
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem("obsidian-lang"); } catch (e) {}
+  var lang = (saved === "en" || saved === "ru") ? saved
+    : ((navigator.language || "ru").toLowerCase().indexOf("ru") === 0 ? "ru" : "en");
+  applyLang(lang);
+  document.getElementById("btn-ru").addEventListener("click", function () { applyLang("ru"); });
+  document.getElementById("btn-en").addEventListener("click", function () { applyLang("en"); });
+})();
+
+/* Кнопка демо-checkout — стили как у нативных кнопок виджетов */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = ".obsd-demo-btn{padding:11px 22px;border-radius:10px;border:1px solid #E8613C;background:#E8613C;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;}";
+  document.head.appendChild(st);
+})();
+
+/* Конфигурация и загрузка виджетов.
+   Параметр ?gateway=... переопределяет адрес шлюза (для локальной отладки:
+   http://127.0.0.1:<port>/obsidian/api или просто http://host:port). */
+(function () {
+  var gw = null;
+  try { gw = new URLSearchParams(location.search).get("gateway"); } catch (e) {}
+  if (gw && gw.length > 0) {
+    // Локальная отладка: QR-скрипт берём из локального site (../wallet/qrcode.js).
+    window.ObsidianDonate = {
+      gateway: gw, qrScriptUrl: "../wallet/qrcode.js",
+      amountAtoms: 1000000, confirmations: 1, ttlSec: 3600,
+      onPaid: function (inv) { console.log("[OBSD donate] paid:", inv); }
+    };
+    window.ObsidianCheckout = {
+      gateway: gw, qrScriptUrl: "../wallet/qrcode.js",
+      confirmations: 1, ttlSec: 3600,
+      onPaid: function (inv) { console.log("[OBSD checkout] paid:", inv); },
+      onError: function (err) { console.warn("[OBSD checkout] error:", err); }
+    };
+    // Примечание поверх демо: шлюз переопределён параметром ?gateway=.
+    var note = document.querySelector("[data-i18n='demoNote']");
+    if (note) {
+      note.textContent = "Демо работает против пользовательского шлюза: " + gw +
+        " (параметр ?gateway=). Инвойсы создаются в тестовом режиме и ничего не стоят.";
+      note.removeAttribute("data-i18n");
+    }
+    return;
+  }
+  window.ObsidianDonate = {
+    gateway: "https://ceet.fun:9443/obsidian/api",
+    amountAtoms: 1000000,
+    confirmations: 1,
+    ttlSec: 3600,
+    onPaid: function (inv) { console.log("[OBSD donate] paid:", inv); }
+  };
+  window.ObsidianCheckout = {
+    gateway: "https://ceet.fun:9443/obsidian/api",
+    confirmations: 1,
+    ttlSec: 3600,
+    onPaid: function (inv) { console.log("[OBSD checkout] paid:", inv); },
+    onError: function (err) { console.warn("[OBSD checkout] error:", err); }
+  };
+})();
+</script>
+<script src="./obsidian-donate.js" defer></script>
+<script src="./obsidian-checkout.js" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Obsidian — обозреватель блоков сети: блоки, транзакции, выходы и мемпул в реальном времени.">
+<title>OBSIDIAN — обозреватель блоков</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0A0B0F;
+    --surface: #12141B;
+    --surface-2: #171A23;
+    --text: #ECEEF4;
+    --muted: #98A0B3;
+    --accent: #E8613C;
+    --accent-soft: rgba(232, 97, 60, .14);
+    --line: rgba(255, 255, 255, .08);
+    --radius: 14px;
+    --maxw: 1080px;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+
+  /* ---- nav ---- */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10, 11, 15, .82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-in { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text); font-weight: 800; letter-spacing: .14em; font-size: 15px;
+  }
+  .logo:hover { text-decoration: none; color: var(--accent); }
+  .logo svg { width: 22px; height: 22px; flex: none; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .nav-height {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 13px; font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(232, 97, 60, .45); }
+    70% { box-shadow: 0 0 0 8px rgba(232, 97, 60, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(232, 97, 60, 0); }
+  }
+  .lang { display: flex; gap: 6px; }
+  .lang button {
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 600;
+    padding: 5px 12px; border-radius: 8px; cursor: pointer;
+  }
+  .lang button:hover { color: var(--text); }
+  .lang button.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+  /* ---- search ---- */
+  .searchsec { padding: 26px 0 4px; }
+  .searchbar { display: flex; gap: 10px; }
+  .searchbar input {
+    flex: 1; min-width: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--text); font: inherit; font-size: 15px;
+    padding: 12px 16px; outline: none;
+  }
+  .searchbar input::placeholder { color: var(--muted); }
+  .searchbar input:focus { border-color: rgba(232, 97, 60, .55); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--accent); color: #1a0a05;
+    border: none; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700;
+    padding: 12px 22px; cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .5; cursor: default; filter: none; }
+  .btn-ghost {
+    background: none; border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
+    padding: 10px 20px; cursor: pointer;
+  }
+  .btn-ghost:hover { border-color: rgba(255, 255, 255, .25); }
+  .quick { display: flex; gap: 20px; margin-top: 12px; }
+  .quick a { color: var(--muted); font-size: 14px; }
+  .quick a:hover { color: var(--text); text-decoration: none; }
+  .quick a.on { color: var(--accent); }
+
+  /* ---- main ---- */
+  main { padding: 24px 0 70px; min-height: 55vh; }
+  .crumbs { margin-bottom: 6px; }
+  .crumbs a { color: var(--muted); font-size: 14px; }
+  .crumbs a:hover { color: var(--text); text-decoration: none; }
+  .page-title { font-size: clamp(22px, 3.4vw, 30px); letter-spacing: -.01em; margin: 4px 0 18px; }
+  .sec-title { font-size: 19px; letter-spacing: -.01em; margin: 28px 0 12px; }
+
+  .stats5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .stat2 { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .stat2 b { display: block; font-size: 22px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .stat2 span { color: var(--muted); font-size: 12.5px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+  .card h3 { font-size: 16px; margin: 0 0 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 26px; }
+
+  .table-wrap { padding: 4px 0; overflow-x: auto; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .tbl th {
+    text-align: left; color: var(--muted); font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em;
+    padding: 13px 16px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  .tbl td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl tbody tr:hover { background: var(--surface-2); }
+  .tbl td.num, .tbl th.num { text-align: right; }
+
+  .h-link { font-weight: 700; color: var(--text); font-family: var(--mono); font-size: 14px; }
+  .h-link:hover { color: var(--accent); text-decoration: none; }
+  .mono { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); }
+  .accent { color: var(--accent); }
+  .link { color: var(--text); }
+  .link:hover { color: var(--accent); text-decoration: none; }
+  .hash { color: var(--muted); }
+
+  .copy {
+    margin-left: 8px; flex: none;
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 6px; font-size: 11px; line-height: 1; padding: 3px 7px; cursor: pointer;
+  }
+  .copy:hover { color: var(--text); border-color: rgba(255, 255, 255, .25); }
+  .copy.ok { color: var(--accent); border-color: var(--accent); }
+
+  .kv { display: grid; }
+  .kv-row { display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); align-items: baseline; flex-wrap: wrap; }
+  .kv-row:last-child { border-bottom: 0; }
+  .kv-k { color: var(--muted); font-size: 13.5px; min-width: 160px; }
+  .kv-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  .grid2 { display: grid; grid-template-columns: 1.25fr .75fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .badge.unspent { background: var(--accent-soft); color: var(--accent); }
+  .badge.spent { background: rgba(255, 255, 255, .07); color: var(--muted); }
+  .count-pill {
+    display: inline-block; font-size: 12.5px; font-family: var(--mono);
+    background: var(--accent-soft); color: var(--accent);
+    border-radius: 999px; padding: 1px 10px; vertical-align: 3px;
+  }
+
+  .loading { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); padding: 48px 0; }
+  .spin {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: rot .9s linear infinite;
+  }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  .err h3 { margin: 0 0 8px; }
+  .err p { color: var(--muted); margin: 0 0 14px; overflow-wrap: anywhere; }
+
+  .loadrow { text-align: center; margin-top: 16px; }
+  .note { margin: 0 0 14px; font-size: 14px; }
+  .pool-item { padding: 9px 4px; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; font-size: 13.5px; }
+  .pool-item:last-child { border-bottom: 0; }
+  .txbrief { display: flex; flex-direction: column; gap: 4px; }
+
+  footer { border-top: 1px solid var(--line); padding: 30px 0 44px; color: var(--muted); font-size: 13.5px; }
+  .foot-in { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--text); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 720px) {
+    .nav-in { gap: 10px; }
+    .nav-height { display: none; }
+    .kv-k { min-width: 130px; }
+    .tbl th, .tbl td { padding: 10px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .dot, .spin { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="../" title="Obsidian">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="none" stroke="#E8613C" stroke-width="2"/></svg>
+      OBSIDIAN
+    </a>
+    <span class="tag" data-i18n="explorer_tag"></span>
+    <a href="../wallets/" data-i18n="nav_wallets" style="color:var(--muted);text-decoration:none;font-size:13px;"></a>
+    <a href="../docs/" data-i18n="nav_docs" style="color:var(--muted);text-decoration:none;font-size:13px;"></a>
+    <div class="nav-right">
+      <span class="nav-height" title="head height"><span class="dot" aria-hidden="true"></span><span id="nav-height">—</span></span>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="btn-ru" type="button">RU</button>
+        <button id="btn-en" type="button">EN</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="searchsec">
+  <div class="wrap">
+    <form id="search-form" class="searchbar" role="search">
+      <input id="search-input" type="text" autocomplete="off" spellcheck="false"
+             aria-label="Search" data-i18n-ph="search_ph">
+      <button class="btn" type="submit" data-i18n="search_btn"></button>
+    </form>
+    <div class="quick">
+      <a href="#/" id="q-blocks" data-i18n="q_blocks"></a>
+      <a href="#/mempool" id="q-mempool" data-i18n="q_mempool"></a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="wrap" id="app" aria-live="polite"></div>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span data-i18n="foot_note"></span>
+    <a href="../" data-i18n="site_link"></a>
+  </div>
+</footer>
+
+<script>
+"use strict";
+
+/* ============================== i18n ============================== */
+
+const I18N = {
+  ru: {
+    page_title: "OBSIDIAN — обозреватель блоков",
+    explorer_tag: "обозреватель", nav_wallets: "Кошельки", nav_docs: "API",
+    site_link: "← На главную",
+    foot_note: "Открытый RPC-шлюз Obsidian. Только чтение.",
+    search_ph: "Высота блока, хеш блока или txid",
+    search_btn: "Найти",
+    q_blocks: "Блоки",
+    q_mempool: "Мемпул",
+    stat_height: "Высота цепи",
+    stat_version: "Версия",
+    stat_utxo: "UTXO",
+    stat_mempool: "В мемпуле",
+    stat_last: "Последний блок",
+    col_height: "Высота",
+    col_hash: "Хеш блока",
+    col_age: "Возраст",
+    col_txs: "Тх",
+    col_fees: "Комиссии",
+    col_reward: "Награда",
+    load_older: "Загрузить старше",
+    loading: "Загрузка…",
+    empty: "Пусто",
+    chain_empty: "Цепь пуста — блоков ещё нет",
+    no_txs: "В этом блоке нет транзакций, кроме награды майнеру",
+    block: "Блок",
+    tx: "Транзакция",
+    back_blocks: "← Все блоки",
+    kv_block_id: "Идентификатор блока",
+    kv_prev: "Предыдущий блок",
+    kv_time: "Время",
+    kv_diff: "Сложность",
+    kv_nonce: "Nonce",
+    kv_merkle: "Merkle root",
+    kv_txcount: "Транзакций",
+    kv_fees_total: "Сумма комиссий",
+    kv_reward: "Награда майнеру",
+    miner_tx: "Транзакция майнера",
+    transactions: "Транзакции блока",
+    kv_txid: "Txid",
+    kv_fee: "Комиссия",
+    kv_version: "Версия",
+    kv_unlock: "Unlock time",
+    kv_extra: "Extra",
+    inputs: "Входы",
+    outputs: "Выходы",
+    col_key_image: "Key image",
+    col_pk: "Открытый ключ",
+    col_amount: "Сумма",
+    col_ring: "Ring",
+    col_out: "Выход",
+    col_vt: "View tag",
+    utxo_title: "Выход транзакции",
+    kv_utxo_amount: "Сумма",
+    kv_utxo_status: "Статус",
+    st_spent: "Потрачен",
+    st_unspent: "Свободен",
+    kv_spent_in: "Потрачен в блоке",
+    mempool_title: "Мемпул",
+    mempool_note: "Эти транзакции ещё не включены в блоки.",
+    copy: "Скопировать",
+    retry: "Обновить",
+    nf_block: "Блок не найден",
+    nf_tx: "Транзакция не найдена",
+    nf_utxo: "UTXO не найден",
+    search_bad: "Не удалось распознать запрос. Введите высоту блока, хеш блока (64 символа) или txid.",
+    err_load: "Не удалось загрузить данные",
+    http_err: "Ошибка сети",
+    ago_sec: "сек. назад",
+    ago_min: "мин. назад",
+    ago_hour: "ч. назад",
+    ago_day: "дн. назад",
+    dash: "—"
+  },
+  en: {
+    page_title: "OBSIDIAN — block explorer",
+    explorer_tag: "explorer", nav_wallets: "Wallets", nav_docs: "API",
+    site_link: "← Back to site",
+    foot_note: "Open read-only RPC gateway of Obsidian.",
+    search_ph: "Block height, block hash or txid",
+    search_btn: "Search",
+    q_blocks: "Blocks",
+    q_mempool: "Mempool",
+    stat_height: "Chain height",
+    stat_version: "Version",
+    stat_utxo: "UTXOs",
+    stat_mempool: "In mempool",
+    stat_last: "Last block",
+    col_height: "Height",
+    col_hash: "Block hash",
+    col_age: "Age",
+    col_txs: "Txs",
+    col_fees: "Fees",
+    col_reward: "Reward",
+    load_older: "Load older",
+    loading: "Loading…",
+    empty: "Empty",
+    chain_empty: "The chain is empty — no blocks yet",
+    no_txs: "This block has no transactions besides the miner reward",
+    block: "Block",
+    tx: "Transaction",
+    back_blocks: "← All blocks",
+    kv_block_id: "Block id",
+    kv_prev: "Previous block",
+    kv_time: "Time",
+    kv_diff: "Difficulty",
+    kv_nonce: "Nonce",
+    kv_merkle: "Merkle root",
+    kv_txcount: "Transactions",
+    kv_fees_total: "Total fees",
+    kv_reward: "Miner reward",
+    miner_tx: "Miner transaction",
+    transactions: "Block transactions",
+    kv_txid: "Txid",
+    kv_fee: "Fee",
+    kv_version: "Version",
+    kv_unlock: "Unlock time",
+    kv_extra: "Extra",
+    inputs: "Inputs",
+    outputs: "Outputs",
+    col_key_image: "Key image",
+    col_pk: "Public key",
+    col_amount: "Amount",
+    col_ring: "Ring",
+    col_out: "Output",
+    col_vt: "View tag",
+    utxo_title: "Transaction output",
+    kv_utxo_amount: "Amount",
+    kv_utxo_status: "Status",
+    st_spent: "Spent",
+    st_unspent: "Unspent",
+    kv_spent_in: "Spent in block",
+    mempool_title: "Mempool",
+    mempool_note: "These transactions are not included in blocks yet.",
+    copy: "Copy",
+    retry: "Retry",
+    nf_block: "Block not found",
+    nf_tx: "Transaction not found",
+    nf_utxo: "UTXO not found",
+    search_bad: "Unrecognized query. Enter a block height, a block hash (64 chars) or a txid.",
+    err_load: "Failed to load data",
+    http_err: "Network error",
+    ago_sec: "s ago",
+    ago_min: "m ago",
+    ago_hour: "h ago",
+    ago_day: "d ago",
+    dash: "—"
+  }
+};
+
+const $ = (s) => document.querySelector(s);
+let lang = "ru";
+let booted = false;
+const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+const loc = () => (lang === "ru" ? "ru-RU" : "en-US");
+
+function detectLang() {
+  try {
+    const saved = localStorage.getItem("obsidian-lang");
+    if (saved === "ru" || saved === "en") return saved;
+  } catch (e) { /* ignore */ }
+  return (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
+}
+
+function applyLang(l) {
+  lang = l === "en" ? "en" : "ru";
+  try { localStorage.setItem("obsidian-lang", lang); } catch (e) { /* ignore */ }
+  document.documentElement.lang = lang;
+  document.title = t("page_title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.getAttribute("data-i18n-ph")); });
+  $("#btn-ru").classList.toggle("on", lang === "ru");
+  $("#btn-en").classList.toggle("on", lang === "en");
+  if (booted) render();
+}
+
+/* ============================== RPC ============================== */
+
+const GW = (window.OBSIDIAN_GATEWAY || "/obsidian/api").replace(/\/+$/, "");
+const RPC_URL = GW + "/rpc";
+let rpcId = 0;
+
+async function rpc(method, params) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const res = await fetch(RPC_URL, {
+      method: "POST",
+      signal: ctl.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params: params || {} })
+    });
+    if (!res.ok) throw new Error(t("http_err") + " (" + res.status + ")");
+    const j = await res.json();
+    if (j.error) {
+      const e = new Error((j.error && j.error.message) || ("RPC " + (j.error && j.error.code)));
+      e.rpcCode = j.error && j.error.code;
+      throw e;
+    }
+    return j.result;
+  } finally {
+    clearTimeout(to);
+  }
+}
+
+function isNotFound(e) {
+  return e && (e.rpcCode === -32000 || /не найден|not found/i.test(String(e.message || "")));
+}
+
+/* ============================== helpers ============================== */
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function fmtAtoms(a) {
+  a = Number(a) || 0;
+  const whole = Math.floor(a / 100).toLocaleString(loc());
+  const frac = String(a % 100).padStart(2, "0");
+  return whole + (lang === "ru" ? "," : ".") + frac;
+}
+
+function timeAgo(ts) {
+  const d = Math.max(0, Math.floor(Date.now() / 1000) - Number(ts || 0));
+  if (d < 60) return d + " " + t("ago_sec");
+  if (d < 3600) return Math.floor(d / 60) + " " + t("ago_min");
+  if (d < 86400) return Math.floor(d / 3600) + " " + t("ago_hour");
+  return Math.floor(d / 86400) + " " + t("ago_day");
+}
+
+function fmtDateTime(ts) {
+  try {
+    return new Date(Number(ts) * 1000).toLocaleString(loc(), { dateStyle: "medium", timeStyle: "medium" });
+  } catch (e) { return String(ts); }
+}
+
+function trunc(s, head, tail) {
+  head = head == null ? 12 : head;
+  tail = tail == null ? 8 : tail;
+  s = String(s || "");
+  return s.length > head + tail + 1 ? s.slice(0, head) + "…" + s.slice(-tail) : s;
+}
+
+function hashCell(h, head, tail) {
+  const s = esc(h || "");
+  return '<span class="mono hash" title="' + s + '">' + esc(trunc(h, head, tail)) + "</span>" +
+    (h ? '<button class="copy" type="button" data-copy="' + s + '" aria-label="' + esc(t("copy")) + '">⧉</button>' : "");
+}
+
+function txLink(txid, head, tail) {
+  return '<a class="mono link" href="#/tx/' + esc(txid) + '">' + esc(trunc(txid, head, tail)) + "</a>";
+}
+
+function kv(rows) {
+  return '<div class="kv">' + rows.map((r) =>
+    '<div class="kv-row"><span class="kv-k">' + r[0] + '</span><span class="kv-v">' + r[1] + "</span></div>"
+  ).join("") + "</div>";
+}
+
+function sumOutputs(tx) {
+  return ((tx && tx.outputs) || []).reduce((s, o) => s + (Number(o.amount) || 0), 0);
+}
+
+function skeleton(app) {
+  app.innerHTML = '<div class="loading"><div class="spin" aria-hidden="true"></div><span>' + esc(t("loading")) + "</span></div>";
+}
+
+function showError(app, e) {
+  app.innerHTML = '<div class="card err"><h3>' + esc(t("err_load")) + "</h3><p>" +
+    esc((e && e.message) || e) + '</p><button class="btn-ghost" type="button" onclick="location.reload()">' +
+    esc(t("retry")) + "</button></div>";
+}
+
+function showNotFound(app, msg) {
+  app.innerHTML = '<div class="card err"><h3>' + esc(msg) + '</h3><p><a href="#/"> ' + esc(t("back_blocks")) + "</a></p></div>";
+}
+
+function crumbs(app) {
+  return '<div class="crumbs"><a href="#/"> ' + esc(t("back_blocks")) + "</a></div>";
+}
+
+/* ============================== router ============================== */
+
+function parseRoute() {
+  const h = (location.hash || "#/").replace(/^#\/?/, "");
+  const p = h.split("/").filter(Boolean).map(decodeURIComponent);
+  if (!p.length) return { name: "home" };
+  if (p[0] === "block" && p[1]) return { name: "block", id: p[1].toLowerCase() };
+  if (p[0] === "tx" && p[1]) return { name: "tx", txid: p[1].toLowerCase() };
+  if (p[0] === "utxo" && p[1] && /^\d+$/.test(p[2] || "")) return { name: "utxo", txid: p[1].toLowerCase(), idx: Number(p[2]) };
+  if (p[0] === "mempool") return { name: "mempool" };
+  return { name: "home" };
+}
+
+let refreshTimer = null;
+let homeState = null;
+let loadingOlder = false;
+
+function render() {
+  clearInterval(refreshTimer);
+  refreshTimer = null;
+  const r = parseRoute();
+  const app = $("#app");
+  window.scrollTo(0, 0);
+  $("#q-blocks").classList.toggle("on", r.name === "home" || r.name === "block" || r.name === "tx" || r.name === "utxo");
+  $("#q-mempool").classList.toggle("on", r.name === "mempool");
+  if (r.name === "home") viewHome(app);
+  else if (r.name === "block") viewBlock(app, r.id);
+  else if (r.name === "tx") viewTx(app, r.txid);
+  else if (r.name === "utxo") viewUtxo(app, r.txid, r.idx);
+  else if (r.name === "mempool") viewMempool(app);
+}
+
+/* ============================== home ============================== */
+
+async function viewHome(app) {
+  homeState = null;
+  skeleton(app);
+  try {
+    const [info, recent, pool] = await Promise.all([
+      rpc("get_info"),
+      rpc("get_recent_blocks", { limit: 20 }),
+      rpc("get_txpool").catch(() => ({ txs: [], count: 0 }))
+    ]);
+    const blocks = (recent && recent.blocks) || [];
+    const heights = blocks.map((b) => Number(b.height)).filter((n) => !isNaN(n));
+    homeState = {
+      info: info || {},
+      pool: pool || { txs: [], count: 0 },
+      blocks: blocks,
+      minH: heights.length ? Math.min.apply(null, heights) : null,
+      maxH: heights.length ? Math.max.apply(null, heights) : null,
+      olderLoaded: false,
+      reachedEnd: !!(info && info.head && info.head.height < blocks.length)
+    };
+    renderHomeBody(app);
+    scheduleRefresh();
+  } catch (e) {
+    showError(app, e);
+  }
+}
+
+function renderHomeBody(app) {
+  const s = homeState;
+  if (!s) return;
+  const info = s.info || {};
+  const head = info.head || null;
+  const nh = $("#nav-height");
+  if (nh) nh.textContent = head ? Number(head.height).toLocaleString(loc()) : t("dash");
+
+  let html = '<div class="stats5">';
+  html += statBox(head ? Number(head.height).toLocaleString(loc()) : t("dash"), t("stat_height"));
+  html += statBox(info.version ? esc(info.version) : t("dash"), t("stat_version"));
+  html += statBox(info.utxo_count != null ? Number(info.utxo_count).toLocaleString(loc()) : t("dash"), t("stat_utxo"));
+  html += statBox(s.pool.count != null ? Number(s.pool.count).toLocaleString(loc()) : t("dash"), t("stat_mempool"));
+  html += statBox(head ? esc(timeAgo(head.timestamp)) : t("dash"), t("stat_last"));
+  html += "</div>";
+
+  if (!s.blocks.length) {
+    html += '<div class="card empty">' + esc(t("chain_empty")) + "</div>";
+  } else {
+    html += '<div class="card table-wrap"><table class="tbl"><thead><tr>' +
+      "<th>" + esc(t("col_height")) + "</th>" +
+      "<th>" + esc(t("col_hash")) + "</th>" +
+      "<th>" + esc(t("col_age")) + "</th>" +
+      '<th class="num">' + esc(t("col_txs")) + "</th>" +
+      '<th class="num">' + esc(t("col_fees")) + "</th>" +
+      '<th class="num">' + esc(t("col_reward")) + "</th>" +
+      "</tr></thead><tbody>" + s.blocks.map(blockRow).join("") + "</tbody></table></div>";
+    if (!s.reachedEnd && s.minH != null && s.minH > 0) {
+      html += '<div class="loadrow"><button class="btn-ghost" type="button" id="btn-older">' + esc(t("load_older")) + "</button></div>";
+    }
+  }
+  app.innerHTML = html;
+  const olderBtn = $("#btn-older");
+  if (olderBtn) olderBtn.addEventListener("click", loadOlder);
+}
+
+function statBox(value, label) {
+  return '<div class="stat2"><b>' + value + "</b><span>" + esc(label) + "</span></div>";
+}
+
+function blockRow(b) {
+  const h = b.height;
+  const reward = sumOutputs(b.miner_tx);
+  return "<tr>" +
+    '<td><a class="h-link" href="#/block/' + esc(h == null ? "" : h) + '">' + (h == null ? "—" : Number(h).toLocaleString(loc())) + "</a></td>" +
+    "<td>" + hashCell(b.id) + "</td>" +
+    '<td class="muted">' + esc(timeAgo(b.timestamp)) + "</td>" +
+    '<td class="num">' + (b.tx_count != null ? Number(b.tx_count) : 0) + "</td>" +
+    '<td class="num mono">' + esc(fmtAtoms(b.total_fees || 0)) + "</td>" +
+    '<td class="num mono accent">' + esc(fmtAtoms(reward)) + "</td>" +
+    "</tr>";
+}
+
+async function loadOlder() {
+  const s = homeState;
+  if (!s || loadingOlder || s.reachedEnd || s.minH == null || s.minH <= 0) return;
+  loadingOlder = true;
+  const btn = $("#btn-older");
+  if (btn) { btn.disabled = true; btn.textContent = t("loading"); }
+  try {
+    const fetched = [];
+    let h = s.minH - 1;
+    let stop = false;
+    while (h >= 0 && fetched.length < 20 && !stop) {
+      const chunk = [];
+      for (let i = 0; i < 5 && h >= 0 && !stop; i++) { chunk.push(h); h--; }
+      const res = await Promise.all(chunk.map((x) =>
+        rpc("get_block", { height: x }).then((b) => ({ h: x, b: b })).catch(() => null)
+      ));
+      for (const r of res) {
+        if (r && r.b) fetched.push(r);
+        else { stop = true; break; }
+      }
+    }
+    if (fetched.length) {
+      s.blocks = fetched.map((f) => f.b).concat(s.blocks);
+      s.minH = fetched[fetched.length - 1].h;
+      s.olderLoaded = true;
+    }
+    if (stop || s.minH <= 0) s.reachedEnd = true;
+    renderHomeBody($("#app"));
+  } finally {
+    loadingOlder = false;
+  }
+}
+
+function scheduleRefresh() {
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(async () => {
+    const r = parseRoute();
+    if (r.name !== "home") return;
+    if (document.visibilityState !== "visible") return;
+    const s = homeState;
+    if (!s || s.olderLoaded || loadingOlder) return;
+    try {
+      const info = await rpc("get_info");
+      const newH = info && info.head ? info.head.height : null;
+      const oldH = s.info && s.info.head ? s.info.head.height : null;
+      if (newH !== oldH) viewHome($("#app"));
+    } catch (e) { /* silent */ }
+  }, 30000);
+}
+
+/* При возврате на вкладку — мгновенное обновление, не ждём следующего тика. */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  const r = parseRoute();
+  if (r.name === "home") viewHome($("#app"));
+});
+
+/* ============================== block ============================== */
+
+async function viewBlock(app, id) {
+  skeleton(app);
+  const isNum = /^\d+$/.test(id);
+  try {
+    const b = await rpc("get_block", isNum ? { height: Number(id) } : { id: id });
+    renderBlock(app, b);
+  } catch (e) {
+    if (isNotFound(e)) showNotFound(app, t("nf_block"));
+    else showError(app, e);
+  }
+}
+
+function renderBlock(app, b) {
+  const h = b.height;
+  const title = h == null ? t("block") : t("block") + " #" + Number(h).toLocaleString(loc());
+  const reward = sumOutputs(b.miner_tx);
+  const prevLink = (h != null && h > 0)
+    ? '<a href="#/block/' + (h - 1) + '">#' + (h - 1) + "</a>"
+    : esc(t("dash"));
+
+  let html = crumbs(app) + '<h1 class="page-title">' + esc(title) + "</h1>";
+  html += '<div class="grid2">';
+  html += '<div class="card">' + kv([
+    [esc(t("kv_block_id")), hashCell(b.id)],
+    [esc(t("kv_prev")), prevLink],
+    [esc(t("kv_time")), esc(fmtDateTime(b.timestamp)) + ' <span class="muted">· ' + esc(timeAgo(b.timestamp)) + "</span>"],
+    [esc(t("kv_diff")), '<span class="mono">' + esc(b.difficulty != null ? b.difficulty : "—") + "</span>"],
+    [esc(t("kv_nonce")), '<span class="mono">' + esc(b.nonce || "—") + "</span>"],
+    [esc(t("kv_merkle")), hashCell(b.merkle_root)],
+    [esc(t("kv_txcount")), esc(String(b.tx_count != null ? b.tx_count : ((b.txs || []).length)))],
+    [esc(t("kv_fees_total")), '<span class="mono">' + esc(fmtAtoms(b.total_fees || 0)) + " OBSD</span>"],
+    [esc(t("kv_reward")), '<span class="mono accent">' + esc(fmtAtoms(reward)) + " OBSD</span>"]
+  ]) + "</div>";
+
+  html += '<div class="card"><h3>' + esc(t("miner_tx")) + "</h3>";
+  if (b.miner_tx) {
+    const amt = sumOutputs(b.miner_tx);
+    html += '<div class="txbrief">' + txLink(b.miner_tx.txid, 20, 10) +
+      '<span class="muted mono">' + esc(fmtAtoms(amt)) + " OBSD · " + esc(t("kv_fee")) + " " + esc(fmtAtoms(b.miner_tx.fee || 0)) + "</span></div>";
+  } else {
+    html += '<span class="muted">' + esc(t("dash")) + "</span>";
+  }
+  html += "</div></div>";
+
+  html += '<h2 class="sec-title">' + esc(t("transactions")) +
+    ' <span class="count-pill">' + ((b.txs || []).length) + "</span></h2>";
+  if (b.txs && b.txs.length) {
+    html += '<div class="card table-wrap"><table class="tbl"><thead><tr><th>#</th><th>Txid</th><th class="num">' +
+      esc(t("kv_fee")) + "</th></tr></thead><tbody>" +
+      b.txs.map((x, i) =>
+        "<tr><td class=\"muted\">" + (i + 1) + "</td><td>" + txLink(x.txid, 24, 10) +
+        '</td><td class="num mono">' + esc(fmtAtoms(x.fee || 0)) + "</td></tr>"
+      ).join("") + "</tbody></table></div>";
+  } else {
+    html += '<div class="card empty">' + esc(t("no_txs")) + "</div>";
+  }
+  app.innerHTML = html;
+}
+
+/* ============================== tx ============================== */
+
+async function viewTx(app, txid) {
+  skeleton(app);
+  try {
+    const tx = await rpc("get_tx", { txid: txid });
+    renderTx(app, tx);
+  } catch (e) {
+    if (isNotFound(e)) showNotFound(app, t("nf_tx"));
+    else showError(app, e);
+  }
+}
+
+function renderTx(app, tx) {
+  const inputs = tx.inputs || [];
+  const outputs = tx.outputs || [];
+  const extra = tx.extra && !/^0+$/.test(String(tx.extra)) ? hashCell(tx.extra, 20, 8) : esc(t("dash"));
+
+  let html = crumbs(app) + '<h1 class="page-title">' + esc(t("tx")) + "</h1>";
+  html += '<div class="card">' + kv([
+    [esc(t("kv_txid")), hashCell(tx.txid)],
+    [esc(t("kv_fee")), '<span class="mono">' + esc(fmtAtoms(tx.fee || 0)) + " OBSD</span>"],
+    [esc(t("kv_version")), esc(String(tx.version != null ? tx.version : "—"))],
+    [esc(t("kv_unlock")), tx.unlock_time ? esc(fmtDateTime(tx.unlock_time)) : esc(t("dash"))],
+    [esc(t("kv_extra")), extra]
+  ]) + "</div>";
+
+  html += '<h2 class="sec-title">' + esc(t("inputs")) + ' <span class="count-pill">' + inputs.length + "</span></h2>";
+  if (inputs.length) {
+    html += '<div class="card table-wrap"><table class="tbl"><thead><tr><th>#</th><th>' +
+      esc(t("col_key_image")) + "</th><th>" + esc(t("col_pk")) + "</th><th class=\"num\">" +
+      esc(t("col_amount")) + '</th><th class="num">' + esc(t("col_ring")) + "</th></tr></thead><tbody>" +
+      inputs.map((x, i) =>
+        "<tr><td class=\"muted\">" + (i + 1) + "</td><td>" + hashCell(x.key_image, 12, 8) +
+        "</td><td>" + hashCell(x.public_key, 12, 8) +
+        '</td><td class="num mono">' + esc(fmtAtoms(x.amount || 0)) +
+        '</td><td class="num">' + esc(String(x.ring_size != null ? x.ring_size : "—")) + "</td></tr>"
+      ).join("") + "</tbody></table></div>";
+  } else {
+    html += '<div class="card empty">' + esc(t("empty")) + "</div>";
+  }
+
+  html += '<h2 class="sec-title">' + esc(t("outputs")) + ' <span class="count-pill">' + outputs.length + "</span></h2>";
+  if (outputs.length) {
+    html += '<div class="card table-wrap"><table class="tbl"><thead><tr><th>#</th><th>' +
+      esc(t("col_pk")) + "</th><th>" + esc(t("col_vt")) + '</th><th class="num">' +
+      esc(t("col_amount")) + "</th></tr></thead><tbody>" +
+      outputs.map((o, i) =>
+        '<tr><td><a class="h-link" href="#/utxo/' + esc(tx.txid) + "/" + i + '" title="' + esc(t("utxo_title")) + '">' + i + "</a></td><td>" +
+        hashCell(o.public_key, 12, 8) + "</td><td class=\"mono muted\">" + esc(o.view_tag != null ? o.view_tag : "—") +
+        '</td><td class="num mono">' + esc(fmtAtoms(o.amount || 0)) + "</td></tr>"
+      ).join("") + "</tbody></table></div>";
+  } else {
+    html += '<div class="card empty">' + esc(t("empty")) + "</div>";
+  }
+  app.innerHTML = html;
+}
+
+/* ============================== utxo ============================== */
+
+async function viewUtxo(app, txid, idx) {
+  skeleton(app);
+  try {
+    const u = await rpc("get_utxo", { txid: txid, out_idx: idx });
+    const status = u.spent
+      ? '<span class="badge spent">' + esc(t("st_spent")) + "</span>"
+      : '<span class="badge unspent">' + esc(t("st_unspent")) + "</span>";
+    const spentIn = (u.spent && u.spent_height != null)
+      ? '<a href="#/block/' + esc(u.spent_height) + '">#' + esc(u.spent_height) + "</a>"
+      : esc(t("dash"));
+    app.innerHTML = crumbs(app) +
+      '<h1 class="page-title">' + esc(t("utxo_title")) +
+      ' <span class="count-pill">' + esc(txid.slice(0, 8)) + "…" + idx + "</span></h1>" +
+      '<div class="card">' + kv([
+        [esc(t("kv_txid")), txLink(u.txid || txid, 24, 10)],
+        [esc(t("col_out")), '<span class="mono">' + esc(idx) + "</span>"],
+        [esc(t("kv_utxo_amount")), '<span class="mono accent">' + esc(fmtAtoms(u.amount || 0)) + " OBSD</span>"],
+        [esc(t("kv_utxo_status")), status],
+        [esc(t("kv_spent_in")), spentIn],
+        [esc(t("col_pk")), hashCell(u.public_key, 20, 12)],
+        [esc(t("col_vt")), '<span class="mono">' + esc(u.view_tag != null ? u.view_tag : "—") + "</span>"]
+      ]) + "</div>";
+  } catch (e) {
+    if (isNotFound(e)) showNotFound(app, t("nf_utxo"));
+    else showError(app, e);
+  }
+}
+
+/* ============================== mempool ============================== */
+
+async function viewMempool(app) {
+  skeleton(app);
+  try {
+    const pool = await rpc("get_txpool");
+    const txs = (pool && pool.txs) || [];
+    let html = '<h1 class="page-title">' + esc(t("mempool_title")) +
+      ' <span class="count-pill">' + txs.length + "</span></h1>" +
+      '<p class="note muted">' + esc(t("mempool_note")) + "</p>";
+    if (txs.length) {
+      html += '<div class="card">' + txs.map((x) =>
+        '<div class="mono pool-item">' + esc(x) + "</div>").join("") + "</div>";
+    } else {
+      html += '<div class="card empty">' + esc(t("empty")) + "</div>";
+    }
+    app.innerHTML = html;
+  } catch (e) {
+    showError(app, e);
+  }
+}
+
+/* ============================== search ============================== */
+
+async function doSearch(q) {
+  q = String(q || "").trim();
+  if (!q) return;
+  if (/^\d+$/.test(q)) {
+    location.hash = "#/block/" + q;
+    return;
+  }
+  if (/^[0-9a-fA-F]{64}$/.test(q)) {
+    const hex = q.toLowerCase();
+    try {
+      await rpc("get_block", { id: hex });
+      location.hash = "#/block/" + hex;
+      return;
+    } catch (e) { /* try tx */ }
+    try {
+      await rpc("get_tx", { txid: hex });
+      location.hash = "#/tx/" + hex;
+      return;
+    } catch (e) { /* not found */ }
+    showNotFound($("#app"), t("nf_block") + " / " + t("nf_tx"));
+    return;
+  }
+  $("#app").innerHTML = '<div class="card err"><h3>' + esc(t("search_bad")) + "</h3></div>";
+}
+
+/* ============================== global handlers ============================== */
+
+document.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("[data-copy]");
+  if (!btn) return;
+  const txt = btn.getAttribute("data-copy");
+  try {
+    await navigator.clipboard.writeText(txt);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e2) { /* ignore */ }
+    ta.remove();
+  }
+  const old = btn.textContent;
+  btn.textContent = "✓";
+  btn.classList.add("ok");
+  setTimeout(() => { btn.textContent = old; btn.classList.remove("ok"); }, 1200);
+});
+
+$("#search-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  doSearch($("#search-input").value);
+});
+
+$("#btn-ru").addEventListener("click", () => applyLang("ru"));
+$("#btn-en").addEventListener("click", () => applyLang("en"));
+window.addEventListener("hashchange", render);
+
+/* ============================== init ============================== */
+
+applyLang(detectLang());
+booted = true;
+render();
+</script>
+</body>
+</html>

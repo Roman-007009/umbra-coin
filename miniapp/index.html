@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Obsidian — Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg:#0A0B0F; --surface:#12141B; --surface-2:#171A23;
+    --text:#ECEEF4; --muted:#98A0B3; --accent:#E8613C;
+    --accent-soft:rgba(232,97,60,.14); --line:rgba(255,255,255,.08);
+    --ok:#3ECF8E; --err:#E85454;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:14px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width:520px; margin:0 auto; }
+  h1 { font-size:20px; margin:6px 0 2px; display:flex; align-items:center; gap:8px; }
+  h1 .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--accent); }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 14px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .stat { background:var(--surface-2); border-radius:10px; padding:10px; text-align:center; }
+  .stat b { display:block; font-size:17px; }
+  .stat span { font-size:11px; color:var(--muted); }
+  .row { display:flex; gap:8px; }
+  input {
+    flex:1; background:var(--surface-2); color:var(--text);
+    border:1px solid var(--line); border-radius:10px; padding:11px 12px;
+    font-size:14px; outline:none; min-width:0;
+  }
+  input:focus { border-color:var(--accent); }
+  button {
+    background:var(--accent); color:#140803; border:0; border-radius:10px;
+    padding:11px 16px; font-size:14px; font-weight:700; cursor:pointer;
+  }
+  button:disabled { opacity:.5; cursor:default; }
+  button.ghost { background:var(--accent-soft); color:var(--accent); }
+  .block { display:flex; justify-content:space-between; align-items:center; padding:10px 4px; border-bottom:1px solid var(--line); gap:10px; }
+  .block:last-child { border-bottom:0; }
+  .block .h { font-weight:700; }
+  .block .m { color:var(--muted); font-size:12px; }
+  .txid { font-family:ui-monospace,Consolas,monospace; font-size:12px; word-break:break-all; }
+  .status { font-size:13px; margin-top:10px; color:var(--muted); }
+  .status.ok { color:var(--ok); }
+  .status.err { color:var(--err); }
+  .lang { position:fixed; top:10px; right:12px; display:flex; gap:6px; }
+  .lang button { padding:5px 10px; font-size:12px; background:var(--surface-2); color:var(--muted); border:1px solid var(--line); }
+  .lang button.on { color:var(--accent); border-color:var(--accent); }
+  .warn { background:rgba(232,84,84,.1); border:1px solid rgba(232,84,84,.35); color:#F0A0A0; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+  a { color:var(--accent); }
+  .foot { color:var(--muted); font-size:12px; text-align:center; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="lang">
+  <button data-lang="ru">RU</button>
+  <button data-lang="en">EN</button>
+</div>
+<div class="wrap">
+  <div class="warn" id="tgWarn" hidden data-i18n="not_tg"></div>
+
+  <h1><span class="dot"></span><span data-i18n="title">Obsidian</span></h1>
+  <p class="sub" data-i18n="subtitle">Сеть OBSD в вашем Telegram — сеть, блоки и проверка платежей.</p>
+
+  <div class="card">
+    <h2 data-i18n="net_h">Состояние сети</h2>
+    <div class="stats">
+      <div class="stat"><b id="stHeight">…</b><span data-i18n="st_height">высота</span></div>
+      <div class="stat"><b id="stVer">…</b><span data-i18n="st_version">версия</span></div>
+      <div class="stat"><b id="stDiff">…</b><span data-i18n="st_diff">сложность</span></div>
+    </div>
+    <div class="status" id="netStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="pay_h">Проверить платёж</h2>
+    <div class="row">
+      <input id="txInput" placeholder="txid" spellcheck="false" autocomplete="off">
+      <button id="txBtn" data-i18n="check_btn">Проверить</button>
+    </div>
+    <div class="status" id="txStatus" data-i18n="pay_hint">Вставьте txid — увидим, подтверждён ли платёж.</div>
+    <div class="status txid" id="txResult"></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="blocks_h">Последние блоки</h2>
+    <div id="blocks"><div class="status" data-i18n="loading">Загрузка…</div></div>
+  </div>
+
+  <div class="row">
+    <button class="ghost" id="shareBtn" style="flex:1" data-i18n="share_btn">Поделиться сетью</button>
+    <button class="ghost" id="explorerBtn" style="flex:1" data-i18n="explorer_btn">Обозреватель</button>
+  </div>
+
+  <div class="foot">Obsidian Mini App · v1.0 · <span data-i18n="foot_note">read-only, без ключей</span></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var GW = window.OBSIDIAN_GATEWAY || "https://ceet.fun:9443/obsidian/api";
+  var EXPLORER = window.OBSIDIAN_EXPLORER || "https://ceet.fun:9443/obsidian/explorer/";
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  var inTelegram = !!(tg && tg.expand);
+
+  var I18N = {
+    ru: {
+      title: "Obsidian",
+      subtitle: "Сеть OBSD в вашем Telegram — сеть, блоки и проверка платежей.",
+      net_h: "Состояние сети", st_height: "высота", st_version: "версия", st_diff: "сложность",
+      pay_h: "Проверить платёж", check_btn: "Проверить",
+      pay_hint: "Вставьте txid — увидим, подтверждён ли платёж.",
+      blocks_h: "Последние блоки", share_btn: "Поделиться сетью", explorer_btn: "Обозреватель",
+      foot_note: "read-only, без ключей",
+      loading: "Загрузка…",
+      net_err: "Шлюз недоступен. Попробуйте позже.",
+      tx_pending: "В мемпуле — ещё не подтверждён.",
+      tx_notfound: "Не найдена. Проверьте txid.",
+      tx_bad: "Некорректный txid: нужно 64 hex-символа.",
+      tx_checking: "Проверяю…",
+      tx_ok: "Подтверждён в блокчейне ✓",
+      tx_link: "Открыть в обозревателе",
+      blocks_tx: "tx", blocks_time: "накопленная сложность",
+      not_tg: "Откройте это в Telegram как Mini App — часть функций (тема, шеринг) там активнее. Здесь всё работает в read-only режиме.",
+      share_text: "Сеть Obsidian (OBSD) — блокчейн с открытым обозревателем и API.",
+      share_url: "https://ceet.fun/obsidian/"
+    },
+    en: {
+      title: "Obsidian",
+      subtitle: "The OBSD network in your Telegram — network state, blocks and payment checks.",
+      net_h: "Network state", st_height: "height", st_version: "version", st_diff: "difficulty",
+      pay_h: "Check a payment", check_btn: "Check",
+      pay_hint: "Paste a txid to see whether the payment is confirmed.",
+      blocks_h: "Latest blocks", share_btn: "Share the network", explorer_btn: "Explorer",
+      foot_note: "read-only, no keys",
+      loading: "Loading…",
+      net_err: "Gateway unavailable. Try later.",
+      tx_pending: "In mempool — not confirmed yet.",
+      tx_notfound: "Not found. Check the txid.",
+      tx_bad: "Invalid txid: 64 hex characters required.",
+      tx_checking: "Checking…",
+      tx_ok: "Confirmed on-chain ✓",
+      tx_link: "Open in explorer",
+      blocks_tx: "tx", blocks_time: "cumulative difficulty",
+      not_tg: "Open this in Telegram as a Mini App for the full experience (theme, sharing). Read-only mode works here too.",
+      share_text: "Obsidian network (OBSD) — a blockchain with a public explorer and API.",
+      share_url: "https://ceet.fun/obsidian/"
+    }
+  };
+
+  function currentLang() {
+    try {
+      var l = localStorage.getItem("obsidian-lang");
+      if (l === "ru" || l === "en") return l;
+    } catch (e) {}
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) {
+      var c = String(tg.initDataUnsafe.user.language_code).toLowerCase();
+      if (c.indexOf("ru") === 0 || c.indexOf("uk") === 0 || c.indexOf("be") === 0 || c.indexOf("kk") === 0) return "ru";
+    }
+    return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
+  }
+  function t(k) { return (I18N[currentLang()] || I18N.ru)[k]; }
+
+  function applyLang(lang) {
+    try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+    var dict = I18N[lang] || I18N.ru;
+    document.documentElement.lang = lang;
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute("data-i18n");
+      if (dict[k] != null) nodes[i].textContent = dict[k];
+    }
+    var btns = document.querySelectorAll(".lang button");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle("on", btns[j].getAttribute("data-lang") === lang);
+    }
+    renderBlocks(lastBlocks);
+  }
+
+  function rpc(method, params) {
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    return fetch(GW + "/rpc", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params || {} }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (timer) clearTimeout(timer);
+      if (j.error) { var e = new Error(j.error.message || "rpc error"); e.code = j.error.code; throw e; }
+      return j.result;
+    }).catch(function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
+
+  // ---- Telegram init ----
+  if (inTelegram) {
+    try {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0A0B0F");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0A0B0F");
+      if (tg.MainButton) tg.MainButton.hide();
+      if (tg.BackButton) tg.BackButton.hide();
+    } catch (e) {}
+  } else {
+    document.getElementById("tgWarn").hidden = false;
+  }
+
+  // ---- network stats ----
+  var netStatus = document.getElementById("netStatus");
+  function loadInfo() {
+    rpc("get_info").then(function (info) {
+      document.getElementById("stHeight").textContent = info.head ? info.head.height : "—";
+      document.getElementById("stVer").textContent = info.version || "—";
+      document.getElementById("stDiff").textContent = info.head ? info.head.difficulty : "—";
+      netStatus.textContent = "";
+    }).catch(function () {
+      netStatus.textContent = t("net_err");
+      netStatus.className = "status err";
+    });
+  }
+
+  // ---- blocks ----
+  var lastBlocks = null;
+  var blocksEl = document.getElementById("blocks");
+  function renderBlocks(blocks) {
+    if (!blocks) { blocksEl.textContent = t("loading"); return; }
+    blocksEl.textContent = "";
+    blocks.forEach(function (b) {
+      var row = document.createElement("div"); row.className = "block";
+      var left = document.createElement("div");
+      var h = document.createElement("div"); h.className = "h"; h.textContent = "#" + b.height;
+      var m = document.createElement("div"); m.className = "m";
+      m.textContent = (b.tx_count != null ? t("blocks_tx") + ": " + b.tx_count + " · " : "") +
+        (b.timestamp ? new Date(b.timestamp * 1000).toLocaleString() : "");
+      left.appendChild(h); left.appendChild(m);
+      var right = document.createElement("div"); right.className = "m";
+      right.textContent = "difficulty " + (b.difficulty != null ? b.difficulty : "—");
+      row.appendChild(left); row.appendChild(right);
+      row.addEventListener("click", function () {
+        var url = EXPLORER + "#/block/" + (b.id || b.height);
+        if (inTelegram && tg.openLink) { tg.openLink(url); }
+        else { window.open(url, "_blank"); }
+      });
+      blocksEl.appendChild(row);
+    });
+  }
+  function loadBlocks() {
+    rpc("get_recent_blocks", { limit: 8 }).then(function (res) {
+      var list = (res && res.blocks) ? res.blocks : res;
+      if (Array.isArray(list)) { lastBlocks = list; renderBlocks(lastBlocks); }
+    }).catch(function () { /* stats card already shows error */ });
+  }
+
+  // ---- tx check ----
+  var txInput = document.getElementById("txInput");
+  var txBtn = document.getElementById("txBtn");
+  var txStatus = document.getElementById("txStatus");
+  var txResult = document.getElementById("txResult");
+  function checkTx() {
+    var v = (txInput.value || "").trim().toLowerCase();
+    txResult.textContent = "";
+    txStatus.className = "status";
+    if (!/^[0-9a-f]{64}$/.test(v)) { txStatus.textContent = t("tx_bad"); txStatus.className = "status err"; return; }
+    txBtn.disabled = true;
+    txStatus.textContent = t("tx_checking");
+    rpc("get_tx", { txid: v }).then(function (tx) {
+      txStatus.textContent = t("tx_ok"); txStatus.className = "status ok";
+      showTxLink(v);
+    }).catch(function (err) {
+      if (err && err.code === -32000) {
+        // maybe in mempool
+        return rpc("get_txpool").then(function (pool) {
+          var found = false;
+          var list = pool && (pool.txids || pool.txs || pool);
+          if (Array.isArray(list)) {
+            found = list.some(function (x) { return (x && (x.txid || x)) === v; });
+          }
+          txStatus.textContent = found ? t("tx_pending") : t("tx_notfound");
+          txStatus.className = found ? "status" : "status err";
+          if (found) showTxLink(v);
+        }).catch(function () { txStatus.textContent = t("tx_notfound"); txStatus.className = "status err"; });
+      }
+      txStatus.textContent = t("net_err"); txStatus.className = "status err";
+    }).then(function () { txBtn.disabled = false; }, function () { txBtn.disabled = false; });
+  }
+  function showTxLink(v) {
+    txResult.textContent = "";
+    var a = document.createElement("a");
+    a.href = EXPLORER + "#/tx/" + v; a.textContent = t("tx_link");
+    a.addEventListener("click", function (ev) {
+      if (inTelegram && tg.openLink) { ev.preventDefault(); tg.openLink(a.href); }
+    });
+    txResult.appendChild(a);
+  }
+  txBtn.addEventListener("click", checkTx);
+  txInput.addEventListener("keydown", function (e) { if (e.key === "Enter") checkTx(); });
+
+  // ---- share / explorer ----
+  document.getElementById("shareBtn").addEventListener("click", function () {
+    if (inTelegram && tg.openTelegramLink) {
+      var u = "https://t.me/share/url?url=" + encodeURIComponent(t("share_url")) +
+        "&text=" + encodeURIComponent(t("share_text"));
+      tg.openTelegramLink(u);
+    } else {
+      try { navigator.clipboard.writeText(t("share_text") + " " + t("share_url")); } catch (e) {}
+      if (tg && tg.showPopup) { tg.showPopup({ title: "Obsidian", message: t("share_text") + " " + t("share_url") }); }
+    }
+  });
+  document.getElementById("explorerBtn").addEventListener("click", function () {
+    if (inTelegram && tg.openLink) { tg.openLink(EXPLORER); }
+    else { window.open(EXPLORER, "_blank"); }
+  });
+
+  // ---- lang buttons ----
+  var langBtns = document.querySelectorAll(".lang button");
+  for (var i = 0; i < langBtns.length; i++) {
+    (function (b) {
+      b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang")); });
+    })(langBtns[i]);
+  }
+
+  applyLang(currentLang());
+  loadInfo();
+  loadBlocks();
+  setInterval(function () { loadInfo(); loadBlocks(); }, 30000);
+})();
+</script>
+</body>
+</html>

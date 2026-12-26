@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obsidian — Listing Kit</title>
+<meta name="description" content="Пакет для листинг-команд бирж: спецификация сети OBSD, публичный RPC, депозитные адреса, вебхуки подтверждений, обозреватель.">
+<meta property="og:title" content="Obsidian — Listing Kit">
+<meta property="og:description" content="Спецификация, RPC, депозитные адреса, вебхуки и метрики сети OBSD для листинг-команд.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg:#0A0B0F; --surface:#12141B; --surface-2:#171A23;
+    --text:#ECEEF4; --muted:#98A0B3; --accent:#E8613C;
+    --accent-soft:rgba(232,97,60,.14); --line:rgba(255,255,255,.08);
+    --ok:#3FB97F;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:0 20px; }
+  header { border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(10,11,15,.9); backdrop-filter:blur(8px); z-index:5; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; }
+  .logo { font-weight:800; font-size:17px; text-decoration:none; color:var(--text); }
+  .logo b { color:var(--accent); }
+  nav { display:flex; gap:14px; align-items:center; }
+  nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+  nav a:hover { color:var(--text); }
+  .lang button { background:var(--surface-2); color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:12px; cursor:pointer; }
+  .lang button.on { color:var(--accent); border-color:var(--accent); }
+  .hero { padding:56px 0 28px; }
+  .tag { display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:3px 12px; font-size:12px; font-weight:700; margin-bottom:12px; }
+  h1 { font-size:32px; margin:0 0 10px; }
+  .lede { color:var(--muted); font-size:16px; max-width:640px; }
+  .cta { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
+  .btn { display:inline-block; background:var(--accent); color:#0A0B0F; font-weight:700; font-size:14px; text-decoration:none; border-radius:10px; padding:9px 16px; }
+  .btn.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  section { padding:28px 0; }
+  h2 { font-size:20px; margin:0 0 14px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 8px; font-size:15px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  pre { background:#07080C; border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:12.5px; line-height:1.5; margin:8px 0 0; }
+  code { font-family:ui-monospace,Consolas,monospace; }
+  .k { color:var(--accent); } .c { color:#5B6478; } .s { color:var(--ok); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+  td code { color:var(--accent); }
+  ul, ol { margin:0; padding-left:20px; color:var(--muted); }
+  li { margin-bottom:6px; }
+  a { color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+  .metric { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .metric .v { font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .metric .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; margin-top:2px; }
+  .note { font-size:13px; color:var(--muted); margin-top:10px; }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:13px; padding:22px 0 30px; margin-top:30px; }
+  footer a { color:var(--muted); text-decoration:none; margin-right:14px; }
+  footer a:hover { color:var(--text); }
+  @media (max-width:720px) { .grid { grid-template-columns:1fr 1fr; } h1 { font-size:26px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="../">OBSID<b>IAN</b></a>
+    <nav>
+      <a href="../" data-i18n="nav_home">Главная</a>
+      <a href="../exchange/" data-i18n="nav_exchange">Биржам</a>
+      <a href="../explorer/" data-i18n="nav_explorer">Обозреватель</a>
+      <div class="lang">
+        <button data-lang="ru">RU</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="tag" data-i18n="tag">listing kit · для листинг-команд</span>
+    <h1 data-i18n="title">Пакет для листинга OBSD</h1>
+    <p class="lede" data-i18n="lede">Спецификация сети, публичный RPC, детерминированные депозитные адреса, вебхуки подтверждений и живые метрики — всё в одном месте, чтобы команда листинга могла провести интеграцию без переписки.</p>
+    <div class="cta">
+      <a class="btn" href="#rpc" data-i18n="cta_rpc">RPC-доступ</a>
+      <a class="btn ghost" href="#webhooks" data-i18n="cta_hooks">Вебхуки</a>
+      <a class="btn ghost" href="#checklist" data-i18n="cta_check">Чек-лист листинга</a>
+    </div>
+  </div>
+
+  <section id="spec">
+    <h2 data-i18n="spec_h">Сеть за 30 секунд</h2>
+    <div class="card">
+      <table>
+        <tr><td data-i18n="spec_ticker">Тикер</td><td><code>OBSD</code></td></tr>
+        <tr><td data-i18n="spec_unit">Делимость</td><td data-i18n="spec_unit_v">1 OBSD = 100 atoms (все суммы — в atoms)</td></tr>
+        <tr><td data-i18n="spec_time">Время блока</td><td>120 c</td></tr>
+        <tr><td data-i18n="spec_conf">Подтверждений до зачёта</td><td>6</td></tr>
+        <tr><td data-i18n="spec_ring">Ring size</td><td data-i18n="spec_ring_v">16 (CLSAG, подпись 384 байта)</td></tr>
+        <tr><td data-i18n="spec_maturity">Матурити coinbase</td><td data-i18n="spec_maturity_v">60 блоков</td></tr>
+        <tr><td data-i18n="spec_emis">Эмиссия</td><td data-i18n="spec_emis_v">старт 3 500 atoms/блок, халвинг каждые 262 800 блоков, tail 60 atoms с высоты 1 576 800</td></tr>
+        <tr><td data-i18n="spec_block">Блок</td><td data-i18n="spec_block_v">до 1 МБ и 1 000 транзакций</td></tr>
+        <tr><td data-i18n="spec_fee">Комиссия</td><td data-i18n="spec_fee_v">минимум 100 atoms/кБ (кошелёк по умолчанию — 0)</td></tr>
+        <tr><td data-i18n="spec_pow">Сложность</td><td data-i18n="spec_pow_v">EWMA, окно 720 блоков</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 data-i18n="priv_h">Модель приватности</h3>
+      <p data-i18n="priv_p">CryptoNote-подобная модель: скрытые (stealth) адреса на каждый платёж, key images против двойных трат, подпись ed25519 на curve25519, хеширование BLAKE2b-512. Адрес депозита биржи не раскрывает баланс и историю владельца.</p>
+    </div>
+  </section>
+
+  <section id="metrics">
+    <h2 data-i18n="met_h">Живые метрики сети</h2>
+    <div class="grid">
+      <div class="metric"><div class="v" id="m-height">—</div><div class="l" data-i18n="met_height">Высота</div></div>
+      <div class="metric"><div class="v" id="m-diff">—</div><div class="l" data-i18n="met_diff">Сложность</div></div>
+      <div class="metric"><div class="v" id="m-utxo">—</div><div class="l" data-i18n="met_utxo">UTXO</div></div>
+      <div class="metric"><div class="v" id="m-ver">—</div><div class="l" data-i18n="met_ver">Версия ноды</div></div>
+    </div>
+    <p class="note" data-i18n="met_note">Данные опрашиваются прямо с публичного RPC (метод <code>get_info</code>), обновление раз в 30 секунд.</p>
+  </section>
+
+  <section id="rpc">
+    <h2 data-i18n="rpc_h">RPC-доступ</h2>
+    <p style="color:var(--muted);font-size:14px" data-i18n="rpc_lede">Публичный read-only эндпоинт доступен без ключа. Формат — обычный JSON-RPC 2.0.</p>
+    <pre><code><span class="c"># endpoint</span>
+https://ceet.fun:9443/obsidian/api/rpc
+
+<span class="c" data-i18n="rpc_c_req"># запрос</span>
+curl -s https://ceet.fun:9443/obsidian/api/rpc \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'</span></code></pre>
+    <div class="card" style="margin-top:12px">
+      <table>
+        <tr><th data-i18n="rpc_m">Метод</th><th data-i18n="rpc_d">Назначение</th></tr>
+        <tr><td><code>get_info</code></td><td data-i18n="rpc_m1">высота, сложность, состояние сети</td></tr>
+        <tr><td><code>get_block</code></td><td data-i18n="rpc_m2">блок по высоте</td></tr>
+        <tr><td><code>get_recent_blocks</code></td><td data-i18n="rpc_m3">последние блоки</td></tr>
+        <tr><td><code>get_tx</code></td><td data-i18n="rpc_m4">транзакция по txid</td></tr>
+        <tr><td><code>get_utxo</code></td><td data-i18n="rpc_m5">UTXO адреса</td></tr>
+        <tr><td><code>get_txpool</code></td><td data-i18n="rpc_m6">содержимое mempool</td></tr>
+        <tr><td><code>get_balance</code></td><td data-i18n="rpc_m7">баланс адреса</td></tr>
+        <tr><td><code>send</code></td><td data-i18n="rpc_m8">отправка транзакции (по API-ключу)</td></tr>
+        <tr><td><code>scan</code></td><td data-i18n="rpc_m9">скан addresses</td></tr>
+        <tr><td><code>get_deposits_address</code></td><td data-i18n="rpc_m10">депозитный адрес (см. ниже)</td></tr>
+      </table>
+    </div>
+    <p class="note" data-i18n="rpc_note">Полный контракт методов — в <a href="../docs/openapi.json">openapi.json</a>. Write-методы и вебхуки подключаются по запросу к команде сети.</p>
+  </section>
+
+  <section id="deposits">
+    <h2 data-i18n="dep_h">Депозитные адреса</h2>
+    <p style="color:var(--muted);font-size:14px" data-i18n="dep_lede">Для каждой метки (label) — например, имени биржи или пары — нода детерминированно выводит отдельную pair «view/spend» и публичный адрес депозита. Один label = один депозитный поток; метки не пересекаются.</p>
+    <pre><code>POST /obsidian/api/rpc
+{"jsonrpc":"2.0","id":1,"method":"get_deposits_address",
+ "params":{"label":"binance-hot-1"}}
+
+<span class="c">→</span> {"label":"binance-hot-1",
+    <span class="s">"address":"&lt;public stealth address&gt;"</span>,
+    "view":"&lt;view key, hex&gt;",
+    "spend":"&lt;spend key, hex&gt;"}   <span class="c" data-i18n="dep_c_cust">// для custodial-учёта</span></code></pre>
+    <ul style="margin-top:12px">
+      <li data-i18n="dep_l1">label: 1–64 символа, <code>[A-Za-z0-9-_.:]</code>.</li>
+      <li data-i18n="dep_l2">Вывод детерминированный: повторный запрос с той же меткой даёт тот же адрес.</li>
+      <li data-i18n="dep_l3">Ключи view/spend хранятся на стороне ноды под мастер-секретом; биржа может использовать их для собственного учёта.</li>
+    </ul>
+  </section>
+
+  <section id="webhooks">
+    <h2 data-i18n="hook_h">Вебхуки подтверждений</h2>
+    <p style="color:var(--muted);font-size:14px" data-i18n="hook_lede">События доставляются POST-запросом на ваш URL с HMAC-подписью. События: <code>new_block</code> (каждый блок) и <code>tx_confirmed</code> (транзакция через шлюз попала в блок).</p>
+    <pre><code>POST https://your-exchange.example/obsidian-hook
+<span class="s">X-Obsidian-Event</span>: tx_confirmed
+<span class="s">X-Obsidian-Timestamp</span>: 1798761600
+<span class="s">X-Obsidian-Signature</span>: sha256=&lt;HMAC-SHA256 hex&gt;
+
+{"event":"tx_confirmed",
+ "txid":"&lt;64 hex&gt;",
+ "height":123456,
+ "confirmations":1}</code></pre>
+    <pre><code><span class="c">// проверка подписи (Node.js)</span>
+<span class="k">const</span> crypto = require(<span class="s">"crypto"</span>);
+<span class="k">const</span> mac = crypto.createHmac(<span class="s">"sha256"</span>, SECRET)
+  .update(rawBody).digest(<span class="s">"hex"</span>);
+<span class="k">const</span> ok = mac === req.headers[<span class="s">"x-obsidian-signature"</span>].slice(7);</code></pre>
+    <p class="note" data-i18n="hook_note">Рекомендация для зачёта депозита — 6 подтверждений; поле <code>confirmations</code> в <code>tx_confirmed</code> помогает не спешить с зачислением.</p>
+  </section>
+
+  <section id="explorer">
+    <h2 data-i18n="exp_h">Обозреватель</h2>
+    <div class="card">
+      <h3 data-i18n="exp_card_h">Блок- и транзакционный эксплорер</h3>
+      <p data-i18n="exp_card_p">Поиск по высоте, txid и адресам; статусы подтверждений в реальном времени.</p>
+      <p style="margin-top:8px"><a href="../explorer/" data-i18n="exp_link">Открыть обозреватель →</a></p>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <h2 data-i18n="chk_h">Чек-лист листинга</h2>
+    <ol>
+      <li data-i18n="chk_1">Запросить доступ к ноде и вебхук-секрет (команда сети).</li>
+      <li data-i18n="chk_2">Поднять full node или интегрироваться через публичный RPC.</li>
+      <li data-i18n="chk_3">Выдать депозитный адрес: <code>get_deposits_address</code> c уникальным label.</li>
+      <li data-i18n="chk_4">Подключить вебхук <code>tx_confirmed</code>, проверять HMAC и копить 6 подтверждений.</li>
+      <li data-i18n="chk_5">Прогнать тестовый депозит/вывод и сверить с обозревателем.</li>
+      <li data-i18n="chk_6">Запустить торговую пару.</li>
+    </ol>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a href="../docs/" data-i18n="ft_docs">Документация</a>
+    <a href="../exchange/" data-i18n="ft_exchange">Интеграция</a>
+    <a href="../explorer/" data-i18n="ft_explorer">Обозреватель</a>
+    <a href="../wallets/" data-i18n="ft_wallets">Кошельки</a>
+    <div style="margin-top:10px">Obsidian (OBSD) — 2026</div>
+  </div>
+</footer>
+
+<script>
+var I18N = {
+  ru: {
+    nav_home:"Главная", nav_exchange:"Биржам", nav_explorer:"Обозреватель",
+    tag:"listing kit · для листинг-команд",
+    title:"Пакет для листинга OBSD",
+    lede:"Спецификация сети, публичный RPC, детерминированные депозитные адреса, вебхуки подтверждений и живые метрики — всё в одном месте, чтобы команда листинга могла провести интеграцию без переписки.",
+    cta_rpc:"RPC-доступ", cta_hooks:"Вебхуки", cta_check:"Чек-лист листинга",
+    spec_h:"Сеть за 30 секунд",
+    spec_ticker:"Тикер", spec_unit:"Делимость",
+    spec_unit_v:"1 OBSD = 100 atoms (все суммы — в atoms)",
+    spec_time:"Время блока", spec_conf:"Подтверждений до зачёта",
+    spec_ring:"Ring size", spec_ring_v:"16 (CLSAG, подпись 384 байта)", spec_maturity:"Матурити coinbase", spec_maturity_v:"60 блоков",
+    spec_emis:"Эмиссия",
+    spec_emis_v:"старт 3 500 atoms/блок, халвинг каждые 262 800 блоков, tail 60 atoms с высоты 1 576 800",
+    spec_block:"Блок", spec_block_v:"до 1 МБ и 1 000 транзакций",
+    spec_fee:"Комиссия", spec_fee_v:"минимум 100 atoms/кБ (кошелёк по умолчанию — 0)",
+    spec_pow:"Сложность", spec_pow_v:"EWMA, окно 720 блоков",
+    priv_h:"Модель приватности",
+    priv_p:"CryptoNote-подобная модель: скрытые (stealth) адреса на каждый платёж, key images против двойных трат, подпись ed25519 на curve25519, хеширование BLAKE2b-512. Адрес депозита биржи не раскрывает баланс и историю владельца.",
+    met_h:"Живые метрики сети", met_height:"Высота", met_diff:"Сложность",
+    met_utxo:"UTXO", met_ver:"Версия ноды",
+    met_note:"Данные опрашиваются прямо с публичного RPC (метод get_info), обновление раз в 30 секунд.",
+    rpc_h:"RPC-доступ",
+    rpc_lede:"Публичный read-only эндпоинт доступен без ключа. Формат — обычный JSON-RPC 2.0.",
+    rpc_m:"Метод", rpc_d:"Назначение",
+    rpc_c_req:"# запрос",
+    rpc_m1:"высота, сложность, состояние сети", rpc_m2:"блок по высоте",
+    rpc_m3:"последние блоки", rpc_m4:"транзакция по txid",
+    rpc_m5:"UTXO адреса", rpc_m6:"содержимое mempool",
+    rpc_m7:"баланс адреса", rpc_m8:"отправка транзакции (по API-ключу)",
+    rpc_m9:"скан addresses", rpc_m10:"депозитный адрес (см. ниже)",
+    rpc_note:"Полный контракт методов — в openapi.json. Write-методы и вебхуки подключаются по запросу к команде сети.",
+    dep_h:"Депозитные адреса",
+    dep_c_cust:"// для custodial-учёта",
+    dep_lede:"Для каждой метки (label) — например, имени биржи или пары — нода детерминированно выводит отдельную pair «view/spend» и публичный адрес депозита. Один label = один депозитный поток; метки не пересекаются.",
+    dep_l1:"label: 1–64 символа, [A-Za-z0-9-_.:].",
+    dep_l2:"Вывод детерминированный: повторный запрос с той же меткой даёт тот же адрес.",
+    dep_l3:"Ключи view/spend хранятся на стороне ноды под мастер-секретом; биржа может использовать их для собственного учёта.",
+    hook_h:"Вебхуки подтверждений",
+    hook_lede:"События доставляются POST-запросом на ваш URL с HMAC-подписью. События: new_block (каждый блок) и tx_confirmed (транзакция через шлюз попала в блок).",
+    hook_note:"Рекомендация для зачёта депозита — 6 подтверждений; поле confirmations в tx_confirmed помогает не спешить с зачислением.",
+    exp_h:"Обозреватель", exp_card_h:"Блок- и транзакционный эксплорер",
+    exp_card_p:"Поиск по высоте, txid и адресам; статусы подтверждений в реальном времени.",
+    exp_link:"Открыть обозреватель →",
+    chk_h:"Чек-лист листинга",
+    chk_1:"Запросить доступ к ноде и вебхук-секрет (команда сети).",
+    chk_2:"Поднять full node или интегрироваться через публичный RPC.",
+    chk_3:"Выдать депозитный адрес: get_deposits_address c уникальным label.",
+    chk_4:"Подключить вебхук tx_confirmed, проверять HMAC и копить 6 подтверждений.",
+    chk_5:"Прогнать тестовый депозит/вывод и сверить с обозревателем.",
+    chk_6:"Запустить торговую пару.",
+    ft_docs:"Документация", ft_exchange:"Интеграция",
+    ft_explorer:"Обозреватель", ft_wallets:"Кошельки"
+  },
+  en: {
+    nav_home:"Home", nav_exchange:"Exchanges", nav_explorer:"Explorer",
+    tag:"listing kit · for listing teams",
+    title:"OBSD Listing Kit",
+    lede:"Network spec, public RPC, deterministic deposit addresses, confirmation webhooks and live metrics — everything in one place so a listing team can integrate without back-and-forth.",
+    cta_rpc:"RPC access", cta_hooks:"Webhooks", cta_check:"Listing checklist",
+    spec_h:"The network in 30 seconds",
+    spec_ticker:"Ticker", spec_unit:"Divisibility",
+    spec_unit_v:"1 OBSD = 100 atoms (all amounts in atoms)",
+    spec_time:"Block time", spec_conf:"Confirmations before credit",
+    spec_ring:"Ring size", spec_ring_v:"16 (CLSAG, 384-byte signature)", spec_maturity:"Coinbase maturity", spec_maturity_v:"60 blocks",
+    spec_emis:"Emission",
+    spec_emis_v:"start 3 500 atoms/block, halving every 262 800 blocks, tail 60 atoms from height 1 576 800",
+    spec_block:"Block", spec_block_v:"up to 1 MB and 1 000 transactions",
+    spec_fee:"Fee", spec_fee_v:"minimum 100 atoms/kB (wallet default — 0)",
+    spec_pow:"Difficulty", spec_pow_v:"EWMA, 720-block window",
+    priv_h:"Privacy model",
+    priv_p:"CryptoNote-style model: stealth addresses per payment, key images against double spend, ed25519 signatures on curve25519, BLAKE2b-512 hashing. An exchange deposit address reveals neither balance nor history.",
+    met_h:"Live network metrics", met_height:"Height", met_diff:"Difficulty",
+    met_utxo:"UTXO", met_ver:"Node version",
+    met_note:"Polled directly from the public RPC (get_info), refreshed every 30 seconds.",
+    rpc_h:"RPC access",
+    rpc_lede:"The public read-only endpoint needs no key. Standard JSON-RPC 2.0.",
+    rpc_m:"Method", rpc_d:"Description",
+    rpc_c_req:"# request",
+    rpc_m1:"height, difficulty, network state", rpc_m2:"block by height",
+    rpc_m3:"recent blocks", rpc_m4:"transaction by txid",
+    rpc_m5:"address UTXOs", rpc_m6:"mempool contents",
+    rpc_m7:"address balance", rpc_m8:"submit transaction (API key)",
+    rpc_m9:"scan addresses", rpc_m10:"deposit address (below)",
+    rpc_note:"Full method contract in openapi.json. Write methods and webhooks are enabled on request to the network team.",
+    dep_h:"Deposit addresses",
+    dep_c_cust:"// for custodial accounting",
+    dep_lede:"For each label — e.g. an exchange or pair name — the node deterministically derives a separate view/spend pair and a public deposit address. One label = one deposit stream; labels never overlap.",
+    dep_l1:"label: 1–64 chars, [A-Za-z0-9-_.:].",
+    dep_l2:"Derivation is deterministic: the same label always yields the same address.",
+    dep_l3:"View/spend keys are kept node-side under a master secret; exchanges may use them for their own bookkeeping.",
+    hook_h:"Confirmation webhooks",
+    hook_lede:"Events are POSTed to your URL with an HMAC signature. Events: new_block (every block) and tx_confirmed (a gateway-submitted tx landed in a block).",
+    hook_note:"Recommended credit rule — 6 confirmations; the confirmations field in tx_confirmed helps avoid rushing credits.",
+    exp_h:"Explorer", exp_card_h:"Block & transaction explorer",
+    exp_card_p:"Search by height, txid and addresses; live confirmation status.",
+    exp_link:"Open the explorer →",
+    chk_h:"Listing checklist",
+    chk_1:"Request node access and a webhook secret (network team).",
+    chk_2:"Run a full node or integrate via the public RPC.",
+    chk_3:"Issue a deposit address: get_deposits_address with a unique label.",
+    chk_4:"Wire up the tx_confirmed webhook, verify HMAC, wait for 6 confirmations.",
+    chk_5:"Run a test deposit/withdrawal and cross-check with the explorer.",
+    chk_6:"Launch the trading pair.",
+    ft_docs:"Docs", ft_exchange:"Integration",
+    ft_explorer:"Explorer", ft_wallets:"Wallets"
+  }
+};
+function currentLang() {
+  try { var l = localStorage.getItem("obsidian-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
+  return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
+}
+function applyLang(lang) {
+  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  var dict = I18N[lang] || I18N.ru;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(function (n) {
+    var k = n.getAttribute("data-i18n");
+    if (dict[k] != null) n.textContent = dict[k];
+  });
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.classList.toggle("on", b.getAttribute("data-lang") === lang);
+  });
+}
+document.querySelectorAll(".lang button").forEach(function (b) {
+  b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang")); });
+});
+applyLang(currentLang());
+
+/* Живые метрики: get_info с публичного RPC, деградация в «—». */
+(function () {
+  var ENDPOINT = "https://ceet.fun:9443/obsidian/api/rpc";
+  function set(id, v) { document.getElementById(id).textContent = v; }
+  function poll() {
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "get_info", params: {} })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var h = j && j.result && j.result.head;
+      set("m-height", h ? Number(h.height).toLocaleString() : "—");
+      set("m-diff", h ? Number(h.difficulty).toLocaleString() : "—");
+      set("m-utxo", j.result.utxo_count != null ? Number(j.result.utxo_count).toLocaleString() : "—");
+      set("m-ver", j.result.version || "—");
+    }).catch(function () {
+      set("m-height", "—"); set("m-diff", "—"); set("m-utxo", "—"); set("m-ver", "—");
+    });
+  }
+  poll();
+  setInterval(poll, 30000);
+})();
+</script>
+</body>
+</html>
