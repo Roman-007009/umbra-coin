@@ -1,15 +1,5 @@
-//! obsidian-miner — GUI-майнер OBSD: «скачал, открыл, майнишь».
 //!
-//! Один exe, нативное окно (eframe/egui). Внутри:
-//! - при первом запуске сам создаёт кошелёк майнера (BIP39-фраза + файл),
-//!   показывает фразу и адрес — записати и больше не нужно ничего настраивать;
-//! - кнопка «Мајнировать блок» и авто-майнинг: дёргает JSON-RPC узла `mine_block`;
-//! - панель состояния: высота цепи, сложность, добыво блоков, награда, баланс;
-//! - лог событий.
 //!
-//! Запуск: `obsidian-miner [--rpc http://127.0.0.1:18089]`
-//! Узел должен быть запущен (obsidian-node). Майнинг выполняет узел —
-//! приложение лишь отправляет RPC и показывает результат.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -25,7 +15,6 @@ const WALLET_FILE: &str = "miner-wallet.obsdb";
 const MNEMONIC_FILE: &str = "miner-wallet-mnemonic.txt";
 
 // ---------------------------------------------------------------------------
-// События фонового RPC-потока
 // ---------------------------------------------------------------------------
 
 enum Event {
@@ -34,7 +23,6 @@ enum Event {
     Scan(Result<Value, String>),
 }
 
-/// Блокирующий JSON-RPC вызов в отдельном потоке (UI не freezes).
 fn spawn_rpc(tx: Sender<Event>, url: String, method: String, params: Value, kind: u8) {
     std::thread::spawn(move || {
         let result = rpc_call(&url, &method, params);
@@ -73,7 +61,6 @@ fn rpc_call(url: &str, method: &str, params: Value) -> Result<Value, String> {
 }
 
 // ---------------------------------------------------------------------------
-// Утилиты
 // ---------------------------------------------------------------------------
 
 fn hex_encode(bytes: &[u8]) -> String {
@@ -85,7 +72,6 @@ fn format_obsd(atoms: u64) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// Приложение
 // ---------------------------------------------------------------------------
 
 struct MinerApp {
@@ -174,7 +160,6 @@ impl MinerApp {
                 }
             }
         }
-        // Первый запуск: создаём кошелёк и сохраняем фразу рядом.
         match seed::generate_mnemonic(12) {
             Ok((mnemonic, _entropy)) => {
                 match seed::account_from_mnemonic(&mnemonic, "") {
@@ -269,7 +254,6 @@ impl MinerApp {
                     self.last_error = Some(e.clone());
                     self.push_log(&format!("майнинг не удался: {e}"));
                     if self.auto_mine {
-                        // Пауза перед повтором, чтобы не долбить узел в цикле ошибок.
                         std::thread::sleep(Duration::from_millis(500));
                     }
                 }
@@ -285,7 +269,6 @@ impl MinerApp {
                     self.balance_atoms = Some(balance);
                 }
                 Event::Scan(Err(_)) => {
-                    // Баланс необязателен — тихо пропускаем.
                 }
             }
         }
@@ -296,12 +279,10 @@ impl eframe::App for MinerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_events();
 
-        // Авто-майнинг: пока включён и нет активного запроса — майним дальше.
         if self.auto_mine && !self.busy && self.account.is_some() {
             self.request_mine();
         }
 
-        // --- Верхняя панель: статус сети ---
         egui::TopBottomPanel::top("status").show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -330,7 +311,6 @@ impl eframe::App for MinerApp {
             });
         });
 
-        // --- Левая панель: кошелёк и управление ---
         egui::SidePanel::left("wallet").resizable(true).default_width(380.0).show(ctx, |ui| {
             ui.heading("Кошелёк майнера");
             ui.add_space(4.0);
@@ -408,7 +388,6 @@ impl eframe::App for MinerApp {
             }
         });
 
-        // --- Центр: лог ---
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Журнал");
             ui.separator();
@@ -422,7 +401,6 @@ impl eframe::App for MinerApp {
                 });
         });
 
-        // Постоянная перерисовка: поллим события и авто-майнинг.
         ctx.request_repaint_after(Duration::from_millis(200));
     }
 }

@@ -1,12 +1,8 @@
-//! obsidian-node — демон Obsidian: хранение, валидация, RPC, P2P (Fase 3).
 //!
 //! Usage:
 //!   obsidian-node --db <chain.redb> [--rpc <addr>] [--p2p <addr>]
 //!                 [--peer <multiaddr>]... [--no-p2p] [--identity <path>]
 //!
-//! База должна содержать genesis (создать: obsidian-tools genesis …).
-//! P2P: ed25519-идентичность хранится в файле рядом с базой (<db>.identity).
-//! Каждый --peer — bootstrap-адрес вида /ip4/1.2.3.4/tcp/19001.
 
 use std::{net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}};
 
@@ -24,9 +20,7 @@ struct Args {
     peers: Vec<String>,
     no_p2p: bool,
     identity_path: PathBuf,
-    /// Авто-майнинг: адрес для наград (32 hex raw spend-pubkey или 64 hex view||spend).
     mine_address: Option<String>,
-    /// Интервал авто-майнинга в секундах.
     mine_interval: u64,
 }
 
@@ -93,7 +87,6 @@ fn parse_args() -> Args {
     }
 
     let db_path = db_path.expect("--db обязателен");
-    // Идентичность по умолчанию рядом с базой: chain.redb -> chain.identity
     let identity_path = identity_path.unwrap_or_else(|| {
         let mut p = db_path.clone();
         p.set_extension("identity");
@@ -120,7 +113,6 @@ fn default_p2p() -> SocketAddr {
     DEFAULT_P2P.parse().expect("валиный addr")
 }
 
-/// Разбор адреса: полная форма «ip:port» или только порт («18090» → 127.0.0.1:18090).
 fn parse_addr(s: &str) -> Option<SocketAddr> {
     if let Ok(addr) = s.parse::<SocketAddr>() {
         return Some(addr);
@@ -147,15 +139,11 @@ async fn main() {
         );
     }
 
-    // Mempool: общие транзакции для RPC и P2P (Fase 5).
     let mempool = Arc::new(Mutex::new(Mempool::new()));
 
-    // Мастер-секрет депозитных адресов: создаётся при первом запуске, лежит
-    // рядом с базой в <db>.deposit_master; используется методом get_deposits_address.
     let deposit_master =
         wallet::deposit::load_or_create_master(&wallet::deposit::master_path(&args.db_path))
             .unwrap_or_else(|e| fail(&format!("deposit_master: {e}")));
-    // P2P-сервис (libp2p): идентичность + слушающий адрес + bootstrap-пиры.
     let p2p_handle = if args.no_p2p {
         eprintln!("P2P выключен (--no-p2p)");
         None
@@ -189,9 +177,6 @@ async fn main() {
         deposit_master,
     };
 
-    // Авто-майнинг (--mine): фоновая задача майнит блок с наградой на указанный
-    // адрес через заданный интервал. Это наполняет цепь выходами, необходимыми
-    // для транзакций (ring size 16), и выдаёт награды владельцу узла.
     if let Some(addr) = args.mine_address {
         let interval = args.mine_interval.max(1);
         eprintln!("авто-майнинг: адрес {addr}, интервал {interval}s");

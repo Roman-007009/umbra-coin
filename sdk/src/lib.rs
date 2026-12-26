@@ -1,40 +1,25 @@
-//! Obsidian SDK — типизированный клиент для узлов и шлюзов Obsidian.
 //!
-//! # Что даёт
-//! - [`Client`] — JSON-RPC 2.0 клиент узла (`get_info`, `scan`, `get_balance`,
-//!   `send`, `submit_tx`, `get_deposits_address`, …) с опциональным API-ключом.
-//! - Инвойсы шлюза: [`Client::create_invoice`] (`POST /invoice`) и
 //!   [`Client::get_invoice`] (`GET /invoice/{id}`).
 //!
-//! # Пример
 //! ```no_run
 //! # async fn example() -> Result<(), obsidian_sdk::Error> {
-//! let client = obsidian_sdk::Client::new("https://gateway.example")
-//!     .with_api_key("секретный-ключ");
+//! let client = obsidian_sdk::Client::new("https://gateway.example");
 //! let info = client.get_info().await?;
-//! println!("высота цепи: {}", info.height());
 //! # Ok(()) }
 //! ```
 //!
-//! Все суммы — в атомах (u64). Секреты аккаунтов — hex-строки; SDK не генерирует
-//! ключи (это делает нодовый/десктопный кошелёк), только передаёт их в RPC.
 
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
-/// Ошибки SDK: транспорт, HTTP-статус, разбор JSON и JSON-RPC ошибки узла.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// Сетевая ошибка или ошибка TLS/сборки запроса.
     #[error("сеть: {0}")]
     Transport(#[from] reqwest::Error),
-    /// Нода/шлюз вернули JSON-RPC ошибку.
     #[error("RPC-ошибка {code}: {message}")]
     Rpc { code: i64, message: String },
-    /// unexpected HTTP-статус (не 2xx).
     #[error("HTTP {status}: {body}")]
     Http { status: u16, body: String },
-    /// ответ не распознан (не JSON или не та структура).
     #[error("некорректный ответ: {0}")]
     BadResponse(String),
 }
@@ -47,22 +32,15 @@ impl Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Параметры [`Client::create_invoice`].
 #[derive(Debug, Default, Clone)]
 pub struct CreateInvoice<'a> {
-    /// Сумма в атомах; None — инвойс «на любую сумму».
     pub amount_atoms: Option<u64>,
-    /// Метка 1..=64 [A-Za-z0-9-_.:]; по умолчанию случайная.
     pub label: Option<&'a str>,
-    /// HTTPS-адрес для webhook-уведомления (публичный, проходит SSRF-фильтр).
     pub callback_url: Option<&'a str>,
-    /// Число подтверждений до статуса Paid (по умолчанию — конфиг шлюза).
     pub confirmations: Option<u32>,
-    /// Время жизни инвойса, секунд (60..=604800; по умолчанию — конфиг).
     pub ttl_sec: Option<u64>,
 }
 
-/// Клиент Obsidian (узел напрямую или через шлюз).
 #[derive(Clone)]
 pub struct Client {
     http: reqwest::Client,
@@ -71,7 +49,6 @@ pub struct Client {
 }
 
 impl Client {
-    /// Клиент к узлу/шлюзу по базовому URL (без завершающего `/`).
     pub fn new(base_url: impl Into<String>) -> Self {
         let mut url = base_url.into();
         while url.ends_with('/') {
@@ -84,18 +61,15 @@ impl Client {
         }
     }
 
-    /// Добавить API-ключ (заголовок `X-API-Key`, требуется шлюзом).
     pub fn with_api_key(mut self, key: impl Into<String>) -> Self {
         self.api_key = Some(key.into());
         self
     }
 
-    /// Базовый URL клиента.
     pub fn base_url(&self) -> &str {
         &self.base_url
     }
 
-    /// Низкоуровневый JSON-RPC вызов любого метода. Возвращает сырой `result`.
     pub async fn call_raw(&self, method: &str, params: serde_json::Value) -> Result<serde_json::Value> {
         let body = serde_json::json!({
             "jsonrpc": "2.0",
@@ -132,22 +106,18 @@ impl Client {
             .ok_or_else(|| Error::bad_response("в ответе нет поля result"))
     }
 
-    /// Вызов с разбором `result` в типизированную структуру.
     async fn call<T: DeserializeOwned>(&self, method: &str, params: serde_json::Value) -> Result<T> {
         let result = self.call_raw(method, params).await?;
         serde_json::from_value(result).map_err(|e| Error::bad_response(format!("{method}: {e}")))
     }
 
     // -------------------------------------------------------------------------
-    // Состояние сети
     // -------------------------------------------------------------------------
 
-    /// Информация о состоянии узла: высота, сложность, число UTXO, пир.
     pub async fn get_info(&self) -> Result<NodeInfo> {
         self.call("get_info", serde_json::json!([])).await
     }
 
-    /// Последние блоки (сводки). `limit` ≤ 50.
     pub async fn get_recent_blocks(&self, limit: u64) -> Result<RecentBlocks> {
         self.call(
             "get_recent_blocks",
@@ -156,18 +126,15 @@ impl Client {
         .await
     }
 
-    /// Блок по высоте (со списком транзакций).
     pub async fn get_block(&self, height: u64) -> Result<serde_json::Value> {
         self.call("get_block", serde_json::json!({ "height": height }))
             .await
     }
 
-    /// Транзакция по txid (64 hex).
     pub async fn get_tx(&self, txid: &str) -> Result<serde_json::Value> {
         self.call("get_tx", serde_json::json!({ "txid": txid })).await
     }
 
-    /// Один выход (UTXO): сумма, статус траты.
     pub async fn get_utxo(&self, txid: &str, out_idx: u32) -> Result<Utxo> {
         self.call(
             "get_utxo",
@@ -177,10 +144,8 @@ impl Client {
     }
 
     // -------------------------------------------------------------------------
-    // Аккаунт: баланс, скан, отправка
     // -------------------------------------------------------------------------
 
-    /// Баланс аккаунта в атомах. `secret` — 128 hex (view||spend), `from` — высота.
     pub async fn get_balance(&self, secret: &str, from: Option<u64>) -> Result<u64> {
         #[derive(Deserialize)]
         struct R {
@@ -195,7 +160,6 @@ impl Client {
         Ok(r.balance)
     }
 
-    /// Сканирование выходов аккаунта в цепи.
     pub async fn scan(&self, secret: &str, from: Option<u64>) -> Result<ScanResult> {
         self.call(
             "scan",
@@ -204,8 +168,6 @@ impl Client {
         .await
     }
 
-    /// Отправка средств: узел сам собирает транзакцию (кольца, stealth, сдача).
-    /// `secret` — 128 hex отправителя, `address` — 128 hex получателя, `fee` — опц.
     pub async fn send(
         &self,
         secret: &str,
@@ -225,7 +187,6 @@ impl Client {
         Ok(r)
     }
 
-    /// Отправить уже собранную транзакцию (hex) в сеть.
     pub async fn submit_tx(&self, tx_hex: &str) -> Result<TxHash> {
         let r: TxHash = self
             .call("submit_tx", serde_json::json!({ "tx": tx_hex }))
@@ -234,10 +195,8 @@ impl Client {
     }
 
     // -------------------------------------------------------------------------
-    // Депозитные адреса (для бирж/обменников)
     // -------------------------------------------------------------------------
 
-    /// Детерминированный депозитный адрес по метке (1..=64 [A-Za-z0-9-_.:]).
     pub async fn get_deposits_address(&self, label: &str) -> Result<DepositAddress> {
         self.call(
             "get_deposits_address",
@@ -246,7 +205,6 @@ impl Client {
         .await
     }
 
-    /// Входящие платежи депозитного адреса (публичная часть; секреты на узле).
     pub async fn get_deposits_payments(
         &self,
         label: &str,
@@ -260,10 +218,8 @@ impl Client {
     }
 
     // -------------------------------------------------------------------------
-    // Инвойсы шлюза (REST /invoice)
     // -------------------------------------------------------------------------
 
-    /// Создать инвойс: `POST /invoice` → 201 с адресом и ключами (один раз).
     pub async fn create_invoice(&self, p: CreateInvoice<'_>) -> Result<Invoice> {
         let mut body = serde_json::Map::new();
         if let Some(a) = p.amount_atoms {
@@ -285,7 +241,6 @@ impl Client {
         serde_json::from_value(resp).map_err(|e| Error::bad_response(format!("invoice: {e}")))
     }
 
-    /// Статус инвойса: `GET /invoice/{id}` (без ключей).
     pub async fn get_invoice(&self, id: &str) -> Result<Invoice> {
         let url = format!("{}/invoice/{id}", self.base_url);
         let mut req = self.http.get(&url);
@@ -305,7 +260,6 @@ impl Client {
             .map_err(|e| Error::bad_response(format!("invoice {id}: {e}")))
     }
 
-    /// POST с JSON-телом и разбором ответа (общий helper REST-эндпоинтов).
     async fn post_rest(&self, path: &str, body: serde_json::Value) -> Result<serde_json::Value> {
         let url = format!("{}{path}", self.base_url);
         let mut req = self.http.post(&url).json(&body);
@@ -327,28 +281,21 @@ impl Client {
 }
 
 // ---------------------------------------------------------------------------
-// Типизированные ответы
 // ---------------------------------------------------------------------------
 
-/// [`Client::get_info`]: состояние узла.
 #[derive(Debug, Clone, Deserialize)]
 pub struct NodeInfo {
-    /// Голова цепи: высота/время/сложность (None — цепь пуста).
     pub head: Option<HeadInfo>,
-    /// Число непротраченных выходов в базе узла.
     pub utxo_count: u64,
-    /// P2P-идентификатор локального пира (если узел в сети).
     pub p2p: Option<serde_json::Value>,
 }
 
 impl NodeInfo {
-    /// Высота головы (0, если цепь пуста).
     pub fn height(&self) -> u64 {
         self.head.as_ref().map(|h| h.height).unwrap_or(0)
     }
 }
 
-/// Голова цепи.
 #[derive(Debug, Clone, Deserialize)]
 pub struct HeadInfo {
     pub id: String,
@@ -364,7 +311,6 @@ pub struct RecentBlocks {
     pub count: usize,
 }
 
-/// [`Client::get_utxo`]: выход и статус траты.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Utxo {
     pub txid: String,
@@ -376,7 +322,6 @@ pub struct Utxo {
     pub spent_height: Option<u64>,
 }
 
-/// Результат [`Client::scan`].
 #[derive(Debug, Clone, Deserialize)]
 pub struct ScanResult {
     pub from: u64,
@@ -384,13 +329,11 @@ pub struct ScanResult {
 }
 
 impl ScanResult {
-    /// Сумма непотраченных выходов, атомы.
     pub fn unspent_total(&self) -> u64 {
         self.outputs.iter().filter(|o| !o.spent).map(|o| o.amount).sum()
     }
 }
 
-/// Выход из скана аккаунта.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ScanOutput {
     pub height: u64,
@@ -400,7 +343,6 @@ pub struct ScanOutput {
     pub spent: bool,
 }
 
-/// Ответ `send`/`submit_tx`: txid + эхо суммы/комиссии (у submit_tx нет полей).
 #[derive(Debug, Clone, Deserialize)]
 pub struct TxHash {
     pub txid: String,
@@ -418,17 +360,14 @@ pub struct DepositAddress {
     pub label: String,
     pub view: String,
     pub spend: String,
-    /// Склейка view||spend — адрес для приёма платежей.
     pub address: String,
 }
 
-/// Инвойс шлюза (создание — с ключами; [`Client::get_invoice`] — без них).
 #[derive(Debug, Clone, Deserialize)]
 pub struct Invoice {
     pub id: String,
     pub label: String,
     pub address: String,
-    /// None — «инвойс на любую сумму».
     #[serde(default)]
     pub amount_atoms: Option<u64>,
     pub confirmations: u32,
@@ -440,7 +379,6 @@ pub struct Invoice {
     pub received_atoms: u64,
     #[serde(default)]
     pub payments_count: u64,
-    // Только при создании (один раз):
     #[serde(default)]
     pub view_key: Option<String>,
     #[serde(default)]
@@ -454,14 +392,12 @@ pub struct Invoice {
 }
 
 impl Invoice {
-    /// Оплачен ли инвойс (state == "paid").
     pub fn is_paid(&self) -> bool {
         self.state == "paid"
     }
 }
 
 // ---------------------------------------------------------------------------
-// Тесты: mock-сервер на std::net (без внешних зависимостей)
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
@@ -471,8 +407,6 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::mpsc;
 
-    /// Поднять mock-HTTP-сервер в потоке: на каждый запрос — заготовленный ответ.
-    /// Возвращает (base_url, приёмник тел запросов).
     fn mock_server(responses: Vec<(u16, String)>) -> (String, mpsc::Receiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let addr = listener.local_addr().unwrap();
@@ -485,7 +419,6 @@ mod tests {
                 };
                 let mut buf = Vec::new();
                 let mut tmp = [0u8; 4096];
-                // Читаем заголовки + тело (по Content-Length).
                 loop {
                     let n = match stream.read(&mut tmp) {
                         Ok(0) => break,

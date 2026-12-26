@@ -1,31 +1,19 @@
-//! Депозитные адреса для кастодиантов (Fase 6.2): детерминированный вывод
-//! ключей из master-секрета и метки (label).
 //!
-//! Модель: биржа/обменник запрашивает `get_deposits_address { label }` — узел
-//! (владелец master-файла) возвращает публичный адрес. Один label = один
-//! постоянный stealth-адрес; разные labels дают несвязанные ключи.
 //!
-//! Деривация НЕ является consensus-частью: метка используется только для
-//! вывода ключей, в блок ничего не пишется. Domain-тег `OBSD/deposit/v1:`
-//! отделяет этот хэш от всех других ролей (Hs/Hp/VT, BIP39).
 
 use std::path::{Path, PathBuf};
 
 use crypto_core::hash::hash32;
 use crypto_core::stealth::PrivateAddress;
 
-/// Domain-тег деривации депозитных ключей (менять нельзя — адреса перестанут совпадать).
 const TAG: &[u8] = b"OBSD/deposit/v1:";
 
-/// Путь master-файла рядом с базой: `chain.redb` → `chain.deposit_master`.
 pub fn master_path(db_path: &Path) -> PathBuf {
     let mut p = db_path.to_path_buf();
     p.set_extension("deposit_master");
     p
 }
 
-/// Загрузить master-секрет (64 байта) из файла; если файла нет — создать
-/// случайный. Файл хранится в секрете (на unix — 0600): из него выводимы ключи.
 pub fn load_or_create_master(path: &Path) -> std::io::Result<[u8; 64]> {
     match std::fs::read(path) {
         Ok(bytes) if bytes.len() == 64 => {
@@ -60,9 +48,7 @@ fn write_master(path: &Path, master: &[u8; 64]) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Детерминированный депозитный адрес: `PrivateAddress` из
 /// `seed = Hs(TAG|"view"|master|label) || Hs(TAG|"spend"|master|label)`.
-/// Та же внутренняя деривация, что у `PrivateAddress::from_seed`.
 pub fn derive_deposit(master: &[u8; 64], label: &str) -> PrivateAddress {
     fn part(role: &[u8], master: &[u8; 64], label: &str) -> [u8; 32] {
         let mut data = Vec::with_capacity(TAG.len() + role.len() + 64 + label.len());
@@ -103,7 +89,6 @@ mod tests {
 
     #[test]
     fn deposit_not_collide_with_wallet_seed_derivation() {
-        // Тег отделён от HS_TAG: депозитный вывод не пересекается с from_seed.
         let m = [9u8; 64];
         let dep = derive_deposit(&m, "x").public();
         let wallet = PrivateAddress::from_seed(&m).public();

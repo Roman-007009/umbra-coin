@@ -1,13 +1,5 @@
-//! obsidian-wallet — быстрый нативный GUI-кошелёк OBSD.
 //!
-//! Кроссплатформенно (Windows/Linux/macOS), один exe без зависимостей.
-//! Возможности:
-//! - создать новый кошелёк (BIP39-фраза показывается один раз) или открыть файл;
-//! - импорт по seed-фразе (+ козырьку);
-//! - баланс, история выходов (scan), отправка через узел (RPC `send`);
-//! - подключение к любому узлу по URL (по умолчанию локальный 127.0.0.1:18089).
 //!
-//! Запуск: `obsidian-wallet [rpc-url]`
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -22,7 +14,6 @@ const DEFAULT_RPC: &str = "http://127.0.0.1:18089";
 const DEFAULT_WALLET_FILE: &str = "wallet.obsdb";
 
 // ---------------------------------------------------------------------------
-// Фоновые RPC-вызовы (UI не блокируется)
 // ---------------------------------------------------------------------------
 
 enum Event {
@@ -101,7 +92,6 @@ fn rpc_call(url: &str, method: &str, params: Value) -> Result<Value, String> {
 }
 
 // ---------------------------------------------------------------------------
-// Утилиты
 // ---------------------------------------------------------------------------
 
 fn hex_encode(bytes: &[u8]) -> String {
@@ -112,7 +102,6 @@ fn format_obsd(atoms: u64) -> String {
     format!("{}.{:02} OBSD", atoms / 100, atoms % 100)
 }
 
-/// Парсит «12.34» / «12» в атомы (1 OBSD = 100 атомов).
 fn parse_obsd(s: &str) -> Option<u64> {
     let s = s.trim();
     if s.is_empty() {
@@ -138,7 +127,6 @@ fn parse_obsd(s: &str) -> Option<u64> {
 }
 
 // ---------------------------------------------------------------------------
-// Приложение
 // ---------------------------------------------------------------------------
 
 #[derive(PartialEq, Clone, Copy)]
@@ -161,11 +149,9 @@ struct WalletApp {
     mnemonic: String,
     show_mnemonic: bool,
 
-    // Импорт по фразе
     import_text: String,
     import_pass: String,
 
-    // Отправка
     to_address: String,
     amount_text: String,
     fee_text: String,
@@ -209,7 +195,6 @@ impl WalletApp {
             last_error: None,
             last_txid: None,
         };
-        // Автоматически открываем существующий кошелёк, если он есть рядом.
         if app.wallet_path.exists() {
             match Account::load(&app.wallet_path) {
                 Ok(a) => app.set_account(a),
@@ -403,7 +388,6 @@ impl eframe::App for WalletApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_events();
 
-        // --- Верхняя панель ---
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.colored_label(
@@ -431,7 +415,6 @@ impl eframe::App for WalletApp {
             });
         });
 
-        // --- Вкладки ---
         egui::TopBottomPanel::top("tabs").show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut self.tab, Tab::Wallet, "💼 Кошелёк");
@@ -440,7 +423,6 @@ impl eframe::App for WalletApp {
             });
         });
 
-        // --- Центр ---
         egui::CentralPanel::default().show(ctx, |ui| {
             match self.tab {
                 Tab::Wallet => self.tab_wallet(ui),

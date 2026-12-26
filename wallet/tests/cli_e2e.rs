@@ -1,11 +1,4 @@
-//! CLI-level end-to-end: реальный бинарник obsidian-wallet.
 //!
-//! Сценарий (критерий Fase 4, PLAN.md):
-//! 1. CLI `generate` создаёт аккаунты A и B;
-//! 2. тест строит genesis + блок-выплату A (через библиотеку);
-//! 3. CLI `scan`/`balance` видят 2000 ат. у A;
-//! 4. CLI `send` переводит 500 ат. B (dev-режим: блок применяется локально);
-//! 5. CLI `balance` у B показывает 500, у A — сдачу 1490.
 
 use std::process::Command;
 
@@ -18,10 +11,8 @@ use crypto_core::stealth::{create_stealth, PublicAddress};
 use rand::rngs::OsRng;
 use storage::Db;
 
-/// Путь к собранному бинарнику (cargo подставляет автоматически).
 const BIN: &str = env!("CARGO_BIN_EXE_obsidian-wallet");
 
-/// Запустить CLI; при ненулевом коде выхода — паника с текстом ошибки.
 fn run(args: &[&str]) -> String {
     let out = Command::new(BIN).args(args)
         .output()
@@ -36,7 +27,6 @@ fn run(args: &[&str]) -> String {
     stdout
 }
 
-/// Запустить CLI, ожидая ненулевой код выхода; вернуть stderr.
 fn run_fail(args: &[&str]) -> String {
     let out = Command::new(BIN).args(args)
         .output()
@@ -48,7 +38,6 @@ fn run_fail(args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
-/// Разобрать вывод `generate`/`address` и собрать PublicAddress.
 fn parse_address(out: &str) -> PublicAddress {
     let mut view = None;
     let mut spend = None;
@@ -124,20 +113,16 @@ fn cli_end_to_end_a_pays_b() {
     let ak = a_key.to_str().unwrap().to_string();
     let bk = b_key.to_str().unwrap().to_string();
 
-    // -- 1. аккаунты A и B через CLI -----------------------------------------
     let a_out = run(&["generate", "--wallet", &ak]);
     let b_out = run(&["generate", "--wallet", &bk]);
     let a_addr = parse_address(&a_out);
     let b_addr = parse_address(&b_out);
     assert_ne!(a_addr.spend, b_addr.spend);
-    // Повторный generate поверх существующего файла отказывает.
     let err = run_fail(&["generate", "--wallet", &ak]);
     assert!(err.contains("уже существует"), "duplicate generate: {err}");
-    // address() повторяет адрес из generate.
     let a_addr2 = parse_address(&run(&["address", "--wallet", &ak]));
     assert_eq!(a_addr2.spend, a_addr.spend);
 
-    // -- 2. genesis + выплата A (через библиотеку, затем закрыть db) ---------
     {
         let db = Db::open(&db_path).unwrap();
         let g_miner = miner_tx(
@@ -155,24 +140,19 @@ fn cli_end_to_end_a_pays_b() {
         }];
         let mut rs: Vec<[u8; 32]> = vec![so_a.r_public];
         for _ in 0..15 {
-            // filler-выходы для пула колец (>= RING_SIZE).
             outputs.push(Output { public_key: [rand::random::<u8>(); 32], view_tag: 0, amount: 100 });
             rs.push([0u8; 32]);
         }
-        // Уникальные публичные ключи filler'ов: пересчёт через generate не нужен —
-        // валидация apply_block ключи не проверяет, а ring-пул дедуплицируется.
         let fund_miner = miner_tx(outputs, &rs);
         let fund = block(genesis.block_id(), GENESIS_TIMESTAMP + 1, fund_miner, vec![]);
         db.apply_block(&fund).unwrap();
-    } // db закрыт — CLI может открыть файл.
+    }
 
-    // -- 3. CLI scan/balance видят выплату A ----------------------------------
     let scan_out = run(&["scan", "--db", &dbp, "--wallet", &ak]);
     assert!(scan_out.contains("2000"), "scan должен показывать 2000 ат.: {scan_out}");
     let bal_out = run(&["balance", "--db", &dbp, "--wallet", &ak]);
     assert!(bal_out.contains("2000 ат."), "balance A: {bal_out}");
 
-    // -- 4. CLI send: A → B, 500 ат. ------------------------------------------
     let b_hex = hex_full(&b_addr);
     let send_out = run(&[
         "send", "--db", &dbp, "--wallet", &ak,
@@ -180,13 +160,11 @@ fn cli_end_to_end_a_pays_b() {
     ]);
     assert!(send_out.contains("txid:"), "send должен напечатать txid: {send_out}");
 
-    // -- 5. B видит зачисление, A — сдачу --------------------------------------
     let b_bal = run(&["balance", "--db", &dbp, "--wallet", &bk]);
     assert!(b_bal.contains("500 ат."), "balance B после перевода: {b_bal}");
     let a_bal = run(&["balance", "--db", &dbp, "--wallet", &ak]);
     assert!(a_bal.contains("1490 ат."), "balance A (сдача) после перевода: {a_bal}");
 
-    // -- отказ: больше, чем есть ------------------------------------------------
     let err = run_fail(&[
         "send", "--db", &dbp, "--wallet", &ak,
         "--to", &b_hex, "--amount", "100000",

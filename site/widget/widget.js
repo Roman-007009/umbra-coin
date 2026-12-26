@@ -1,13 +1,9 @@
 /*!
  * ObsidianPay Widget v1.0
- * Виджет приёма платежей в OBSD для любых сайтов.
  *
- * HTML-использование:
  *   <script src="https://ceet.fun:9443/obsidian/widget/widget.js"></script>
  *   <button data-obsidian-pay data-address="PUBKEY" data-amount="12.50"
- *           data-merchant="Магазин">Оплатить в Obsidian</button>
  *
- * JS-использование:
  *   ObsidianPay.pay({ address, amount, merchant, txid });
  *   ObsidianPay.check(txid).then(r => r.status); // confirmed | pending | not_found
  */
@@ -98,7 +94,6 @@
     return e && (e.rpcCode === -32000 || /не найден|not found/i.test(String(e.message)));
   }
 
-  /** Проверка платежа: confirmed | pending | not_found */
   function check(txid) {
     txid = String(txid || "").trim();
     if (!/^[0-9a-fA-F]{16,128}$/.test(txid)) {
@@ -314,7 +309,6 @@
     }
   }
 
-  /* ── авто-инициализация [data-obsidian-pay] ─────────── */
 
   function bindEl(node) {
     if (node.__obsidianPayBound) return;

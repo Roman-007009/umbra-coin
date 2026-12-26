@@ -1,16 +1,4 @@
-//! Майнинг: упаковка блока из mempool + miner_tx с наградой + поиск PoW.
 //!
-//! Пайплайн `mine_block`:
-//! 1. Голова цепи → высота нового блока.
-//! 2. Отбор tx из mempool: пропускаем уже узданные key images, дубли,
-//!    невалидные tx; лимиты MAX_BLOCK_TXS / MAX_BLOCK_BYTES.
-//! 3. miner_tx: один выход на адрес получателя награды (stealth-адрес
-//!    view||spend → одноразовый P + view_tag + настоящий r·G в extra),
-//!    сумма = emission(height) + Σfees (height 0 → 0).
-//! 4. Заголовок: prev_hash = голова, difficulty = EWMA-пересчёт по интервалам
-//!    последних блоков (окно EWMA_WINDOW), timestamp = max(now, время головы).
-//! 5. Перебор nonce: hash32x2(header) ≤ target(difficulty).
-//! 6. Самопроверка собранного блока через consensus::validate.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -32,10 +20,8 @@ use crypto_core::stealth::{create_stealth, PublicAddress};
 use rand::rngs::OsRng;
 use storage::Db;
 
-/// Максимум попыток PoW на один блок (при difficulty=1 проходит сразу).
 const MAX_NONCE_ATTEMPTS: u64 = 10_000_000;
 
-/// Ошибка майнинга (человекочитаемое сообщение для RPC).
 #[derive(Debug)]
 pub struct MineError(pub String);
 
@@ -47,19 +33,12 @@ impl fmt::Display for MineError {
 
 impl std::error::Error for MineError {}
 
-/// Получатель награды за блок.
 #[derive(Debug, Clone, Copy)]
 pub enum RewardTarget {
-    /// Raw spend-pubkey (32 байта): выход = ключ как есть, TLV-заглушка.
-    /// Легаси-ветка для тестов/совместимости; кошелёк такой выход
-    /// через scan не найдёт.
     Raw([u8; 32]),
-    /// Stealth-адрес (view||spend): miner_tx строит настоящий одноразовый
-    /// адрес — выход видит скан кошелька (scan_account).
     Stealth(PublicAddress),
 }
 
-/// Результат майнинга: блок + какие tx из mempool в него упакованы.
 #[derive(Debug)]
 pub struct MinedBlock {
     pub block: Block,
@@ -71,7 +50,6 @@ fn err<T>(msg: impl Into<String>) -> std::result::Result<T, MineError> {
     Err(MineError(msg.into()))
 }
 
-/// Собрать и просчитать PoW для блока; возвращает готовый Block.
 fn solve_pow(mut header: BlockHeader) -> std::result::Result<BlockHeader, MineError> {
     let target = pow::target_from_difficulty(header.difficulty)
         .ok_or_else(|| MineError(format!("некорректная сложность {}", header.difficulty)))?;
@@ -88,8 +66,6 @@ fn solve_pow(mut header: BlockHeader) -> std::result::Result<BlockHeader, MineEr
     ))
 }
 
-/// Отбор tx из mempool для упаковки в блок.
-/// Пропускаем: узданные key images, дубли KI внутри отбора, невалидные tx.
 fn select_txs(
     db: &Db,
     mempool: &Mempool,
@@ -104,7 +80,6 @@ fn select_txs(
         if selected.len() >= MAX_BLOCK_TXS {
             break;
         }
-        // Key image уже уздан в цепи — tx невалидна, пропускаем.
         let spent = tx
             .inputs
             .iter()
@@ -112,15 +87,13 @@ fn select_txs(
         if spent {
             continue;
         }
-        // Дубль key image внутри отбора.
         if tx.inputs.iter().any(|i| !used_ki.insert(i.key_image)) {
             continue;
         }
-        // Структурная валидация на будущую высоту.
         if validate::validate_tx(&tx, height, now).is_err() {
             continue;
         }
-        let tx_size = 4 + tx.to_bytes().len(); // длина + тело (как в сериализации блока)
+        let tx_size = 4 + tx.to_bytes().len();
         if size + tx_size > MAX_BLOCK_BYTES {
             break;
         }
@@ -130,9 +103,6 @@ fn select_txs(
     (selected, size)
 }
 
-/// Собрать miner_tx для raw-ключа: один выход на `recipient`, сумма = amount.
-/// TLV ephemeral — заглушка [0;32] (как в genesis): валидация требует только
-/// наличия тега; кошелёк такой выход через scan не увидит (нет общего секрета).
 fn build_miner_tx(recipient: [u8; 32], amount: u64) -> Transaction {
     Transaction {
         version: TX_VERSION,
@@ -148,9 +118,6 @@ fn build_miner_tx(recipient: [u8; 32], amount: u64) -> Transaction {
     }
 }
 
-/// Собрать miner_tx на stealth-адрес: настоящий одноразовый выход
-/// P = Hs(r·A)·G + B, view_tag = first8(Hs(r·A)), в extra — r·G.
-/// Такой выход находит scan_account тем же приватным адресом.
 fn build_miner_tx_stealth(addr: &PublicAddress, amount: u64) -> std::result::Result<Transaction, MineError> {
     let out = create_stealth(addr, &mut OsRng)
         .ok_or_else(|| MineError("некорректный stealth-адрес: точка вне кривой".to_string()))?;
@@ -168,12 +135,7 @@ fn build_miner_tx_stealth(addr: &PublicAddress, amount: u64) -> std::result::Res
     })
 }
 
-/// Числитель EWMA интервалов по «окну» последних блоков (SPEC §6.2).
 ///
-/// Хранится как сумма за окно (ewma * EWMA_WINDOW, целые): берём фактические
-/// интервалы последних min(высота, EWMA_WINDOW) блоков, а «недополученные»
-/// слоты окна считаем равными BLOCK_TIME (состояние до начала майнинга).
-/// Состояние в БД не копим — считаем по истории на каждом майне.
 fn ewma_num_for(db: &Db, head_height: u64) -> u64 {
     let n = head_height.min(EWMA_WINDOW);
     if n == 0 {
@@ -188,12 +150,7 @@ fn ewma_num_for(db: &Db, head_height: u64) -> u64 {
     sum.saturating_add(BLOCK_TIME * (EWMA_WINDOW - n))
 }
 
-/// Utama: упаковать следующий блок из mempool и найти PoW.
 ///
-/// `target` — получатель награды: stealth-адрес (рекомендуется, выход
-/// видит скан кошелька) или raw spend-pubkey (легаси).
-/// Блок ещё НЕ применён к цепи — это делает вызывающий (apply_block +
-/// remove_txs из mempool + broadcast).
 pub fn mine_block(
     db: &Db,
     mempool: &Mempool,
@@ -205,12 +162,9 @@ pub fn mine_block(
         .map_err(|e| MineError(format!("head: {e}")))?
         .ok_or_else(|| MineError("цепь пуста: сначала genesis".to_string()))?;
     let height = head.height + 1;
-    // Timestamp не старше головы и не в будущем относительно неё.
     let ts = now.max(head.timestamp);
-    // Сложность следующего блока: EWMA-пересчёт (clamp ×0.5/×2 от головы).
     let difficulty = difficulty::next_difficulty(head.difficulty, ewma_num_for(db, head.height));
 
-    // 1. Отбор tx из mempool.
     let header_size = BlockHeader {
         version: BLOCK_VERSION,
         prev_hash: [0; 32],
@@ -223,12 +177,10 @@ pub fn mine_block(
     .len();
     let (packed, _) = select_txs(db, mempool, height, ts, header_size);
 
-    // 2. Награда: emission(height) + Σfees упакованных tx.
     let total_fees = packed.iter().try_fold(0u64, |a, t| a.checked_add(t.fee))
         .ok_or_else(|| MineError("переполнение суммы комиссий".to_string()))?;
     let reward = emission::block_reward(height, total_fees);
 
-    // 3. miner_tx учитывает свой размер при проверке лимита блока.
     let miner_tx = match target {
         RewardTarget::Raw(pk) => build_miner_tx(pk, reward),
         RewardTarget::Stealth(addr) => build_miner_tx_stealth(&addr, reward)?,
@@ -250,14 +202,12 @@ pub fn mine_block(
         return err(format!("блок {} байт превышает лимит {}", total_size, MAX_BLOCK_BYTES));
     }
 
-    // 4. Меркл-рут и заголовок.
     block.header.prev_hash = head.id;
     block.header.merkle_root = merkle_root(&block.leaf_txids());
 
     // 5. PoW.
     block.header = solve_pow(block.header)?;
 
-    // 6. Самопроверка consensus-валидатором (защита от багов упаковки).
     let known_ki = HashSet::new();
     let ctx = BlockContext {
         height,
@@ -312,7 +262,6 @@ mod tests {
         }
     }
 
-    /// Структурно валидная tx (подписи не проверяются до Fase 3).
     fn good_tx(ki: u8) -> Transaction {
         Transaction {
             version: TX_VERSION,
@@ -348,13 +297,11 @@ mod tests {
 
         let res = mine_block(&db, &mp, RewardTarget::Raw([0xAA; 32]), GENESIS_TIMESTAMP + 60).unwrap();
         assert_eq!(res.block.header.prev_hash, db.head().unwrap().unwrap().id);
-        // Награда высоты 1 = INITIAL_REWARD (3500 ат.), комиссий нет.
         assert_eq!(res.block.miner_tx.outputs[0].amount, 3_500);
         assert_eq!(res.block.miner_tx.outputs[0].public_key, [0xAA; 32]);
         assert!(res.packed_txs.is_empty());
         assert_eq!(res.total_fees, 0);
 
-        // Блок проходит консенсус-валидацию и применяется.
         db.apply_block(&res.block).unwrap();
         assert_eq!(db.head().unwrap().unwrap().height, 1);
     }
@@ -372,10 +319,8 @@ mod tests {
         assert_eq!(res.packed_txs.len(), 1);
         assert_eq!(res.block.txs.len(), 1);
         assert_eq!(res.total_fees, 100);
-        // Награда = emission + fees.
         assert_eq!(res.block.miner_tx.outputs[0].amount, 3_500 + 100);
 
-        // Упакованные tx удаляются из mempool, блок применяется.
         assert_eq!(mp.remove_txs(&res.packed_txs), 1);
         assert!(mp.all().is_empty());
         db.apply_block(&res.block).unwrap();
@@ -387,7 +332,6 @@ mod tests {
         let db = open_db(&dir);
         apply_genesis(&db);
 
-        // Блок 1: tx, тратящая key image [7;32] (кладём её в UTXO-логику через apply_block).
         let spender = good_tx(7);
         let head = db.head().unwrap().unwrap();
         let miner = miner_tx_zero();
@@ -405,10 +349,8 @@ mod tests {
         };
         db.apply_block(&block1).unwrap();
 
-        // В mempool tx с тем же key image — должна быть пропущена.
         let mut mp = Mempool::new();
         mp.insert(&good_tx(7)).unwrap();
-        // И валидная tx с другим KI — должна попасть в блок.
         mp.insert(&good_tx(11)).unwrap();
 
         let res = mine_block(&db, &mp, RewardTarget::Raw([0xCC; 32]), GENESIS_TIMESTAMP + 120).unwrap();
@@ -442,10 +384,8 @@ mod tests {
         let db = open_db(&dir);
         apply_genesis(&db);
 
-        // Только genesis (высота 0): окно полностью «недобранные» слоты.
         assert_eq!(ewma_num_for(&db, 0), difficulty::ewma_initial());
 
-        // Один блок с интервалом 240с: сумма = 240 + BLOCK_TIME*(W-1).
         let mp = Mempool::new();
         let res = mine_block(&db, &mp, RewardTarget::Raw([0xAA; 32]), GENESIS_TIMESTAMP + 240).unwrap();
         db.apply_block(&res.block).unwrap();
@@ -459,7 +399,6 @@ mod tests {
         let db = open_db(&dir);
         apply_genesis(&db);
         let mp = Mempool::new();
-        // Ранние блоки (интервал ~BLOCK_TIME) не должны менять difficulty=1.
         let res = mine_block(&db, &mp, RewardTarget::Raw([0xAA; 32]), GENESIS_TIMESTAMP + 60).unwrap();
         assert_eq!(res.block.header.difficulty, 1);
         db.apply_block(&res.block).unwrap();
@@ -474,7 +413,6 @@ mod tests {
         apply_genesis(&db);
         let mp = Mempool::new();
 
-        // Депозитный адрес (view||spend) — реальный получатель награды.
         let priv_addr = wallet::deposit::derive_deposit(&[0x42; 64], "mine-e2e");
         let res = mine_block(
             &db,
@@ -485,7 +423,6 @@ mod tests {
         .unwrap();
         db.apply_block(&res.block).unwrap();
 
-        // Скан кошелька находит награду на высоте 1, баланс = emission.
         let outputs = wallet::scan::scan_account(&db, &priv_addr, 1).unwrap();
         assert_eq!(outputs.len(), 1);
         assert_eq!(outputs[0].height, 1);
@@ -500,7 +437,6 @@ mod tests {
         apply_genesis(&db);
         let mp = Mempool::new();
 
-        // spend y=2: x² = 3/(1+4d) — не квадрат по mod p, точки на кривой нет
         // → decompress = None → create_stealth = None.
         let mut spend_bad = [0u8; 32];
         spend_bad[0] = 2;

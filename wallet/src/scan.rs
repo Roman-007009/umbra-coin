@@ -1,7 +1,4 @@
-//! Скан цепи: поиск выходов, принадлежащих аккаунту (view key + view_tag).
 //!
-//! Соглашение wallet↔tx: i-й TAG_EPHEMERAL_PUBKEY в extra соответствует
-//! i-му выходу (порядок совпадает). Битый/пустой TLV → выходы не сканируются.
 
 use crypto_core::stealth::{expected_view_tag, scan_output, PrivateAddress};
 use consensus::extra::{parse as parse_tlv, TAG_EPHEMERAL_PUBKEY};
@@ -11,23 +8,17 @@ use storage::Db;
 
 use crate::{Error, Result};
 
-/// Выход, принадлежащий аккаунту.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnedOutput {
     pub height: u64,
     pub txid: [u8; 32],
     pub out_idx: u32,
-    /// Сумма в атомах.
     pub amount: u64,
-    /// Одноразовый публичный ключ P выхода.
     pub stealth_public: [u8; 32],
-    /// Одноразовый приватный секрет x (x·G = P) — для траты.
     pub one_time_private: Scalar,
 }
 
-/// Сканить блоки height in [from_height..=head] и вернуть все выходы аккаунта.
 ///
-/// Порядок обхода: по высоте, внутри блока — miner_tx первым, затем txs.
 pub fn scan_account(
     db: &Db,
     priv_addr: &PrivateAddress,
@@ -44,7 +35,6 @@ pub fn scan_account(
             let txid = tx.txid();
             let rs = ephemeral_keys(tx);
             for (idx, out) in tx.outputs.iter().enumerate() {
-                // Быстрый фильтр: чужие view_tag отсекаются без EC-арифметики.
                 let Some(expected) = rs.get(idx).and_then(|r| expected_view_tag(&view_secret, r))
                 else {
                     continue;
@@ -77,7 +67,6 @@ pub fn scan_account(
     Ok(hits)
 }
 
-/// Баланс: сумма неузданных выходов (по UTXO-таблице).
 pub fn balance(db: &Db, outputs: &[OwnedOutput]) -> Result<u64> {
     let mut sum = 0u64;
     for o in outputs {
@@ -90,8 +79,6 @@ pub fn balance(db: &Db, outputs: &[OwnedOutput]) -> Result<u64> {
     Ok(sum)
 }
 
-/// Эфемерные ключи R из extra в порядке следования.
-/// Пустой vec — нет TLV, битые записи или не-32-байтные значения.
 fn ephemeral_keys(tx: &Transaction) -> Vec<[u8; 32]> {
     let Ok(entries) = parse_tlv(&tx.extra) else {
         return Vec::new();

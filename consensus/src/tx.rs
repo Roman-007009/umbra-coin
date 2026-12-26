@@ -1,40 +1,27 @@
-//! Транзакция v1 (SPEC §3): структуры, каноническая сериализация, txid.
 //!
-//! Каноничность (SPEC §0): все целые LE; переменные последовательности префиксуются
-//! `count: u64 LE`; один value → один байтовый поток.
 
 use crypto_core::hash::hash32x2;
 
 use crate::constants::{CLSAG_LEN, RING_SIZE, TX_VERSION};
 use crate::error::{Error, Result};
 
-/// Вход (SPEC §3.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Input {
     pub key_image: [u8; 32],
-    /// Одноразовый выходной ключ P, который тратим.
     pub public_key: [u8; 32],
-    /// Видим в v1 (transparent).
     pub amount: u64,
-    /// Ровно RING_SIZE pubkey, отсортированы по байтам.
     pub ring: Vec<[u8; 32]>,
-    /// Кольцевая прошивка, ровно CLSAG_LEN байт.
     pub clsag: Vec<u8>,
 }
 
-/// Выход (SPEC §3.2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Output {
-    /// Одноразовый ключ P = Hs(K)·G + B.
     pub public_key: [u8; 32],
-    /// first_byte(Hs(K)); оптимизация скана (SPEC §2.2).
     pub view_tag: u8,
-    /// Видим в v1; в v2 → commitment.
     pub amount: u64,
 }
 
 impl Output {
-    /// Фиксированный вид: public_key[32] + view_tag u8 + amount u64 LE (41 байт).
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(41);
         out.extend_from_slice(&self.public_key);
@@ -43,7 +30,6 @@ impl Output {
         out
     }
 
-    /// Парсер фиксированного вида; «хвост» — ошибка (каноничность).
     pub fn from_bytes(bytes: &[u8]) -> Result<Output> {
         if bytes.len() != 41 {
             return Err(Error::Parse("Output: ожидается 41 байт"));
@@ -56,17 +42,13 @@ impl Output {
     }
 }
 
-/// Транзакция (SPEC §3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Transaction {
     pub version: u8,
-    /// Высота/время, до которых tx нельзя включать (0 = сразу).
     pub unlock_time: u64,
     pub inputs: Vec<Input>,
     pub outputs: Vec<Output>,
-    /// В атомах.
     pub fee: u64,
-    /// TLV (SPEC §3.4); содержит R.
     pub extra: Vec<u8>,
 }
 
@@ -76,17 +58,14 @@ impl Transaction {
         hash32x2(&self.to_bytes())
     }
 
-    /// Σ выходов (атомы).
     pub fn output_sum(&self) -> u64 {
         self.outputs.iter().map(|o| o.amount).sum()
     }
 
-    /// Σ входов (атомы); для coinbase (нет inputs) = 0.
     pub fn input_sum(&self) -> u64 {
         self.inputs.iter().map(|i| i.amount).sum()
     }
 
-    /// Каноническая сериализация (SPEC §3).
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = Vec::new();
         out.push(self.version);
@@ -118,7 +97,6 @@ impl Transaction {
         out
     }
 
-    /// Канонический парсер. Любой «хвост» — ошибка (каноничность).
     pub fn from_bytes(bytes: &[u8]) -> Result<Transaction> {
         struct R<'a> {
             b: &'a [u8],
@@ -201,12 +179,10 @@ impl Transaction {
     }
 }
 
-/// Суммы с переполнением → ошибка (защита от integer overflow в балансе).
 pub fn checked_add(a: u64, b: u64) -> Option<u64> {
     a.checked_add(b)
 }
 
-/// Баланс нетривиальной tx: Σ input == Σ output + fee (SPEC §3.3).
 pub fn check_balance(tx: &Transaction) -> Result<()> {
     let out_sum = tx.outputs.iter().map(|o| o.amount).try_fold(0u64, |a, b| a.checked_add(b));
     let expected = out_sum.and_then(|o| o.checked_add(tx.fee));
@@ -221,7 +197,6 @@ pub fn check_balance(tx: &Transaction) -> Result<()> {
     }
 }
 
-/// Каноничность кольца: длина RING_SIZE, строго отсортировано (SPEC §3.3).
 pub fn check_ring_canonical(ring: &[[u8; 32]]) -> Result<()> {
     if ring.len() != RING_SIZE {
         return Err(Error::BadRingSize(ring.len(), RING_SIZE));

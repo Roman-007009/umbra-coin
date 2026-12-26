@@ -27,9 +27,6 @@ fn default_invoice_confirmations() -> u32 {
     1
 }
 
-/// Разрешённые наружу методы. Опасные (mine_block, submit_block и т.п.) сюда НЕ входят.
-/// send/scan — для удалённого кошелька (модель MyMonero): клиент передаёт secret,
-/// узел сам строит транзакцию и сканирует его outputs. Секреты на узле не хранятся.
 pub fn default_methods() -> Vec<String> {
     vec![
         "get_info".into(),
@@ -51,7 +48,6 @@ pub struct ApiKey {
     pub key: String,
     #[serde(default)]
     pub name: String,
-    /// Индивидуальный лимит запросов в минуту; None — общий rate_limit_per_minute.
     #[serde(default)]
     pub rate_limit_per_minute: Option<u32>,
 }
@@ -66,43 +62,30 @@ pub struct Webhook {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Config {
-    /// Адрес, на котором слушает шлюз.
     #[serde(default = "default_listen")]
     pub listen: String,
-    /// Адрес локальной ноды (JSON-RPC).
     #[serde(default = "default_upstream")]
     pub upstream: String,
-    /// Разрешённые CORS origin. Пустой список — CORS выключен (сервер-серверный доступ).
     #[serde(default)]
     pub allowed_origins: Vec<String>,
-    /// Ключи API.
     #[serde(default)]
     pub api_keys: Vec<ApiKey>,
-    /// Общий лимит запросов в минуту на ключ/IP. 0 — без лимита.
     #[serde(default = "default_rpm")]
     pub rate_limit_per_minute: u32,
-    /// Требовать ли API-ключ (по умолчанию true).
     #[serde(default)]
     pub require_api_key: Option<bool>,
-    /// Whitelist методов, доступных через шлюз.
     #[serde(default = "default_methods")]
     pub methods: Vec<String>,
-    /// Подписчики вебхуков.
     #[serde(default)]
     pub webhooks: Vec<Webhook>,
-    /// Период опроса высоты головы ноды (сек).
     #[serde(default = "default_poll_sec")]
     pub webhook_poll_sec: u64,
-    /// TTL инвойса по умолчанию, сек (до автоматического истечения).
     #[serde(default = "default_invoice_ttl_sec")]
     pub invoice_ttl_sec: u64,
-    /// Период опроса pending-инвойсов на предмет оплат (сек).
     #[serde(default = "default_invoice_poll_sec")]
     pub invoice_poll_sec: u64,
-    /// Подтверждений по умолчанию, чтобы считать инвойс оплаченным.
     #[serde(default = "default_invoice_confirmations")]
     pub invoice_default_confirmations: u32,
-    /// Разрешить callback-URL на приватные/loopback-адреса (только для тестов!).
     #[serde(default)]
     pub invoice_allow_private_callbacks: bool,
 }
@@ -162,7 +145,6 @@ impl Config {
         Ok(cfg)
     }
 
-    /// CORS-разрешён ли origin. Пустой список allowed_origins = CORS выключен.
     pub fn cors_allowed(&self, origin: &str) -> bool {
         !self.allowed_origins.is_empty()
             && self

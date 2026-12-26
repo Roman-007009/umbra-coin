@@ -1,4 +1,3 @@
-//! Ошибки consensus (парсинг + валидация).
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

@@ -2,8 +2,6 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const root = "D:/newcoin/site";
 const types = {".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".svg":"image/svg+xml",".ico":"image/x-icon",".md":"text/plain"};
 const rootAbs = path.resolve(root);
-// Прокси /obsidian/api/* -> локальный шлюз (корневой POST-эндпоинт), как nginx на проде:
-// /obsidian/api/rpc -> http://127.0.0.1:18099/ — иначе эксплорер/виджеты получают 404 локально.
 const GATEWAY = { host: "127.0.0.1", port: 18099 };
 http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || "/").split("?")[0]);

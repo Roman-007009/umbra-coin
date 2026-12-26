@@ -1,12 +1,5 @@
-//! CLI-кошелёк OBSD (Fase 4): генерация аккаунта, адрес, скан, баланс, отправка.
 //!
-//! Работа с цепью — напрямую через локальную базу redb (`--db`).
-//! ВАЖНО: redb однопоточная (file lock), поэтому CLI и нода не могут
-//! одновременно держать одну и ту же базу.
 //!
-//! `send` в текущем dev-режиме: собирает tx (send::build_transaction),
-//! валидирует её и упаковывает в блок вместе с miner_tx, применяя локально.
-//! Полноценный relay (mempool → майнер → сеть) появится на этапе RPC/майнинга.
 
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -47,10 +40,8 @@ fn main() {
 }
 
 // ---------------------------------------------------------------------------
-// Команды
 // ---------------------------------------------------------------------------
 
-/// Создать новый аккаунт и сохранить секреты в файл.
 fn cmd_generate(args: &[String]) {
     let wallet_path = PathBuf::from(require_flag(args, "--wallet"));
     if account_file_exists(&wallet_path) {
@@ -65,14 +56,12 @@ fn cmd_generate(args: &[String]) {
     print_address(account.address());
 }
 
-/// Показать публичный адрес аккаунта.
 fn cmd_address(args: &[String]) {
     let wallet_path = PathBuf::from(require_flag(args, "--wallet"));
     let account = load_account(&wallet_path);
     print_address(account.address());
 }
 
-/// Скан цепи: выходы, принадлежащие аккаунту.
 fn cmd_scan(args: &[String]) {
     let (db, account, from_height) = open_chain(args);
     let outputs = match scan::scan_account(&db, account.private(), from_height) {
@@ -102,7 +91,6 @@ fn cmd_scan(args: &[String]) {
     }
 }
 
-/// Баланс аккаунта (сумма неузданных выходов).
 fn cmd_balance(args: &[String]) {
     let (db, account, from_height) = open_chain(args);
     let outputs = match scan::scan_account(&db, account.private(), from_height) {
@@ -116,10 +104,9 @@ fn cmd_balance(args: &[String]) {
     println!("баланс: {} ат. = {} OBSD", atoms, format_obsd(atoms));
 }
 
-/// Собрать tx (аккаунт → получатель) и применить локально в dev-блоке.
 fn cmd_send(args: &[String]) {
     let (db, account, from_height) = open_chain(args);
-    let _ = from_height; // send сканирует всю цепь сам.
+    let _ = from_height;
     let to_hex = require_flag(args, "--to");
     let amount = parse_u64(&require_flag(args, "--amount"), "--amount");
     let fee = match flag_value(args, "--fee") {
@@ -128,7 +115,6 @@ fn cmd_send(args: &[String]) {
     };
     let recipient = parse_address(&to_hex);
 
-    // Текущая голова цепи.
     let head = match db.head() {
         Ok(Some(head)) => head,
         Ok(None) => fail("цепь пуста: сначала создайте genesis (obsidian-tools genesis)"),
@@ -136,18 +122,15 @@ fn cmd_send(args: &[String]) {
     };
     let now = unix_now();
 
-    // Сборка транзакции (подбор входов, кольца, скрытые выходы).
     let tx = match send::build_transaction(&db, &account, &recipient, amount, fee, &mut OsRng) {
         Ok(tx) => tx,
         Err(e) => fail(&format!("сборка не удалась: {e}")),
     };
 
-    // Валидация правил consensus (до упаковки в блок).
     if let Err(e) = validate_tx(&tx, head.height + 1, now) {
         fail(&format!("validate_tx: {e}"));
     }
 
-    // Dev-упаковка: miner_tx (нулевой выход, как в genesis) + наша tx.
     let miner_tx = Transaction {
         version: TX_VERSION,
         unlock_time: 0,
@@ -189,7 +172,6 @@ fn cmd_send(args: &[String]) {
     eprintln!("ВНИМАНИЕ: dev-режим — блок применён локально без PoW и без relay в сеть.");
 }
 
-/// BIP39-фраза: `seed new` / `seed import` (этап 6.1d).
 fn cmd_seed(args: &[String]) {
     let Some(sub) = args.first() else {
         usage();
@@ -201,7 +183,6 @@ fn cmd_seed(args: &[String]) {
     }
 }
 
-/// Создать новую seed-фразу; при `--wallet` — сразу аккаунт из неё.
 fn cmd_seed_new(args: &[String]) {
     let words = match flag_value(args, "--words") {
         Some(v) => parse_u64(&v, "--words") as usize,
@@ -231,7 +212,6 @@ fn cmd_seed_new(args: &[String]) {
     }
 }
 
-/// Импорт аккаунта из существующей seed-фразы.
 fn cmd_seed_import(args: &[String]) {
     let wallet_path = PathBuf::from(require_flag(args, "--wallet"));
     if account_file_exists(&wallet_path) {
@@ -253,7 +233,6 @@ fn passphrase_of(args: &[String]) -> String {
     flag_value(args, "--passphrase").unwrap_or_default()
 }
 
-/// Экспорт view-ключа (32 байта, hex) — для watch-кошельков. Секретно!
 fn cmd_viewkey(args: &[String]) {
     let wallet_path = PathBuf::from(require_flag(args, "--wallet"));
     let account = load_account(&wallet_path);
@@ -263,10 +242,8 @@ fn cmd_viewkey(args: &[String]) {
 }
 
 // ---------------------------------------------------------------------------
-// Вспомогательные функции
 // ---------------------------------------------------------------------------
 
-/// Открыть `--db` + `--wallet` (и необязательный `--from`) для команд, читающих цепь.
 fn open_chain(args: &[String]) -> (Db, Account, u64) {
     let db_path = PathBuf::from(require_flag(args, "--db"));
     let wallet_path = PathBuf::from(require_flag(args, "--wallet"));
@@ -293,12 +270,10 @@ fn account_file_exists(path: &std::path::Path) -> bool {
     path.exists()
 }
 
-/// Обязательно-required флаг: значение следующего аргумента (строкой).
 fn require_flag(args: &[String], name: &str) -> String {
     flag_value(args, name).unwrap_or_else(|| fail(&format!("не задан {name}")))
 }
 
-/// Необязательный флаг: значение следующего аргумента или None.
 fn flag_value(args: &[String], name: &str) -> Option<String> {
     args.iter()
         .position(|a| a == name)
@@ -312,7 +287,6 @@ fn parse_u64(value: &str, name: &str) -> u64 {
     }
 }
 
-/// Публичный адрес: 128 hex-символов, view (64) || spend (64).
 fn parse_address(s: &str) -> PublicAddress {
     let bytes = hex_decode_any(s).unwrap_or_else(|e| fail(&format!("--to: {e}")));
     if bytes.len() != 64 {
@@ -333,7 +307,6 @@ fn print_address(addr: PublicAddress) {
     println!("адрес (view||spend): {view}{spend}");
 }
 
-/// Атомы → «X.YZ OBSD» (1 OBSD = 100 ат.).
 fn format_obsd(atoms: u64) -> String {
     format!("{}.{:02}", atoms / 100, atoms % 100)
 }
@@ -349,7 +322,6 @@ fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// hex → байты (нечётная длина или не-hex → ошибка).
 fn hex_decode_any(s: &str) -> Result<Vec<u8>, String> {
     if s.len() % 2 != 0 {
         return Err(format!("нечётная длина: {}", s.len()));

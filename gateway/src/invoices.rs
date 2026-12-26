@@ -1,24 +1,5 @@
-//! Инвойс-сервис: приём платежей на персональные deposit-адреса ноды.
 //!
-//! Поток:
-//! 1. Мерчант: `POST /invoice` → узел выдаёт deposit-адрес (view/spend ключи),
-//!    шлюз создаёт инвойс (pending) и возвращает адрес + callback_secret (один раз).
-//! 2. Плательщик переводит OBSD на адрес (через любой кошелёк/интерфейс).
-//! 3. Монитор опрашивает `get_deposits_payments`, ведёт dedupe по (txid, out_idx),
-//!    считает подтверждения от головы цепи и переводит инвойс в `paid`.
-//! 4. При `callback_url` — HMAC-SHA256 POST на URL мерчанта (3 попытки, backoff 2с/10с),
-//!    заголовок `X-Obsidian-Signature: sha256=<hex>`.
 //!
-//! Безопасность:
-//! - `/invoice` и `/invoice/{id}` — публичные эндпоинты для браузерных виджетов:
-//!   API-ключ необязателен; если передан, проверяется (неверный ключ → 401),
-//!   иначе доступ по per-IP rate-limit. CORS-заголовки добавляются согласно
-//!   `allowed_origins`. Прочие эндпоинты требуют API-ключ (если require_api_key).
-//! - SSRF-фильтр для callback_url: приватные/loopback/link-local/CGNAT/multicast
-//!    адреса и внутренние зоны DNS запрещены (опин `invoice_allow_private_callbacks`
-//!    только для тестов).
-//! - view/spend-ключи отдаются ТОЛЬКО в ответе на создание; GET не раскрывает ключи.
-//! - callback_secret возвращается один раз при создании.
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
@@ -62,10 +43,8 @@ pub struct Invoice {
     pub id: String,
     pub label: String,
     pub address: String,
-    /// Приватный view-ключ депозита — только в ответе создания, в GET не отдаётся.
     #[serde(skip)]
     pub view_key: String,
-    /// Приватный spend-ключ депозита — только в ответе создания, в GET не отдаётся.
     #[serde(skip)]
     pub spend_key: String,
     pub amount_atoms: Option<u64>,
@@ -76,22 +55,17 @@ pub struct Invoice {
     pub state: InvoiceState,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub callback_url: Option<String>,
-    /// Секрет HMAC для callback'ов — возвращается один раз при создании.
     #[serde(skip)]
     pub callback_secret: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paid_at: Option<u64>,
-    /// Сколько аттомов уже принято (незатраченные unique-выходы).
     pub received_atoms: u64,
-    /// Сколько unique платежей учтено.
     pub payments_count: u64,
-    /// Увиденные payments: (txid_hex, out_idx) -> высота блока. Dedupe + подтверждения.
     #[serde(skip)]
     pub seen: HashMap<(String, u32), u64>,
 }
 
 impl Invoice {
-    /// Публичное представление для GET /invoice/{id} — без ключей и секретов.
     pub fn public_json(&self) -> Value {
         json!({
             "id": self.id,
@@ -115,7 +89,6 @@ fn random_hex(bytes: usize) -> String {
     buf.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Валидность метки deposit-адреса (та же, что на узле): 1..=64 [A-Za-z0-9-_.:].
 pub fn valid_label(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 64
@@ -123,7 +96,6 @@ pub fn valid_label(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'))
 }
 
-/// SSRF-фильтр для callback_url. Разрешаем только http(s) на публичные адреса.
 pub fn callback_allowed(url: &str, allow_private: bool) -> bool {
     let rest = if let Some(r) = url.strip_prefix("https://") {
         r
@@ -136,14 +108,12 @@ pub fn callback_allowed(url: &str, allow_private: bool) -> bool {
     if hostport.is_empty() {
         return false;
     }
-    // Хост: либо [ipv6], либо host[:port]
     let host = if let Some(inner) = hostport.strip_prefix('[') {
         match inner.find(']') {
             Some(i) => &inner[..i],
             None => return false,
         }
     } else {
-        // host[:port] — отрезаем порт, если вторая часть числовая
         let (h, p) = hostport.split_once(':').unwrap_or((hostport, ""));
         if !p.is_empty() && !p.chars().all(|c| c.is_ascii_digit()) {
             return false;
@@ -177,7 +147,7 @@ fn is_private_ip(ip: IpAddr) -> bool {
                 || o[0] == 10
                 || (o[0] == 127) // loopback
                 || (o[0] == 100 && (64..=127).contains(&o[1])) // CGNAT 100.64/10
-                || (o[0] == 169 && o[1] == 254) // link-local (вкл. 169.254.169.254 metadata)
+                || (o[0] == 169 && o[1] == 254)
                 || (o[0] == 172 && (16..=31).contains(&o[1]))
                 || (o[0] == 192 && o[1] == 168)
                 || o[0] >= 224 // multicast + reserved
@@ -199,7 +169,6 @@ fn is_private_ip(ip: IpAddr) -> bool {
 }
 
 // ---------------------------------------------------------------------------
-// Хранилище
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Default)]
@@ -236,7 +205,6 @@ impl InvoiceStore {
         let mut inner = self.inner.lock().unwrap();
         inner.map.insert(inv.id.clone(), inv);
         while inner.map.len() > inner.capacity {
-            // Сначала вытесняем самый старый ЗАВЕРШЁННЫЙ, затем самый старый вообще.
             let victim = inner
                 .map
                 .iter()
@@ -265,8 +233,6 @@ impl InvoiceStore {
         self.len() == 0
     }
 
-    /// Лениво переводит pending-инвойс в expired, если TTL истёк.
-    /// Возвращает true, если состояние изменилось.
     pub fn refresh_expiry(&self, id: &str, now: u64) -> bool {
         let mut inner = self.inner.lock().unwrap();
         if let Some(inv) = inner.map.get_mut(id) {
@@ -278,7 +244,6 @@ impl InvoiceStore {
         false
     }
 
-    /// Переводит все просроченные pending в expired; возвращает их id.
     pub fn expire_overdue(&self, now: u64) -> Vec<String> {
         let mut inner = self.inner.lock().unwrap();
         let mut out = Vec::new();
@@ -291,7 +256,6 @@ impl InvoiceStore {
         out
     }
 
-    /// Снимок pending-инвойсов для монитора: (id, label, scan_height).
     pub fn list_pending(&self) -> Vec<(String, String, u64)> {
         self.inner
             .lock()
@@ -310,8 +274,6 @@ impl InvoiceStore {
         }
     }
 
-    /// Применить результат `get_deposits_payments` к инвойсу.
-    /// Возвращает Some(инвойс), если он только что стал paid (для callback'а).
     pub fn apply_payments(
         &self,
         id: &str,
@@ -333,8 +295,6 @@ impl InvoiceStore {
     }
 }
 
-/// Чистое ядро apply_payments: разбирает outputs, dedupe, порог суммы, подтверждения.
-/// Возвращает true, если инвойс только что оплачен.
 pub fn apply_payments_to(inv: &mut Invoice, result: &Value, head_height: u64, now: u64) -> bool {
     if inv.state != InvoiceState::Pending {
         return false;
@@ -362,10 +322,10 @@ pub fn apply_payments_to(inv: &mut Invoice, result: &Value, head_height: u64, no
             None => continue,
         };
         if spent || height > head_height {
-            continue; // ещё не подтверждён / уже потрачен — не учитываем
+            continue;
         }
         if inv.seen.insert((txid, out_idx), height).is_some() {
-            continue; // дубликат — уже учтён
+            continue;
         }
         inv.received_atoms = inv.received_atoms.saturating_add(amount);
         inv.payments_count += 1;
@@ -374,8 +334,6 @@ pub fn apply_payments_to(inv: &mut Invoice, result: &Value, head_height: u64, no
     if inv.received_atoms < target {
         return false;
     }
-    // Подтверждения считаем от самого последнего учтённого платежа:
-    // закрывающая сумма именно он, и он должен набрать нужную глубину.
     let max_height = match inv.seen.values().max() {
         Some(h) => *h,
         None => return false,
@@ -389,15 +347,12 @@ pub fn apply_payments_to(inv: &mut Invoice, result: &Value, head_height: u64, no
 }
 
 // ---------------------------------------------------------------------------
-// HTTP-хэндлеры
 // ---------------------------------------------------------------------------
 
 fn rest_error(status: StatusCode, code: i64, message: &str) -> Response {
     (status, Json(json!({ "error": { "code": code, "message": message } }))).into_response()
 }
 
-/// Добавить CORS-заголовки к ответу, если Origin разрешён в allowed_origins.
-/// Используется браузерными виджетами (donate/checkout), работающими без ключа.
 fn with_cors(cfg: &Config, headers: &HeaderMap, resp: Response) -> Response {
     let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else {
         return resp;
@@ -413,10 +368,6 @@ fn with_cors(cfg: &Config, headers: &HeaderMap, resp: Response) -> Response {
     Response::from_parts(parts, body)
 }
 
-/// Аутентификация + rate-limit для REST-эндпоинтов (та же модель, что и в rpc-прокси).
-/// `key_required` — требует ли эндпоинт API-ключ. На публичных эндпоинтах
-/// (инвойсы для браузерных виджетов) ключ необязателен: передан, но неверен → 401;
-/// отсутствует → анонимный доступ с per-IP rate-limit.
 fn authorize(
     st: &GwState,
     peer: SocketAddr,
@@ -459,7 +410,6 @@ fn authorize(
     } else {
         let remote = peer.ip();
         let shown = if remote.is_loopback() {
-            // За Caddy: доверяем XFF только когда соединение пришло с loopback.
             headers
                 .get("x-forwarded-for")
                 .and_then(|h| h.to_str().ok())
@@ -486,7 +436,6 @@ fn authorize(
     Ok(())
 }
 
-/// POST /invoice — создать инвойс (публичный эндпоинт с CORS — для виджетов).
 pub async fn create_invoice(
     State(st): State<GwState>,
     peer: ConnectInfo<SocketAddr>,
@@ -527,7 +476,6 @@ async fn create_invoice_inner(
         }
     };
 
-    // amount_atoms: необязательный, положительный.
     let amount_atoms = match req.get("amount_atoms") {
         None | Some(Value::Null) => None,
         Some(v) => match v.as_u64() {
@@ -542,7 +490,6 @@ async fn create_invoice_inner(
         },
     };
 
-    // label: необязательный, генерируем автоматически.
     let label = match req.get("label").and_then(Value::as_str) {
         Some(l) => {
             if !valid_label(l) {
@@ -557,7 +504,6 @@ async fn create_invoice_inner(
         None => format!("inv-{}", random_hex(8)),
     };
 
-    // callback_url: необязательный, SSRF-фильтр.
     let callback_url = match req.get("callback_url").and_then(Value::as_str) {
         Some(u) => {
             if !callback_allowed(u, st.cfg.invoice_allow_private_callbacks) {
@@ -572,7 +518,6 @@ async fn create_invoice_inner(
         None => None,
     };
 
-    // confirmations: 1..=100_000, по умолчанию из конфига.
     let confirmations = match req.get("confirmations") {
         None | Some(Value::Null) => st.cfg.invoice_default_confirmations.max(1),
         Some(v) => match v.as_u64() {
@@ -587,7 +532,6 @@ async fn create_invoice_inner(
         },
     };
 
-    // ttl_sec: 60..=604_800, по умолчанию из конфига.
     let ttl_sec = match req.get("ttl_sec") {
         None | Some(Value::Null) => st.cfg.invoice_ttl_sec,
         Some(v) => match v.as_u64() {
@@ -602,7 +546,6 @@ async fn create_invoice_inner(
         },
     };
 
-    // Депозитный адрес на узле.
     let addr_res =
         upstream::call(&st.http, &st.cfg.upstream, "get_deposits_address", json!({ "label": label }))
             .await;
@@ -637,7 +580,6 @@ async fn create_invoice_inner(
         .unwrap_or("")
         .to_string();
 
-    // Стартовая высота сканирования: голова + 1 (fallback 0).
     let scan_height = upstream::call(&st.http, &st.cfg.upstream, "get_info", json!([]))
         .await
         .ok()
@@ -674,7 +616,6 @@ async fn create_invoice_inner(
     st.invoices.insert(inv.clone());
 
     let mut out = inv.public_json();
-    // Ключи и secret — только здесь, один раз.
     out["view_key"] = Value::String(inv.view_key.clone());
     out["spend_key"] = Value::String(inv.spend_key.clone());
     out["check_url"] = Value::String(format!("/invoice/{id}"));
@@ -687,7 +628,6 @@ async fn create_invoice_inner(
     (StatusCode::CREATED, Json(out)).into_response()
 }
 
-/// GET /invoice/{id} — статус инвойса (без ключей). Публичный эндпоинт с CORS.
 pub async fn get_invoice(
     State(st): State<GwState>,
     peer: ConnectInfo<SocketAddr>,
@@ -720,7 +660,6 @@ async fn get_invoice_inner(
 }
 
 // ---------------------------------------------------------------------------
-// Монитор
 // ---------------------------------------------------------------------------
 
 pub async fn run_monitor(cfg: Config, http: reqwest::Client, store: Arc<InvoiceStore>) {
@@ -743,7 +682,7 @@ pub async fn poll_once(cfg: &Config, http: &reqwest::Client, store: &InvoiceStor
             .pointer("/result/head/height")
             .and_then(Value::as_u64)
             .unwrap_or(0),
-        Err(_) => return, // нода недоступна — повторим на следующем тике
+        Err(_) => return,
     };
 
     let sem = Arc::new(Semaphore::new(8));
@@ -751,7 +690,7 @@ pub async fn poll_once(cfg: &Config, http: &reqwest::Client, store: &InvoiceStor
         let params = json!({ "label": label, "from_height": from_height });
         let res = match upstream::call(http, &cfg.upstream, "get_deposits_payments", params).await {
             Ok(v) => v,
-            Err(_) => continue, // повторим на следующем тике
+            Err(_) => continue,
         };
         let head_height = res
             .pointer("/result/head_height")
@@ -774,7 +713,6 @@ pub async fn poll_once(cfg: &Config, http: &reqwest::Client, store: &InvoiceStor
     }
 }
 
-/// Доставка callback'а: 3 попытки, backoff 2с и 10с, HMAC-SHA256 подпись.
 async fn deliver_callback(http: &reqwest::Client, url: &str, secret: &str, inv: &Invoice, now: u64) {
     let payload = json!({
         "event": "invoice_paid",
@@ -814,11 +752,9 @@ async fn deliver_callback(http: &reqwest::Client, url: &str, secret: &str, inv: 
             }
         }
     }
-    // Все попытки исчерпаны — молча теряем (статус всё равно доступен через GET /invoice/{id}).
 }
 
 // ---------------------------------------------------------------------------
-// Тесты
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
@@ -882,7 +818,6 @@ mod tests {
 
     #[test]
     fn callback_url_ssrf_matrix() {
-        // Запрещено по умолчанию
         for bad in [
             "http://127.0.0.1:8080/hook",
             "http://10.0.0.5/",
@@ -910,7 +845,6 @@ mod tests {
         ] {
             assert!(!callback_allowed(bad, false), "должен быть запрещён: {bad}");
         }
-        // Разрешено
         for ok in [
             "https://example.com/hook",
             "https://api.shop.io:8443/pay?x=1",
@@ -919,7 +853,6 @@ mod tests {
         ] {
             assert!(callback_allowed(ok, false), "должен быть разрешён: {ok}");
         }
-        // Тестовый режим
         assert!(callback_allowed("http://127.0.0.1:9/hook", true));
         assert!(callback_allowed("http://localhost/", true));
         assert!(!callback_allowed("ftp://127.0.0.1/", true), "схема всё равно обязательна");
@@ -944,11 +877,10 @@ mod tests {
         store.insert(old_paid);
         store.insert(make_invoice("p1", None, 1, 200));
         store.insert(make_invoice("p2", None, 1, 300));
-        store.insert(make_invoice("p3", None, 1, 400)); // переполнение → вытесняем paid
+        store.insert(make_invoice("p3", None, 1, 400));
         assert_eq!(store.len(), 3);
         assert!(store.get("paid").is_none());
         assert!(store.get("p1").is_some());
-        // Ещё один — вытеснит самый старый pending (p1)
         store.insert(make_invoice("p4", None, 1, 500));
         assert!(store.get("p1").is_none());
         assert!(store.get("p4").is_some());
@@ -958,35 +890,29 @@ mod tests {
     fn apply_payments_basic_dedupe_and_confirmations() {
         let mut inv = make_invoice("i1", Some(100), 2, 1000);
 
-        // Платёж на 60 аттомов на высоте 10: меньше суммы — не оплачен.
         let r = payments_json(vec![(10, "aa", 0, 60, false)], 10);
         assert!(!apply_payments_to(&mut inv, &r, 10, 1100));
         assert_eq!(inv.received_atoms, 60);
         assert_eq!(inv.payments_count, 1);
 
-        // Повторный тот же ответ — дедупликация.
         assert!(!apply_payments_to(&mut inv, &r, 10, 1100));
         assert_eq!(inv.received_atoms, 60);
         assert_eq!(inv.payments_count, 1);
 
-        // spent-выход игнорируется.
         let r2 = payments_json(vec![(11, "bb", 0, 50, true)], 11);
         assert!(!apply_payments_to(&mut inv, &r2, 11, 1100));
         assert_eq!(inv.received_atoms, 60);
 
-        // Второй платёж закрывает сумму (60+50=110 >= 100), но подтверждений ещё нет (1 < 2).
         let r3 = payments_json(vec![(12, "cc", 1, 50, false)], 12);
         assert!(!apply_payments_to(&mut inv, &r3, 12, 1100));
         assert_eq!(inv.received_atoms, 110);
         assert_eq!(inv.payments_count, 2);
 
-        // Голова продвинулась: от самого раннего платежа (10) прошло 12-10+1=3 >= 2 → paid.
         let r4 = payments_json(vec![], 13);
         assert!(apply_payments_to(&mut inv, &r4, 13, 1300));
         assert_eq!(inv.state, InvoiceState::Paid);
         assert_eq!(inv.paid_at, Some(1300));
 
-        // После оплаты новые платежи не меняют состояние.
         let r5 = payments_json(vec![(14, "dd", 0, 10, false)], 14);
         assert!(!apply_payments_to(&mut inv, &r5, 14, 1400));
         assert_eq!(inv.received_atoms, 110);
@@ -994,7 +920,6 @@ mod tests {
 
     #[test]
     fn apply_payments_any_amount_invoice() {
-        // amount_atoms = None → «любая сумма» (порог 1 аттом).
         let mut inv = make_invoice("i2", None, 1, 1000);
         let r = payments_json(vec![(5, "ee", 0, 1, false)], 5);
         assert!(apply_payments_to(&mut inv, &r, 5, 1001));
@@ -1014,10 +939,8 @@ mod tests {
         assert_eq!(store.get("e1").unwrap().state, InvoiceState::Expired);
         assert_eq!(store.get("e2").unwrap().state, InvoiceState::Pending);
 
-        // Ленивое истечение через GET.
         store.refresh_expiry("e2", 5000);
         assert_eq!(store.get("e2").unwrap().state, InvoiceState::Expired);
-        // Повторно — no-op.
         assert!(!store.refresh_expiry("e2", 6000));
     }
 

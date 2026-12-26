@@ -10,7 +10,6 @@ use crate::upstream;
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// HMAC-SHA256-подпись тела события (hex).
 pub fn sign(secret: &str, body: &[u8]) -> String {
     let mut mac =
         HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC принимает любой длины ключ");
@@ -22,14 +21,10 @@ pub fn sign(secret: &str, body: &[u8]) -> String {
         .collect()
 }
 
-/// Подтвердить подпись (для верификаторов на стороне получателя).
-/// Сравнение в постоянном времени — защита от timing-атак.
 pub fn verify(secret: &str, body: &[u8], signature_hex: &str) -> bool {
     crate::auth::ct_eq(sign(secret, body).as_bytes(), signature_hex.as_bytes())
 }
 
-/// Доставить payload всем подписчикам, у кого `event` есть в списке events.
-/// Тело подписывается HMAC-SHA256.
 async fn dispatch(cfg: &Config, http: &reqwest::Client, event: &str, payload: &Value) {
     let body = serde_json::to_vec(payload).unwrap_or_default();
     let ts = std::time::SystemTime::now()
@@ -58,11 +53,6 @@ async fn dispatch(cfg: &Config, http: &reqwest::Client, event: &str, payload: &V
     }
 }
 
-/// Фоновый диспетчер: опрашивает высоту головы ноды и рассылает подписчикам
-/// вебхуков (HMAC-подпись в заголовке `X-Obsidian-Signature`) события:
-/// - `new_block` — каждый новый блок;
-/// - `tx_confirmed` — транзакция, отправленная через шлюз (`submit_tx`/`send`),
-///   попала в блок; трекер `tracker` хранит txid, ждущие подтверждения.
 pub async fn run(cfg: Config, http: reqwest::Client, tracker: Arc<TxTracker>) {
     let poll = std::time::Duration::from_secs(cfg.webhook_poll_sec.max(1));
     let mut last_height: Option<u64> = None;
@@ -75,7 +65,6 @@ pub async fn run(cfg: Config, http: reqwest::Client, tracker: Arc<TxTracker>) {
                 continue;
             }
         };
-        // Нода может быть без блоков: head == null.
         let Some(h) = info
             .pointer("/result/head/height")
             .and_then(Value::as_u64)
@@ -84,7 +73,7 @@ pub async fn run(cfg: Config, http: reqwest::Client, tracker: Arc<TxTracker>) {
         };
         let prev = match last_height.replace(h) {
             Some(p) => p,
-            None => continue, // первый опрос — только запоминаем высоту
+            None => continue,
         };
         if h <= prev {
             continue;
@@ -116,8 +105,6 @@ pub async fn run(cfg: Config, http: reqwest::Client, tracker: Arc<TxTracker>) {
                 }),
             )
             .await;
-            // tx_confirmed: если в блоке оказалась транзакция, отправленная
-            // через шлюз (её txid записал прокси в трекер).
             let txids = txwatch::block_txids(&result);
             if !txids.is_empty() {
                 let confirmations = h.saturating_sub(height_new) + 1;
@@ -146,7 +133,6 @@ mod tests {
 
     #[test]
     fn hmac_rfc4231_case1() {
-        // Тестовый вектор из RFC 4231 (key = 0x0b * 20, data = "Hi There").
         let key: String = (0..20).map(|_| '\u{000b}').collect();
         let sig = sign(&key, b"Hi There");
         assert_eq!(

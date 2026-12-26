@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Uptime-чекер: проверяет ноду и шлюз, при падении пишет в лог.
-# Можно ставить в cron каждую минуту:
 #   * * * * * /opt/obsidian/deploy/healthcheck.sh >> /var/log/obsidian-health.log 2>&1
 set -uo pipefail
 
@@ -21,7 +19,6 @@ check() {
 check "node"   "$NODE_RPC" '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 check "gateway" "$GW_RPC" '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 
-# Дополнительно: высота головы должна расти — сравниваем с прошлым замером.
 STATE=/tmp/obsidian-height
 H=$(curl -s -m 5 -X POST -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}' "$NODE_RPC" \

@@ -1,11 +1,7 @@
-//! obsidian-tools — genesis-генератор (SPEC §10).
 //!
 //! Usage:
 //!   obsidian-tools genesis --db <chain.redb> --to <spend_pubkey_hex64> [--timestamp <ts>]
 //!
-//! Генезис: reward = 0 (fair launch, нет премина), miner_tx — одна tx с одним
-//! выходом amount = 0 на адрес получателя (маркерный; UTXO с нулём не тратится).
-//! Блок применяется к redb-базе; при повторном запуске — ошибка AlreadyExists.
 
 use consensus::block::{Block, BlockHeader};
 use consensus::constants::{
@@ -16,7 +12,6 @@ use consensus::merkle::merkle_root;
 use consensus::tx::{Output, Transaction};
 use storage::Db;
 
-/// Собрать genesis-блок (детерминированно: без nonce/PoW-поиска, difficulty=1).
 pub fn build_genesis(recipient: [u8; 32], timestamp: u64) -> Block {
     let miner = Transaction {
         version: TX_VERSION,
@@ -25,10 +20,9 @@ pub fn build_genesis(recipient: [u8; 32], timestamp: u64) -> Block {
         outputs: vec![Output {
             public_key: recipient,
             view_tag: 0,
-            amount: 0, // reward = 0 на height 0 (SPEC §10)
+            amount: 0,
         }],
         fee: 0,
-        // Эфемерный ключ — ноль; валидация требует наличия тега (SPEC §7.2).
         extra: extra::tlv(extra::TAG_EPHEMERAL_PUBKEY, &[0u8; 32]),
     };
     Block {
@@ -142,11 +136,9 @@ mod tests {
         let b1 = build_genesis(recipient, GENESIS_TIMESTAMP);
         let b2 = build_genesis(recipient, GENESIS_TIMESTAMP);
         assert_eq!(b1.block_id(), b2.block_id());
-        // Сериализация roundtrip.
         let bytes = b1.to_bytes();
         let parsed = Block::from_bytes(&bytes).unwrap();
         assert_eq!(parsed.block_id(), b1.block_id());
-        // Height 0 → награда 0 (emission(0, 0) == 0).
         assert_eq!(b1.miner_tx.outputs[0].amount, 0);
         assert_eq!(b1.total_fees(), 0);
     }
@@ -158,7 +150,6 @@ mod tests {
         let db = Db::open(&path).unwrap();
         let block = build_genesis([0xCD; 32], GENESIS_TIMESTAMP);
         db.apply_block(&block).unwrap();
-        // Повторный запуск — AlreadyExists.
         assert!(matches!(
             db.apply_block(&block),
             Err(storage::Error::AlreadyExists(_))

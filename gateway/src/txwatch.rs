@@ -1,16 +1,10 @@
-//! Трекер транзакций, отправленных через шлюз.
 //!
-//! Прокси запоминает txid из успешных ответов `submit_tx`/`send`, а диспетчер
-//! вебхуков при появлении нового блока проверяет, попала ли одна из отслеживаемых
-//! транзакций в блок, и при совпадении рассылает событие `tx_confirmed`
-//! подписчикам (кастодианам/биржам — для зачёта депозитов).
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 
 use serde_json::Value;
 
-/// По умолчанию отслеживаем не более 10 000 txid (вытесняем самые старые).
 pub const DEFAULT_CAPACITY: usize = 10_000;
 
 #[derive(Default)]
@@ -19,8 +13,6 @@ struct Inner {
     seq: u64,
 }
 
-/// txid -> порядковый номер регистрации. При переполнении ёмкости
-/// вытесняется самая старая запись.
 #[derive(Default)]
 pub struct TxTracker {
     inner: Mutex<Inner>,
@@ -42,7 +34,6 @@ impl TxTracker {
         }
     }
 
-    /// Запомнить txid, отправленный через шлюз.
     pub fn record(&self, txid: &str) {
         let mut inner = self.inner.lock().expect("mutex трекера tx");
         inner.seq += 1;
@@ -56,7 +47,6 @@ impl TxTracker {
         }
     }
 
-    /// Удалить из трекера подтверждённые txid и вернуть их (в переданном порядке).
     pub fn confirm(&self, txids: &[String]) -> Vec<String> {
         let mut inner = self.inner.lock().expect("mutex трекера tx");
         txids
@@ -75,7 +65,6 @@ impl TxTracker {
     }
 }
 
-/// Извлечь txid из результата `get_block` (`result.txs[].txid`).
 pub fn block_txids(result: &Value) -> Vec<String> {
     result
         .get("txs")
@@ -103,7 +92,6 @@ mod tests {
         assert_eq!(t.len(), 2);
         let confirmed = t.confirm(&["bb".to_string(), "cc".to_string()]);
         assert_eq!(confirmed, vec!["bb".to_string()]);
-        // Повторное подтверждение ничего не находит.
         assert!(t.confirm(&["bb".to_string()]).is_empty());
         assert_eq!(t.len(), 1);
     }
@@ -113,7 +101,7 @@ mod tests {
         let t = TxTracker::with_capacity(2);
         t.record("a");
         t.record("b");
-        t.record("c"); // вытесняет "a"
+        t.record("c");
         assert_eq!(t.len(), 2);
         assert!(t.confirm(&["a".to_string()]).is_empty());
         assert_eq!(t.confirm(&["c".to_string()]), vec!["c".to_string()]);
@@ -131,7 +119,6 @@ mod tests {
             ]
         });
         assert_eq!(block_txids(&block), vec!["tx-one".to_string(), "tx-two".to_string()]);
-        // Блок без транзакций и мусор — пустой список.
         assert!(block_txids(&json!({ "height": 1 })).is_empty());
         assert!(block_txids(&json!({ "txs": "not-an-array" })).is_empty());
     }

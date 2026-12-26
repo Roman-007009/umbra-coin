@@ -8,7 +8,6 @@ pub fn client() -> reqwest::Client {
         .expect("не удалось создать reqwest client")
 }
 
-/// Вызвать метод upstream-ноды, вернуть полный JSON-RPC ответ.
 pub async fn call(
     http: &reqwest::Client,
     url: &str,
@@ -40,7 +39,6 @@ mod tests {
 
     #[tokio::test]
     async fn call_returns_envelope() {
-        // Заглушка ноды.
         let app = axum::Router::new().route(
             "/",
             axum::routing::post(|| async {
@@ -57,7 +55,6 @@ mod tests {
         let v = call(&http, &format!("http://{addr}/"), "get_info", json!([])).await.unwrap();
         assert_eq!(v["result"]["height"], 7);
 
-        // Несуществующий URL — ошибка, а не паника.
         assert!(call(&http, "http://127.0.0.1:1/", "get_info", json!([])).await.is_err());
     }
 }

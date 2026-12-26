@@ -1,8 +1,5 @@
-//! Тестовые векторы для браузерной (JS) криптографии кошелька.
 //!
-//! Запуск из корня workspace:
 //!   cargo run -p crypto-core --example vectors
-//! Вывод — JSON в stdout (перенаправить в vectors.json).
 
 use crypto_core::hash::{blake2b, hash32};
 use crypto_core::stealth::PrivateAddress;
@@ -13,7 +10,6 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{:02x}", x)).collect()
 }
 
-/// Детерминированный RNG: просто отдаёт заданные байты по порядку.
 struct FixedRng {
     bytes: Vec<u8>,
     pos: usize,
@@ -43,7 +39,6 @@ impl RngCore for FixedRng {
 }
 
 fn main() {
-    // 1) BLAKE2b-512: несколько входов, включая пустой и длинный.
     let inputs: Vec<Vec<u8>> = vec![
         vec![],
         b"abc".to_vec(),
@@ -51,10 +46,8 @@ fn main() {
         b"OBSD/stealth/Hs/v1:abc".to_vec(),
     ];
 
-    // 2) Базовая точка кривой (сжатая) — якорь для проверки ed25519.
     let basepoint = hex(&ED25519_BASEPOINT_POINT.compress().to_bytes());
 
-    // 3) Аккаунты: фиксированный 64-байтный seed -> PrivateAddress::generate.
     let mut accounts = Vec::new();
     for i in 0u32..3 {
         let seed = blake2b(format!("obsidian wallet test vector seed {}", i).as_bytes());

@@ -1,5 +1,3 @@
-//! Интеграционные тесты шлюза: аутентификация, лимиты, whitelist, CORS,
-//! проксирование на заглушку ноды и подпись вебхуков.
 
 use std::sync::Arc;
 
@@ -12,7 +10,6 @@ use gateway::ratelimit::RateLimiter;
 
 const KEY: &str = "test-key-0123456789abcdef";
 
-/// Заглушка ноды: get_info с головой, get_block по высоте, всё остальное — ошибка метода.
 fn node_router() -> axum::Router {
     axum::Router::new().route(
         "/",
@@ -156,7 +153,7 @@ async fn blocks_method_not_in_whitelist() {
         json!({"jsonrpc":"2.0","id":1,"method":"mine_block","params":[]}),
     )
     .await;
-    assert_eq!(status, 200); // JSON-RPC ошибки — транспорт 200
+    assert_eq!(status, 200);
     assert_eq!(v["error"]["code"], -32601);
 }
 
@@ -206,7 +203,6 @@ async fn cors_preflight_and_headers() {
     cfg.allowed_origins = vec!["https://obsidian.example".into()];
     let gw = serve_gateway(cfg).await;
 
-    // Preflight для разрешённого origin.
     let http = reqwest::Client::new();
     let resp = http
         .request(reqwest::Method::OPTIONS, &gw)
@@ -220,7 +216,6 @@ async fn cors_preflight_and_headers() {
         "https://obsidian.example"
     );
 
-    // Обычный запрос с разрешённым origin получает CORS-заголовки.
     let http2 = reqwest::Client::new();
     let resp = http2
         .post(&gw)
@@ -236,7 +231,6 @@ async fn cors_preflight_and_headers() {
         "https://obsidian.example"
     );
 
-    // Чужой origin — без CORS-заголовков.
     let resp = http
         .post(&gw)
         .header("x-api-key", KEY)
@@ -250,7 +244,6 @@ async fn cors_preflight_and_headers() {
 
 #[tokio::test]
 async fn webhook_signature_dispatch() {
-    // Заглушка приёмника вебхуков + ноды с головой height=1.
     use std::sync::Mutex;
 
     let received: Arc<Mutex<Vec<(String, String)>>> = Arc::new(Mutex::new(Vec::new()));
@@ -281,8 +274,6 @@ async fn webhook_signature_dispatch() {
         .unwrap();
     });
 
-    // Нода-заглушка, у которой высота головы растёт с каждым опросом,
-    // чтобы диспетчер увидел новое событие.
     use std::sync::atomic::{AtomicU64, Ordering};
     let height = Arc::new(AtomicU64::new(0));
     let h2 = height.clone();
@@ -329,7 +320,6 @@ async fn webhook_signature_dispatch() {
     .unwrap();
     cfg.webhook_poll_sec = 0;
 
-    // Запускаем диспетчер и ждём доставку.
     let http = gateway::upstream::client();
     let wcfg = cfg.clone();
     let tracker = Arc::new(gateway::txwatch::TxTracker::new());
@@ -356,8 +346,6 @@ async fn webhook_signature_dispatch() {
     assert_eq!(payload["event"], "new_block");
 }
 
-/// tx_confirmed: txid, записанный в трекер, попадает в блок — подписчик
-/// получает событие с подписью; повторного подтверждения не происходит.
 #[tokio::test]
 async fn webhook_tx_confirmed() {
     use std::sync::Mutex;
@@ -388,7 +376,6 @@ async fn webhook_tx_confirmed() {
         .unwrap();
     });
 
-    // Нода: голова растёт с каждым опросом; get_block возвращает блок с txid.
     use std::sync::atomic::{AtomicU64, Ordering};
     let height = Arc::new(AtomicU64::new(0));
     let h2 = height.clone();
@@ -434,7 +421,6 @@ async fn webhook_tx_confirmed() {
     ))
     .unwrap();
 
-    // Предзаписываем txid в трекер — так, будто прокси прошёл submit_tx.
     let tracker = Arc::new(gateway::txwatch::TxTracker::new());
     tracker.record("deadbeef-tx");
 
@@ -471,11 +457,9 @@ async fn webhook_tx_confirmed() {
         body.as_bytes(),
         sig.trim_start_matches("sha256=")
     ));
-    // Подтверждённый txid удалён из трекера: повторного события не будет.
     assert_eq!(tracker.len(), 0);
 }
 
-/// Инвойсы end-to-end: создание → опрос → callback с валидной HMAC-подписью → paid.
 #[tokio::test]
 async fn invoice_create_poll_and_callback() {
     use std::sync::Mutex;
@@ -492,7 +476,6 @@ async fn invoice_create_poll_and_callback() {
     .unwrap();
     cfg.invoice_allow_private_callbacks = true;
 
-    // Приёмник callback'ов: сохраняем (заголовок подписи, тело).
     let received: Arc<Mutex<Vec<(String, String)>>> = Arc::new(Mutex::new(Vec::new()));
     let rx = received.clone();
     let cb_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -514,7 +497,6 @@ async fn invoice_create_poll_and_callback() {
     });
     let callback_url = format!("http://{cb_addr}/");
 
-    // Шлюз с общим доступом к state (чтобы дёрнуть poll_once вручную).
     let st = state(cfg.clone());
     let app = proxy::router(st.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -530,7 +512,6 @@ async fn invoice_create_poll_and_callback() {
     let gw = format!("http://{gw_addr}/");
     let http = reqwest::Client::new();
 
-    // 1. Создание инвойса.
     let resp = http
         .post(format!("{gw}invoice"))
         .header("x-api-key", KEY)
@@ -547,7 +528,6 @@ async fn invoice_create_poll_and_callback() {
     let secret = created["callback_secret"].as_str().unwrap().to_string();
     assert_eq!(secret.len(), 32);
 
-    // 2. SSRF: приватный URL при выключенном флаге — 400.
     let mut cfg2 = cfg.clone();
     cfg2.invoice_allow_private_callbacks = false;
     let st2 = state(cfg2);
@@ -571,11 +551,9 @@ async fn invoice_create_poll_and_callback() {
         .unwrap();
     assert_eq!(resp.status().as_u16(), 400);
 
-    // 3. Публичный эндпоинт для виджетов: GET без ключа доступен анонимно.
     let resp = http.get(format!("{gw}invoice/{id}")).send().await.unwrap();
     assert_eq!(resp.status().as_u16(), 200, "GET /invoice/{{id}} должен работать без ключа");
 
-    // 3b. CORS: разрешённому origin выдаётся заголовок, чужому — нет.
     let resp = http
         .get(format!("{gw}invoice/{id}"))
         .header("origin", "https://shop.example")
@@ -602,7 +580,6 @@ async fn invoice_create_poll_and_callback() {
         "чужой origin не должен получать CORS-заголовки"
     );
 
-    // 3c. Неверный ключ → 401 даже на публичном эндпоинте.
     let resp = http
         .get(format!("{gw}invoice/{id}"))
         .header("x-api-key", "wrong-key")
@@ -611,7 +588,6 @@ async fn invoice_create_poll_and_callback() {
         .unwrap();
     assert_eq!(resp.status().as_u16(), 401);
 
-    // 3d. Анонимное создание инвойса без ключа (сценарий браузерного виджета).
     let resp = http
         .post(format!("{gw}invoice"))
         .header("origin", "https://shop.example")
@@ -627,7 +603,6 @@ async fn invoice_create_poll_and_callback() {
         Some("https://shop.example")
     );
 
-    // 4. GET со статусом pending.
     let resp = http
         .get(format!("{gw}invoice/{id}"))
         .header("x-api-key", KEY)
@@ -639,7 +614,6 @@ async fn invoice_create_poll_and_callback() {
     assert_eq!(before["state"], "pending");
     assert!(before.get("view_key").is_none(), "GET не должен раскрывать ключи");
 
-    // 5. Опрос: платёж 500 аттомов на высоте 40, голова 42, confirmations=1 → paid.
     gateway::invoices::poll_once(&st.cfg, &st.http, &st.invoices).await;
 
     let after: Value = http
@@ -654,7 +628,6 @@ async fn invoice_create_poll_and_callback() {
     assert_eq!(after["state"], "paid");
     assert_eq!(after["received_atoms"], 500);
 
-    // 6. Callback доставлен и подпись валидна.
     let entries = received.lock().unwrap().clone();
     assert_eq!(entries.len(), 1, "ожидался ровно один callback");
     let (sig, body) = &entries[0];
@@ -665,7 +638,6 @@ async fn invoice_create_poll_and_callback() {
     assert_eq!(payload["id"], id);
     assert_eq!(payload["amount_atoms"], 500);
 
-    // 7. Повторный poll — без дублей callback'ов.
     gateway::invoices::poll_once(&st.cfg, &st.http, &st.invoices).await;
     assert_eq!(received.lock().unwrap().len(), 1);
 }

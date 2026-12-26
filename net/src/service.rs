@@ -1,8 +1,4 @@
-//! P2P-сервис Obsidian: libp2p + request/response поверх нашего протокола.
 //!
-//! Транспорт: TCP → multistream-select (V1Lazy) → Noise → Yamux.
-//! Прикладной протокол: `/obsidian/msg/1.0.0`, кадры `u32 LE len + payload`
-//! (см. `crate::protocol`).
 
 use std::{io, net::SocketAddr, sync::{Arc, Mutex}, time::Duration};
 
@@ -31,24 +27,18 @@ use tokio::sync::mpsc;
 
 use consensus::{mempool::Mempool, tx::Transaction, validate::validate_tx};
 
-// Важно: не импортировать наш алиас `Result` — derive-макро NetworkBehaviour
-// печатает неоквалифицированный `Result<...>` и ожидает std::result::Result.
 use crate::{
     protocol::{Message, MAX_MSG_BYTES},
     Error,
 };
 
-/// Имя прикладного протокола.
 pub const PROTOCOL: &str = "/obsidian/msg/1.0.0";
 
-/// Таймаут одного request/response.
 const REQ_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Максимум блоков за один GetBlocks-запрос.
 const MAX_SYNC_BATCH: u64 = 500;
 
 // ---------------------------------------------------------------------------
-// Кодек: кадры protocol.rs поверх request/response 0.28
 // ---------------------------------------------------------------------------
 
 #[derive(Clone)]
@@ -60,8 +50,6 @@ impl MsgCodec {
     }
 }
 
-// libp2p-request-response 0.30 (libp2p 0.57): трейт Codec перешёл с
-// #[async_trait] на RPITIT — реализуем тем же синтаксисом `-> impl Future`.
 impl Codec for MsgCodec {
     type Protocol = String;
     type Request = Message;
@@ -120,7 +108,6 @@ impl Codec for MsgCodec {
     }
 }
 
-/// Чтение кадра: u32 LE длина + payload (с ограничением MAX_MSG_BYTES).
 async fn read_framed<T: futures::io::AsyncRead + Unpin>(io: &mut T) -> io::Result<Vec<u8>> {
     let mut len_buf = [0u8; 4];
     io.read_exact(&mut len_buf).await?;
@@ -133,7 +120,6 @@ async fn read_framed<T: futures::io::AsyncRead + Unpin>(io: &mut T) -> io::Resul
     Ok(buf)
 }
 
-/// Запись кадра: u32 LE длина + payload.
 async fn write_framed<T: futures::io::AsyncWrite + Unpin>(io: &mut T, payload: &[u8]) -> io::Result<()> {
     if payload.len() > MAX_MSG_BYTES {
         return Err(io::Error::new(
@@ -151,7 +137,6 @@ async fn write_framed<T: futures::io::AsyncWrite + Unpin>(io: &mut T, payload: &
 // Behaviour
 // ---------------------------------------------------------------------------
 
-/// Сетевое поведение узла: request/response + identify + ping (удержание соединений).
 #[derive(NetworkBehaviour)]
 #[behaviour(out_event = "P2pEvent")]
 pub struct P2p {
@@ -160,7 +145,6 @@ pub struct P2p {
     ping: ping::Behaviour,
 }
 
-/// События P2p (обёртка над request/response, identify и ping).
 pub enum P2pEvent {
     Rr(request_response::Event<Message, Message>),
     Identify(identify::Event),
@@ -186,22 +170,15 @@ impl From<ping::Event> for P2pEvent {
 }
 
 // ---------------------------------------------------------------------------
-//Handle узла: команды в событийный цикл
 // ---------------------------------------------------------------------------
 
-/// Команды событийному циклу P2P.
 pub enum Command {
-    /// Подключиться к multiaddr (peer-id неизвестен).
     Dial(Multiaddr),
-    /// Запросить Info у известного пира.
     RequestInfo(PeerId),
-    /// Рассылка транзакции всем подключённым пирам (NewTx).
     BroadcastTx(Transaction),
-    /// Рассылка сконанного блока всем подключённым пирам (NewBlock).
     BroadcastBlock(Vec<u8>),
 }
 
-/// Десктоп-ручка для управления P2P из node.
 #[derive(Clone)]
 pub struct P2pHandle {
     pub local_peer_id: PeerId,
@@ -209,29 +186,24 @@ pub struct P2pHandle {
 }
 
 impl P2pHandle {
-    /// Подключиться к пиру по адресу.
     pub fn dial(&self, addr: Multiaddr) {
         let _ = self.tx.send(Command::Dial(addr));
     }
 
-    /// Запросить состояние головы у известного пира.
     pub fn request_info(&self, peer: PeerId) {
         let _ = self.tx.send(Command::RequestInfo(peer));
     }
 
-    /// Рассылка транзакции всем подключённым пирам.
     pub fn broadcast_tx(&self, tx: Transaction) {
         let _ = self.tx.send(Command::BroadcastTx(tx));
     }
 
-    /// Рассылка сконанного блока (сериализованного) всем подключённым пирам.
     pub fn broadcast_block(&self, block_bytes: Vec<u8>) {
         let _ = self.tx.send(Command::BroadcastBlock(block_bytes));
     }
 }
 
 // ---------------------------------------------------------------------------
-// Запуск
 // ---------------------------------------------------------------------------
 
 fn multiaddr_for(listen: SocketAddr) -> Multiaddr {
@@ -244,17 +216,13 @@ fn multiaddr_for(listen: SocketAddr) -> Multiaddr {
     addr
 }
 
-/// Разобрать строковый multiaddr: "/ip4/127.0.0.1/tcp/19001" (возможно с /p2p/<id>).
 pub fn parse_multiaddr(s: &str) -> std::result::Result<Multiaddr, Error> {
     s.parse().map_err(|e| Error::Io(format!("multiaddr {s:?}: {e}")))
 }
 
 // ---------------------------------------------------------------------------
-// Идентичность узла (ed25519), сохраняется в файл рядом с базой
 // ---------------------------------------------------------------------------
 
-/// Загрузить или создать ed25519-идентичность узла.
-/// Формат файла: hex(protobuf-кодировка ключа). Файл создаётся при первом запуске.
 pub fn load_or_create_identity(path: &std::path::Path) -> std::result::Result<identity::Keypair, Error> {
     if let Ok(raw) = std::fs::read(path) {
         let text = String::from_utf8_lossy(&raw);
@@ -274,7 +242,6 @@ pub fn load_or_create_identity(path: &std::path::Path) -> std::result::Result<id
         }
         std::fs::write(path, hex_encode(&encoded))
             .map_err(|e| Error::Io(format!("запись {}: {e}", path.display())))?;
-        // Файл содержит приватный ключ — только для владельца.
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -309,8 +276,6 @@ fn hex_decode(s: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// Создать ручку и фьючу цикла: `let (handle, fut) = net::spawn(db, mempool, keypair, listen, bootstrap);`
-/// `bootstrap` — адреса пинов для начального подключения (можно пустой список).
 pub fn spawn(
     db: Arc<Db>,
     mempool: Arc<Mutex<Mempool>>,
@@ -329,15 +294,9 @@ pub fn spawn(
     Ok((handle, fut))
 }
 
-/// Период повторного подключения к bootstrap-пирам при отсутствии соединений.
 const BOOTSTRAP_RETRY: Duration = Duration::from_secs(5);
 
-/// Опции исходящего соединения.
 ///
-/// По умолчанию libp2p биндит исходящий сокет на порт нашего листенера
-/// (port reuse). На Windows это падает с WSAEADDRINUSE (10048): порт уже
-/// занят слушателем или TIME_WAIT-сокетами прошлых запусков. Просим
-/// всегда новый эфемерный порт — так безопаснее и кроссплатформенно.
 fn dial_opts(addr: Multiaddr) -> DialOpts {
     DialOpts::unknown_peer_id()
         .address(addr)
@@ -345,7 +304,6 @@ fn dial_opts(addr: Multiaddr) -> DialOpts {
         .build()
 }
 
-/// Собрать swarm и слушать. Ошибки слушания — фатальны.
 async fn run(
     db: Arc<Db>,
     mempool: Arc<Mutex<Mempool>>,
@@ -371,21 +329,12 @@ async fn run(
         request_response::Config::default().with_request_timeout(REQ_TIMEOUT),
     );
 
-    // Identify: обмен публичными ключами и удержание соединений
-    // (в libp2p 0.54+ соединения без identify закрываются).
     let identify_cfg = identify::Config::new("/obsidian/id/1.0.0".to_string(), keypair.public());
     let identify = identify::Behaviour::new(identify_cfg);
 
-    // Ping: поведение само шлёт исходящий пинг каждому соединению раз в
-    // 15 с (дефолтный интервал) и отвечает на входящие. События с Err
-    // используем как политику здоровья: рвём соединение, пинг не прошёл.
     let ping = ping::Behaviour::new(ping::Config::new());
 
     let swarm_cfg = swarm::Config::with_tokio_executor()
-        // ВАЖНО: ping-подпотоки помечаются ignore_for_keep_alive(), поэтому
-        // пинги НЕ продлевают idle-таймер swarm — соединение всё равно
-        // порвётся по KeepAliveTimeout. Единственный способ отключить это
-        // — очень большой таймаут; живость соединений отслеживаем пингами.
         .with_idle_connection_timeout(Duration::from_secs(3600));
 
     let mut swarm = Swarm::new(
@@ -407,7 +356,6 @@ async fn run(
     loop {
         tokio::select! {
             _ = retry.tick() => {
-                // Нет ни одного соединения — пробуем bootstrap-пиры по кругу.
                 if connected == 0 && !bootstrap.is_empty() {
                     let addr = bootstrap[dial_idx % bootstrap.len()].clone();
                     dial_idx = dial_idx.wrapping_add(1);
@@ -419,7 +367,7 @@ async fn run(
             }
             cmd = cmds.recv() => {
                 match cmd {
-                    None => break, // все ручки закрыты — штатное завершение
+                    None => break,
                     Some(Command::Dial(addr)) => {
                         if let Err(e) = swarm.dial(dial_opts(addr.clone())) {
                             eprintln!("[p2p] dial {addr}: {e}");
@@ -429,14 +377,12 @@ async fn run(
                         swarm.behaviour_mut().rr.send_request(&peer, Message::GetInfo);
                     }
                     Some(Command::BroadcastTx(tx)) => {
-                        // Рассылаем всем подключённым пирам.
                         let peers: Vec<PeerId> = swarm.connected_peers().copied().collect();
                         for p in peers {
                             swarm.behaviour_mut().rr.send_request(&p, Message::NewTx(tx.to_bytes()));
                         }
                     }
                     Some(Command::BroadcastBlock(bytes)) => {
-                        // Майнер рассылает сконанный блок всем подключённым пирам.
                         let peers: Vec<PeerId> = swarm.connected_peers().copied().collect();
                         for p in peers {
                             swarm.behaviour_mut().rr.send_request(&p, Message::NewBlock(bytes.clone()));
@@ -449,7 +395,6 @@ async fn run(
                     SwarmEvent::ConnectionEstablished { peer_id, endpoint, .. } => {
                         connected += 1;
                         println!("[p2p] соединение с {peer_id}");
-                        // Исходящее соединение — сразу запрашиваем голову цепи.
                         if matches!(endpoint, ConnectedPoint::Dialer { .. }) {
                             swarm.behaviour_mut().rr.send_request(&peer_id, Message::GetInfo);
                         }
@@ -461,8 +406,6 @@ async fn run(
                     SwarmEvent::Behaviour(P2pEvent::Rr(request_response::Event::Message { peer, message, .. })) => {
                         match message {
                             request_response::Message::Request { request, channel, .. } => {
-                                // NewTx обрабатываем сами: вставка в mempool + relay
-                                // остальным пирам (отправителю не дублируем).
                                 let relay = match &request {
                                     Message::NewTx(bytes) => accept_new_tx(&db, &mempool, bytes, peer),
                                     _ => None,
@@ -470,8 +413,6 @@ async fn run(
                                 if let Some(resp) = handle_request(&db, &mempool, request) {
                                     let _ = swarm.behaviour_mut().rr.send_response(channel, resp);
                                 }
-                                // Нет ответа — канал дропается, удалённая сторона
-                                // получит InboundFailure::ResponseOmission.
                                 if let Some(tx) = relay {
                                     let bytes = tx.to_bytes();
                                     let peers: Vec<PeerId> = swarm.connected_peers().copied().collect();
@@ -495,9 +436,6 @@ async fn run(
                     }
                     SwarmEvent::Behaviour(P2pEvent::Identify(_)) => {}
                     SwarmEvent::Behaviour(P2pEvent::Ping(ping_event)) => {
-                        // libp2p-ping сам пингует каждое соединение раз в 15 с.
-                        // Успех молча игнорируем; при сбое рвём соединение,
-                        // чтобы bootstrap-цикл переподключился заново.
                         if let Err(failure) = ping_event.result {
                             eprintln!("[p2p] ping не прошёл: {peer} ({failure:?}) — разрываем соединение", peer = ping_event.peer);
                             swarm.close_connection(ping_event.connection);
@@ -520,11 +458,8 @@ async fn run(
 }
 
 // ---------------------------------------------------------------------------
-// Приём транзакции от пира (NewTx)
 // ---------------------------------------------------------------------------
 
-/// Разобрать и проверить входящую транзакцию, вставить в mempool.
-/// Возвращаем `Some(tx)`, если транзакция принята и её нужно ретранслировать.
 fn accept_new_tx(db: &Db, mempool: &Mutex<Mempool>, bytes: &[u8], peer: PeerId) -> Option<Transaction> {
     let tx = match Transaction::from_bytes(bytes) {
         Ok(tx) => tx,
@@ -548,7 +483,6 @@ fn accept_new_tx(db: &Db, mempool: &Mutex<Mempool>, bytes: &[u8], peer: PeerId) 
         eprintln!("[p2p] NewTx от {peer} отклонена валидацией: {e}");
         return None;
     }
-    // Key image не должен быть потрачен в цепи.
     for input in &tx.inputs {
         match db.is_key_image_spent(&input.key_image) {
             Ok(true) => {
@@ -576,7 +510,6 @@ fn accept_new_tx(db: &Db, mempool: &Mutex<Mempool>, bytes: &[u8], peer: PeerId) 
 }
 
 // ---------------------------------------------------------------------------
-// Обработка входящих запросов
 // ---------------------------------------------------------------------------
 
 fn handle_request(db: &Db, mempool: &Mutex<Mempool>, req: Message) -> Option<Message> {
@@ -610,7 +543,6 @@ fn handle_request(db: &Db, mempool: &Mutex<Mempool>, req: Message) -> Option<Mes
                     if let Err(e) = db.apply_block(&block) {
                         eprintln!("[p2p] NewBlock отклонён: {e}");
                     } else {
-                        // Блок применён — удаляем его транзакции из mempool.
                         if let Ok(mut mp) = mempool.lock() {
                             mp.remove_txs(&block.txs);
                         }
@@ -629,17 +561,13 @@ fn handle_request(db: &Db, mempool: &Mutex<Mempool>, req: Message) -> Option<Mes
             }
         },
         Message::NewTx(_) => {
-            // NewTx обрабатывается в run() до вызова handle_request
-            // (accept_new_tx + relay остальным пирам).
             None
         }
-        // Ответы как запросы — протокол не предполагает.
         Message::Info { .. } | Message::Blocks(_) | Message::Tx(_) => None,
     }
 }
 
 // ---------------------------------------------------------------------------
-// Обработка входящих ответов
 // ---------------------------------------------------------------------------
 
 fn handle_response(
@@ -657,8 +585,6 @@ fn handle_response(
                 None => "нет genesis".to_string(),
             };
             println!("[p2p] {peer}: голова height={height} {} (наша {our_str})", hex16(&head_id));
-            // Пустая база (нет genesis) — запрашиваем блоки с высоты 0,
-            // иначе genesis никогда не синхронизируется по P2P.
             let (start, need) = match our {
                 Some(h) if height > h => (h + 1, height - h),
                 None => (0, height + 1),
@@ -680,7 +606,6 @@ fn handle_response(
                     Ok(block) => match db.apply_block(&block) {
                         Ok(()) => {
                             applied += 1;
-                            // Блок применён — его транзакции больше не нужны в mempool.
                             if let Ok(mut mp) = mempool.lock() {
                                 mp.remove_txs(&block.txs);
                             }

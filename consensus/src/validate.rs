@@ -1,5 +1,3 @@
-//! Правила валидации (SPEC §7). Структурные проверки — здесь; проверка
-//! подписей CLSAG подключается в Fase 3 (cryptographic verify в wallet/crypto).
 
 use std::collections::HashSet;
 
@@ -12,8 +10,6 @@ use crate::merkle::merkle_root;
 use crate::pow;
 use crate::tx::{check_balance, check_ring_canonical, Transaction};
 
-/// Структурная валидация обычной tx (SPEC §7.1, без ключей/прошивки):
-/// версия, непустые inputs/outputs, кольца, extra с R, баланс, дубли KI.
 pub fn validate_tx(tx: &Transaction, height: u64, now: u64) -> Result<()> {
     if tx.version != TX_VERSION {
         return Err(Error::BadVersion(tx.version));
@@ -22,8 +18,6 @@ pub fn validate_tx(tx: &Transaction, height: u64, now: u64) -> Result<()> {
         return Err(Error::EmptyInputsOutputs);
     }
     if tx.unlock_time != 0 && tx.unlock_time <= height && tx.unlock_time > now {
-        // unlock_time: если это высота — уже прошла; если время — не в будущем.
-        // Простое правило v1: unlock_time ≤ max(height, now) либо 0.
         if tx.unlock_time > height.max(now) {
             return Err(Error::FutureTimestamp(tx.unlock_time - now));
         }
@@ -47,8 +41,6 @@ pub fn validate_tx(tx: &Transaction, height: u64, now: u64) -> Result<()> {
     check_balance(tx)
 }
 
-/// Валидация miner_tx (SPEC §7.2): нет inputs, ровно одна группа выходов,
-/// сумма = emission(height) + Σfees остальных tx (height 0 → 0).
 pub fn validate_miner_tx(tx: &Transaction, height: u64, total_fees: u64) -> Result<()> {
     if tx.version != TX_VERSION {
         return Err(Error::BadVersion(tx.version));
@@ -70,51 +62,37 @@ pub fn validate_miner_tx(tx: &Transaction, height: u64, total_fees: u64) -> Resu
     }
 }
 
-/// Контекст для валидации блока (из состояния цепи).
 pub struct BlockContext<'a> {
     pub height: u64,
-    /// block_id головы, к которой цепляется новый блок.
     pub head_id: &'a [u8; 32],
-    /// Unix time головы (для проверки будущего).
     pub head_time: u64,
-    /// Теперь (для unlock_time).
     pub now: u64,
-    /// Known key images вне блока (для double-spend).
-    /// Пока storage не подключён — вызывающий передаёт пустой набор.
     pub known_key_images: &'a HashSet<[u8; 32]>,
 }
 
-/// Полная валидация блока без PoW-хэша long_hash (он приходит от PoW-модуля).
 pub fn validate_block(block: &Block, ctx: &BlockContext) -> Result<()> {
-    // 1. Версия.
     if block.header.version != BLOCK_VERSION {
         return Err(Error::BadVersion(block.header.version));
     }
-    // 2. prev_hash == голова.
     if &block.header.prev_hash != ctx.head_id {
         return Err(Error::BadPrevHash);
     }
-    // 3. Timestamp не в будущем.
     if block.header.timestamp > ctx.head_time.saturating_add(MAX_FUTURE_TIME_SEC) {
         return Err(Error::FutureTimestamp(
             block.header.timestamp.saturating_sub(ctx.head_time),
         ));
     }
-    // 4. Лимиты.
     if block.txs.len() > MAX_BLOCK_TXS {
         return Err(Error::BlockLimitExceeded);
     }
     if block.to_bytes().len() > MAX_BLOCK_BYTES {
         return Err(Error::BlockLimitExceeded);
     }
-    // 5. Меркл-рут.
     let leaves = block.leaf_txids();
     if merkle_root(&leaves) != block.header.merkle_root {
         return Err(Error::BadMerkleRoot);
     }
-    // 6. miner_tx: награда.
     validate_miner_tx(&block.miner_tx, ctx.height, block.total_fees())?;
-    // 7. Все tx: структура + баланс; нет пересечений txid и key images.
     let mut seen_txid: HashSet<[u8; 32]> = HashSet::new();
     let mut seen_ki: HashSet<[u8; 32]> = HashSet::new();
     let mut all = vec![&block.miner_tx];
@@ -138,7 +116,6 @@ pub fn validate_block(block: &Block, ctx: &BlockContext) -> Result<()> {
     Ok(())
 }
 
-/// Проверка PoW по long_hash (32 байта) и сложности заголовка.
 pub fn check_pow(header: &BlockHeader, long_hash: &[u8; 32]) -> Result<()> {
     let target = pow::target_from_difficulty(header.difficulty).ok_or(Error::BadPow)?;
     if pow::check_pow(long_hash, &target) {
@@ -240,13 +217,12 @@ mod tests {
     fn duplicate_key_image_within_tx_rejected() {
         let mut tx = good_tx();
         tx.inputs.push(Input {
-            key_image: [9; 32], // дубль
+            key_image: [9; 32],
             public_key: [8; 32],
             amount: 1_000,
             ring: ring(),
             clsag: vec![0; CLSAG_LEN],
         });
-        // Баланс тоже сломается, но KI-дубль ловится раньше.
         assert!(validate_tx(&tx, 10, 0).is_err());
     }
 
@@ -264,7 +240,7 @@ mod tests {
     fn block_wrong_reward_rejected() {
         let head = [0u8; 32];
         let ki = HashSet::new();
-        let b = test_block(1, 3_599, vec![good_tx()]); // на 1 атом меньше
+        let b = test_block(1, 3_599, vec![good_tx()]);
         assert!(matches!(validate_block(&b, &ctx(&head, &ki)), Err(Error::BadMinerReward(..))));
     }
 
@@ -282,7 +258,6 @@ mod tests {
         let ki = HashSet::new();
         let mut b = test_block(1, 3_600, vec![good_tx()]);
         b.header.timestamp = 1_699_999_990 + MAX_FUTURE_TIME_SEC + 1;
-        // Меркл не зависит от timestamp, prev_hash валиден → ловим future.
         assert!(matches!(
             validate_block(&b, &ctx(&head, &ki)),
             Err(Error::FutureTimestamp(_))
@@ -295,7 +270,6 @@ mod tests {
         let ki = HashSet::new();
         let b = test_block(1, 3_600, vec![good_tx()]);
         assert!(validate_block(&b, &ctx(&head, &ki)).is_ok());
-        // difficulty=1 → target max → любой hash проходит.
         assert!(check_pow(&b.header, &[0xFF; 32]).is_ok());
         let mut h = b.header.clone();
         h.difficulty = 1u64 << 40;
@@ -303,12 +277,10 @@ mod tests {
         assert!(check_pow(&h, &[0u8; 32]).is_ok());
     }
 
-    /// Регресс (Этап 4, безопасность): две разные tx в одном блоке с одним
-    /// key image — классическая двойная трата до включения в цепь.
     #[test]
     fn block_double_spend_within_block_rejected() {
         let mut tx2 = good_tx();
-        tx2.outputs[0].public_key = [3; 32]; // другой txid, тот же key image
+        tx2.outputs[0].public_key = [3; 32];
         let head = [0u8; 32];
         let ki = HashSet::new();
         let b = test_block(1, 3_700, vec![good_tx(), tx2]);
@@ -318,8 +290,6 @@ mod tests {
         ));
     }
 
-    /// Регресс (Этап 4, безопасность): key image уже уздан в цепи —
-    /// двойная трата против состояния chain'а (known_key_images из storage).
     #[test]
     fn block_double_spend_known_key_image_rejected() {
         let head = [0u8; 32];

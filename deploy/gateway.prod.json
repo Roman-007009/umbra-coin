@@ -6,7 +6,7 @@
     "https://www.ceet.fun"
   ],
   "api_keys": [
-    { "key": "ЗАМЕНИТЕ_НА_СЛУЧАЙНЫЙ_КЛЮЧ_ОТ_24_СИМВОЛОВ", "name": "partner-1", "rate_limit_per_minute": 120 }
+    { "key": "REPLACE_WITH_RANDOM_24_CHAR_KEY", "name": "partner-1", "rate_limit_per_minute": 120 }
   ],
   "require_api_key": true,
   "rate_limit_per_minute": 60,

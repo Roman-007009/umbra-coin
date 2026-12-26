@@ -1,9 +1,4 @@
-//! Интеграционный тест: два P2P-сервиса (swarm) в одном процессе.
 //!
-//! Сценарий: у узла A цепь из 3 блоков (genesis + 2), у узла B — только
-//! genesis. B запускается с bootstrap-адресом A. Ожидаем: B подключается,
-//! получает Info (высота 2 > нашей 0), запрашивает и применяет блоки 1–2,
-//! его голова совпадает с головой A.
 
 use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex};
@@ -18,13 +13,11 @@ use consensus::tx::{Input, Output, Transaction};
 use libp2p::identity;
 use storage::Db;
 
-/// Свободный TCP-порт на localhost (bind :0, читаем порт, освобождаем).
 fn free_port() -> u16 {
     let l = TcpListener::bind("127.0.0.1:0").expect("bind :0");
     l.local_addr().expect("local_addr").port()
 }
 
-/// Простая miner_tx с одним выходом amount (валидация на Storage не влияет).
 fn miner_tx(amount: u64) -> Transaction {
     Transaction {
         version: TX_VERSION,
@@ -40,7 +33,6 @@ fn miner_tx(amount: u64) -> Transaction {
     }
 }
 
-/// Собрать блок: miner_tx один, обычные tx отсутствуют.
 fn make_block(prev: [u8; 32], timestamp: u64, amount: u64) -> Block {
     let miner = miner_tx(amount);
     let leaves = vec![miner.txid()];
@@ -58,8 +50,6 @@ fn make_block(prev: [u8; 32], timestamp: u64, amount: u64) -> Block {
     }
 }
 
-/// Запустить событийный цикл в своём потоке с собственным рантаймом.
-/// Возвращает ручку P2p (JoinHandle потока детачится; после теста процесс завершится).
 fn spawn_service_thread(
     db: Arc<Db>,
     mempool: Arc<Mutex<Mempool>>,
@@ -83,8 +73,6 @@ fn spawn_service_thread(
     rx.recv().expect("P2pHandle должен вернуться из потока")
 }
 
-/// «Валидная» tx для dev-проверок consensus (как в rpc.rs): 1 вход (2000 ат.),
-/// 1 выход (1990), комиссия 10, каноничный ring, нулевая CLSAG.
 fn relay_tx() -> Transaction {
     Transaction {
         version: TX_VERSION,
@@ -104,13 +92,11 @@ fn relay_tx() -> Transaction {
 
 #[test]
 fn two_swarms_bootstrap_and_sync() {
-    // --- Две базы во временных каталогах. ---
     let dir_a = tempfile::tempdir().expect("tempdir a");
     let dir_b = tempfile::tempdir().expect("tempdir b");
     let db_a = Arc::new(Db::open(dir_a.path().join("chain.redb")).expect("db a"));
     let db_b = Arc::new(Db::open(dir_b.path().join("chain.redb")).expect("db b"));
 
-    // --- Цепь A: genesis + 2 блока. Цепь B: только genesis. ---
     let genesis = make_block([0u8; 32], 1_000, 0);
     let b1 = make_block(genesis.block_id(), 1_060, 500);
     let b2 = make_block(b1.block_id(), 1_120, 600);
@@ -122,7 +108,6 @@ fn two_swarms_bootstrap_and_sync() {
     assert_eq!(db_a.head().unwrap().unwrap().height, 2);
     assert_eq!(db_b.head().unwrap().unwrap().height, 0);
 
-    // --- Два сервиса на свободных портах; B бутстрапится к A. ---
     let port_a = free_port();
     let port_b = free_port();
     let listen_a: SocketAddr = ([127, 0, 0, 1], port_a).into();
@@ -138,7 +123,6 @@ fn two_swarms_bootstrap_and_sync() {
     let _handle_a = spawn_service_thread(Arc::clone(&db_a), mempool_a, kp_a, listen_a, vec![]);
     let _handle_b = spawn_service_thread(Arc::clone(&db_b), mempool_b, kp_b, listen_b, vec![addr_a]);
 
-    // --- Ожидаем синхронизацию B: голова height=2 и тот же block_id. ---
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let head_b = db_b.head().expect("head b").expect("голова B должна появиться");
@@ -157,24 +141,19 @@ fn two_swarms_bootstrap_and_sync() {
     let head_b = db_b.head().unwrap().unwrap();
     assert_eq!(head_b.id, head_a.id, "головы A и B должны совпадать");
 
-    // Блоки 1 и 2 реально лежат в базе B.
     assert_eq!(db_b.block_at(1).unwrap().unwrap().block_id(), b1.block_id());
     assert_eq!(db_b.block_at(2).unwrap().unwrap().block_id(), b2.block_id());
 
     println!("тест пройден: B синхронизирован с A до высоты {}", head_b.height);
-    // TempDir и потоки останутся до выхода из процесса — этого достаточно.
 }
 
 #[test]
 fn two_swarms_genesis_sync_from_empty_db() {
-    // Регрессия: узел с ПУСТОЙ базой (genesis ещё не применён) должен
-    // получить genesis-блок от сида по P2P, а не зависать с head=None.
     let dir_a = tempfile::tempdir().expect("tempdir a");
     let dir_b = tempfile::tempdir().expect("tempdir b");
     let db_a = Arc::new(Db::open(dir_a.path().join("chain.redb")).expect("db a"));
     let db_b = Arc::new(Db::open(dir_b.path().join("chain.redb")).expect("db b"));
 
-    // У A только genesis (высота 0), у B — ничего.
     let genesis = make_block([0u8; 32], 1_000, 0);
     db_a.apply_block(&genesis).expect("apply A");
     assert!(db_b.head().expect("head b").is_none(), "B должен быть пуст до старта");
@@ -193,7 +172,6 @@ fn two_swarms_genesis_sync_from_empty_db() {
     let _handle_a = spawn_service_thread(Arc::clone(&db_a), mempool_a, kp_a, listen_a, vec![]);
     let _handle_b = spawn_service_thread(Arc::clone(&db_b), mempool_b, kp_b, listen_b, vec![addr_a]);
 
-    // Ожидаем: B применяет genesis и его голова совпадает с A.
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if db_b.head().expect("head b").is_some() {
@@ -214,7 +192,6 @@ fn two_swarms_genesis_sync_from_empty_db() {
 
 #[test]
 fn two_swarms_tx_relay() {
-    // --- Обе цепи: только genesis. B бутстрапится к A. ---
     let dir_a = tempfile::tempdir().expect("tempdir a");
     let dir_b = tempfile::tempdir().expect("tempdir b");
     let db_a = Arc::new(Db::open(dir_a.path().join("chain.redb")).expect("db a"));
@@ -236,8 +213,6 @@ fn two_swarms_tx_relay() {
     let handle_a = spawn_service_thread(Arc::clone(&db_a), Arc::clone(&mempool_a), kp_a, listen_a, vec![]);
     let _handle_b = spawn_service_thread(Arc::clone(&db_b), Arc::clone(&mempool_b), kp_b, listen_b, vec![addr_a]);
 
-    // --- A рассылает tx; B должен принять её в свой mempool по NewTx. ---
-    // Повторяем broadcast, т.к. соединение Establishment ещё может строиться.
     let tx = relay_tx();
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
@@ -252,7 +227,6 @@ fn two_swarms_tx_relay() {
         "B не принял tx за 30 с"
     );
 
-    // Повторный BroadcastTx не должен приводить к дублям: mempool B по-прежнему в 1 tx.
     handle_a.broadcast_tx(tx.clone());
     std::thread::sleep(Duration::from_millis(500));
     assert_eq!(mempool_b.lock().expect("mempool b").len(), 1, "дубликат tx попал в mempool B");

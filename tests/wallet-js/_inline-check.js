@@ -185,7 +185,7 @@ const LS_WALLET = "obsidian-wallet";
 const LS_RPC = "obsidian-rpc-url";
 const HEX128 = /^[0-9a-fA-F]{128}$/;
 
-let pendingWallet = null; // { seed, secret, address } — только в памяти, до подтверждения
+let pendingWallet = null;
 
 function loadWallet() {
   try {
@@ -265,7 +265,7 @@ function qrSvg(text) {
   qr.addData(text);
   qr.make();
   const n = qr.getModuleCount();
-  const m = 2; // quiet zone в модулях
+  const m = 2;
   const size = n + m * 2;
   let d = "";
   for (let r = 0; r < n; r++) {

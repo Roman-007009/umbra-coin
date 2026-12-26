@@ -1,17 +1,6 @@
-//! Хранилище цепочки на redb (SPEC §8).
 //!
-//! Таблицы:
-//! - `blocks`:      block_id → сериализованный блок;
-//! - `block_index`: высота → block_id;
-//! - `block_height`: block_id → высота — обратный индекс для RPC/explorer;
-//! - `txs`:         txid → сериализованная tx;
-//! - `utxo`:        (txid, out_idx) → (Output bytes, высота траты | UNSPENT);
-//! - `utxo_by_pk`:  one-time public key → (txid, out_idx) — индекс для пометки трат;
 //! - `key_images`:  key_image → (txid, in_idx);
-//! - `meta`:        голова цепочки (head_id, height, timestamp, difficulty).
 //!
-//! Применение блока — одна атомарная write-транзакция redb.
-//! Валидацию здесь НЕ делаем: это работа consensus; storage только хранит.
 
 pub mod error;
 
@@ -25,16 +14,12 @@ pub use error::{Error, Result};
 
 const BLOCKS: TableDefinition<'static, [u8; 32], Vec<u8>> = TableDefinition::new("blocks");
 const BLOCK_INDEX: TableDefinition<'static, u64, [u8; 32]> = TableDefinition::new("block_index");
-/// Обратный индекс: block_id → высота (удобно для RPC/explorer).
 const BLOCK_HEIGHT: TableDefinition<'static, [u8; 32], u64> = TableDefinition::new("block_height");
 const TXS: TableDefinition<'static, [u8; 32], Vec<u8>> = TableDefinition::new("txs");
-/// (txid, out_idx) → (41 байт Output, spent_height).
 const UTXO: TableDefinition<'static, ([u8; 32], u32), (Vec<u8>, u64)> =
     TableDefinition::new("utxo");
-/// one-time public key → (txid, out_idx) — источник UTXO для пометки трат.
 const UTXO_BY_PK: TableDefinition<'static, [u8; 32], ([u8; 32], u32)> =
     TableDefinition::new("utxo_by_pk");
-/// key_image → (txid, in_idx) — источник key image.
 const KEY_IMAGES: TableDefinition<'static, [u8; 32], ([u8; 32], u32)> =
     TableDefinition::new("key_images");
 const META: TableDefinition<'static, &str, Vec<u8>> = TableDefinition::new("meta");
@@ -44,10 +29,8 @@ const META_HEIGHT: &str = "height";
 const META_TIMESTAMP: &str = "timestamp";
 const META_DIFFICULTY: &str = "difficulty";
 
-/// Значение «не потрачен» в таблице utxo.
 pub const UNSPENT: u64 = u64::MAX;
 
-/// Голова цепочки (снимок meta).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeadInfo {
     pub id: [u8; 32],
@@ -56,24 +39,19 @@ pub struct HeadInfo {
     pub difficulty: u64,
 }
 
-/// Unspent/spent запись UTXO для чтения.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Utxo {
     pub output: Output,
-    /// Высота блока, в котором выход потрачен; None = не потрачен.
     pub spent_at: Option<u64>,
 }
 
-/// База данных цепочки.
 pub struct Db {
     inner: Database,
 }
 
 impl Db {
-    /// Открыть (или создать) базу по пути.
     pub fn open(path: impl AsRef<Path>) -> Result<Db> {
         let inner = Database::create(path).map_err(error::db)?;
-        // redb не создаёт таблицы автоматически — создаём их в первой write-транзакции.
         let txn = inner.begin_write().map_err(error::db)?;
         txn.open_table(BLOCKS).map_err(error::db)?;
         txn.open_table(BLOCK_INDEX).map_err(error::db)?;
@@ -87,16 +65,12 @@ impl Db {
         Ok(Db { inner })
     }
 
-    /// Голова цепочки; None если база пуста (генезис ещё не применён).
     pub fn head(&self) -> Result<Option<HeadInfo>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let meta = txn.open_table(META).map_err(error::db)?;
         read_head(&meta)
     }
 
-    /// Применить блок атомарно: blocks + block_index + txs + utxo + key_images + meta
-    /// в одной write-транзакции (SPEC §8). Потраченные инпутами UTXO помечаются
-    /// spent в той же транзакции. Валидацию здесь НЕ делаем: это работа consensus.
     pub fn apply_block(&self, block: &Block) -> Result<()> {
         let id = block.block_id();
         let txn = self.inner.begin_write().map_err(error::db)?;
@@ -113,7 +87,6 @@ impl Db {
             let mut ki_tbl = txn.open_table(KEY_IMAGES).map_err(error::db)?;
             let mut meta = txn.open_table(META).map_err(error::db)?;
 
-            // Высота и связность с головой.
             let height = match meta.get(META_HEAD_ID).map_err(error::db)? {
                 Some(head_id) => {
                     let mut head = [0u8; 32];
@@ -130,7 +103,6 @@ impl Db {
                 None => 0,
             };
 
-            // Все tx блока: miner_tx первым (leaf 0), затем обычные.
             let mut all: Vec<&Transaction> = Vec::with_capacity(block.txs.len() + 1);
             all.push(&block.miner_tx);
             all.extend(block.txs.iter());
@@ -147,26 +119,19 @@ impl Db {
                     utxo_tbl
                         .insert(&(txid, idx as u32), &(out.to_bytes(), UNSPENT))
                         .map_err(error::db)?;
-                    // Индекс one-time key → UTXO: нужен, чтобы инпуты других tx
-                    // могли найти и пометить потраченный выход.
                     pk_tbl
                         .insert(&out.public_key, &(txid, idx as u32))
                         .map_err(error::db)?;
                 }
             }
 
-            // Второй проход: помечаем UTXO, потраченные инпутами этого блока.
-            // Best-effort: источник не найден (тестовый/пустой блок) — пропускаем;
-            // проверка ссылок на существующие UTXO — работа consensus.
             for tx in &all {
                 for input in &tx.inputs {
-                    // Координаты источника через индекс one-time key.
                     let key: ([u8; 32], u32) =
                         match pk_tbl.get(&input.public_key).map_err(error::db)? {
                             Some(g) => g.value(),
                             None => continue,
                         };
-                    // Значение забираем как owned: guard должен умереть до insert.
                     let entry: Option<(Vec<u8>, u64)> =
                         utxo_tbl.get(&key).map_err(error::db)?.map(|g| g.value());
                     if let Some((bytes, spent_at)) = entry {
@@ -194,7 +159,6 @@ impl Db {
         Ok(())
     }
 
-    /// Block по id.
     pub fn get_block(&self, id: &[u8; 32]) -> Result<Option<Block>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let blocks = txn.open_table(BLOCKS).map_err(error::db)?;
@@ -207,7 +171,6 @@ impl Db {
         }
     }
 
-    /// Block по высоте (через block_index).
     pub fn block_at(&self, height: u64) -> Result<Option<Block>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let index = txn.open_table(BLOCK_INDEX).map_err(error::db)?;
@@ -224,7 +187,6 @@ impl Db {
         }
     }
 
-    /// Высота блока по block_id (обратный индекс); None — блок неизвестен.
     pub fn block_height(&self, id: &[u8; 32]) -> Result<Option<u64>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let heights = txn.open_table(BLOCK_HEIGHT).map_err(error::db)?;
@@ -234,7 +196,6 @@ impl Db {
         }
     }
 
-    /// Tx по txid.
     pub fn get_tx(&self, txid: &[u8; 32]) -> Result<Option<Transaction>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let txs = txn.open_table(TXS).map_err(error::db)?;
@@ -247,7 +208,6 @@ impl Db {
         }
     }
 
-    /// Источник key image: (txid, in_idx), если уже встречался.
     pub fn key_image_origin(&self, ki: &[u8; 32]) -> Result<Option<([u8; 32], u32)>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let ki_tbl = txn.open_table(KEY_IMAGES).map_err(error::db)?;
@@ -257,19 +217,16 @@ impl Db {
         }
     }
 
-    /// Потрачен ли key image (двойная трата).
     pub fn is_key_image_spent(&self, ki: &[u8; 32]) -> Result<bool> {
         Ok(self.key_image_origin(ki)?.is_some())
     }
 
-    /// UTXO-запись.
     pub fn get_utxo(&self, txid: &[u8; 32], out_idx: u32) -> Result<Option<Utxo>> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let utxo_tbl = txn.open_table(UTXO).map_err(error::db)?;
         parse_utxo(utxo_tbl.get(&(*txid, out_idx)).map_err(error::db)?)
     }
 
-    /// Отметить выход потраченным (высота блока-траты).
     pub fn mark_spent(&self, txid: &[u8; 32], out_idx: u32, height: u64) -> Result<()> {
         let txn = self.inner.begin_write().map_err(error::db)?;
         {
@@ -292,7 +249,6 @@ impl Db {
         Ok(())
     }
 
-    /// Сколько UTXO сейчас в базе (для отладки/метрики).
     pub fn utxo_count(&self) -> Result<u64> {
         let txn = self.inner.begin_read().map_err(error::db)?;
         let utxo_tbl = txn.open_table(UTXO).map_err(error::db)?;
@@ -398,22 +354,18 @@ mod tests {
         let db = Db::open(&path).unwrap();
         assert!(db.head().unwrap().is_none());
 
-        // Генезис: height 0, награда 0.
         let genesis = make_block([0; 32], 1_000, miner_tx(0), vec![]);
         db.apply_block(&genesis).unwrap();
 
-        // Повторное применение — ошибка.
         assert!(matches!(db.apply_block(&genesis), Err(Error::AlreadyExists(_))));
 
         let head = db.head().unwrap().unwrap();
         assert_eq!(head.id, genesis.block_id());
         assert_eq!(head.height, 0);
 
-        // Не по связке с головой — ошибка.
         let orphan = make_block([0xFF; 32], 1_120, miner_tx(100), vec![]);
         assert!(matches!(db.apply_block(&orphan), Err(Error::BadPrevHash)));
 
-        // Блок 1 с обычной tx.
         let tx = regular_tx(9, 900);
         let b1 = make_block(genesis.block_id(), 1_120, miner_tx(3_600), vec![tx.clone()]);
         db.apply_block(&b1).unwrap();
@@ -422,27 +374,23 @@ mod tests {
         assert_eq!(head.height, 1);
         assert_eq!(head.id, b1.block_id());
 
-        // Чтение блоков.
         let got = db.get_block(&b1.block_id()).unwrap().unwrap();
         assert_eq!(got.block_id(), b1.block_id());
         let at = db.block_at(1).unwrap().unwrap();
         assert_eq!(at.block_id(), b1.block_id());
         assert!(db.block_at(2).unwrap().is_none());
 
-        // Чтение tx и key image.
         let got_tx = db.get_tx(&tx.txid()).unwrap().unwrap();
         assert_eq!(got_tx.txid(), tx.txid());
         assert!(db.is_key_image_spent(&[9; 32]).unwrap());
         assert_eq!(db.key_image_origin(&[9; 32]).unwrap(), Some((tx.txid(), 0)));
         assert!(!db.is_key_image_spent(&[7; 32]).unwrap());
 
-        // UTXO: выход regular tx (idx 0) и выход miner_tx (idx 0).
         let u = db.get_utxo(&tx.txid(), 0).unwrap().unwrap();
         assert_eq!(u.output, tx.outputs[0]);
         assert_eq!(u.spent_at, None);
         assert!(db.get_utxo(&tx.txid(), 1).unwrap().is_none());
 
-        // Дубликат key image во второй tx — отказ.
         let dupe_tx = regular_tx(9, 800);
         let dupe_block = make_block(b1.block_id(), 1_240, miner_tx(100), vec![dupe_tx]);
         assert!(matches!(db.apply_block(&dupe_block), Err(Error::DuplicateKeyImage(_))));
@@ -456,10 +404,8 @@ mod tests {
             Err(Error::UtxoNotFound(..))
         ));
 
-        // utxo_count: miner генезиса + miner b1 + выход regular tx.
         assert_eq!(db.utxo_count().unwrap(), 3);
 
-        // Переоткрытие — состояние сохраняется.
         drop(db);
         let db2 = Db::open(&path).unwrap();
         let head = db2.head().unwrap().unwrap();

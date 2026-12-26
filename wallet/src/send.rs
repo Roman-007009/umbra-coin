@@ -1,7 +1,4 @@
-//! Построение tx: выбор монет, кольца RING_SIZE, скрытые выходы, fee.
 //!
-//! CLSAG-подпись пока заглушка (`[0u8; CLSAG_LEN]`): validate_tx v1 проверяет
-//! только длину; настоящая криптографическая проверка появится в Fase 5.
 
 use consensus::constants::{CLSAG_LEN, RING_SIZE, TX_VERSION};
 use consensus::extra::{tlv, TAG_EPHEMERAL_PUBKEY};
@@ -14,13 +11,9 @@ use crate::account::Account;
 use crate::scan::{self, OwnedOutput};
 use crate::{Error, Result};
 
-/// Комиссия по умолчанию (атомы).
 pub const DEFAULT_FEE_ATOMS: u64 = 10;
 
-/// Собрать tx: `amount` получателю + `fee`, сдача — обратно на адрес отправителя.
 ///
-/// Порядок: скан своих неузданных выходов → жадный выбор (крупные первыми) →
-/// кольца из пула всех выходов цепи → скрытые выходы (получатель + сдача).
 pub fn build_transaction(
     db: &Db,
     account: &Account,
@@ -31,7 +24,6 @@ pub fn build_transaction(
 ) -> Result<Transaction> {
     let need = amount.checked_add(fee).ok_or(Error::Wallet("переполнение суммы"))?;
 
-    // 1. Монеты аккаунта: скан + фильтр по UTXO (неузданные).
     let all = scan::scan_account(db, account.private(), 0)?;
     let mut coins: Vec<OwnedOutput> = Vec::new();
     for o in all {
@@ -42,7 +34,6 @@ pub fn build_transaction(
         }
     }
 
-    // 2. Жадный выбор: крупные монеты первыми, до covers >= need.
     coins.sort_by_key(|c| std::cmp::Reverse(c.amount));
     let mut selected: Vec<OwnedOutput> = Vec::new();
     let mut sum = 0u64;
@@ -57,10 +48,8 @@ pub fn build_transaction(
         return Err(Error::InsufficientFunds { have: sum, need });
     }
 
-    // 3. Пул публичных ключей для колец.
     let pool = ring_pool(db)?;
 
-    // 4. Входы: key image + кольцо из RING_SIZE отсортированных ключей.
     let mut inputs = Vec::with_capacity(selected.len());
     for c in &selected {
         let ki = key_image(&c.one_time_private, &c.stealth_public).ok_or(Error::Crypto)?;
@@ -69,12 +58,10 @@ pub fn build_transaction(
             public_key: c.stealth_public,
             amount: c.amount,
             ring: make_ring(&pool, &c.stealth_public, rng),
-            clsag: vec![0u8; CLSAG_LEN], // заглушка до реализации CLSAG (Fase 5)
+            clsag: vec![0u8; CLSAG_LEN],
         });
     }
 
-    // 5. Выходы: скрытый адрес получателя + сдача на свой адрес.
-    //    Соглашение: i-й TLV TAG_EPHEMERAL_PUBKEY ↔ i-й выход.
     let so = create_stealth(recipient, rng).ok_or(Error::Crypto)?;
     let mut outputs = vec![Output {
         public_key: so.stealth_public,
@@ -105,7 +92,6 @@ pub fn build_transaction(
     })
 }
 
-/// Пул для колец: все публичные ключи выходов цепи (без повторов).
 fn ring_pool(db: &Db) -> Result<Vec<[u8; 32]>> {
     let head = db.head()?.ok_or(Error::EmptyChain)?;
     let mut pool: Vec<[u8; 32]> = Vec::new();
@@ -125,8 +111,6 @@ fn ring_pool(db: &Db) -> Result<Vec<[u8; 32]>> {
     Ok(pool)
 }
 
-/// Кольцо: настоящий ключ + RING_SIZE-1 деекоев, отсортированных по байтам.
-/// Деекеи — уникальные ключи из пула, выбор детерминированно-случайный.
 fn make_ring(pool: &[[u8; 32]], real: &[u8; 32], rng: &mut impl RngCore) -> Vec<[u8; 32]> {
     let mut decoys: Vec<[u8; 32]> = pool.iter().copied().filter(|k| k != real).collect();
     // Fisher–Yates.
@@ -137,6 +121,6 @@ fn make_ring(pool: &[[u8; 32]], real: &[u8; 32], rng: &mut impl RngCore) -> Vec<
     decoys.truncate(RING_SIZE - 1);
     let mut ring = decoys;
     ring.push(*real);
-    ring.sort(); // канонический порядок по байтам (требование validate_tx)
+    ring.sort();
     ring
 }

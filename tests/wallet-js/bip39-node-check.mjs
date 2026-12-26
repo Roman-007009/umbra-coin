@@ -1,4 +1,3 @@
-// Проверка BIP39 PBKDF2 через Node crypto (OpenSSL) — эталон для сравнения с Rust.
 import crypto from "node:crypto";
 
 const MNEMONIC =

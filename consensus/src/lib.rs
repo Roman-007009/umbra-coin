@@ -1,4 +1,3 @@
-//! consensus — правила цепи: tx/block v1, эмиссия, difficulty, валидация (SPEC §3–§7).
 
 pub mod block;
 pub mod constants;

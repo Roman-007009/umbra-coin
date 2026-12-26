@@ -1,11 +1,6 @@
-//! obsidian-keygen — генерирует кошелёк OBSD и печатает JSON:
 //!   {"mnemonic": "...", "secret": "<128 hex>", "address": "<128 hex>"}
 //!
-//! Usage: obsidian-keygen            — новый кошелёк (12 слов)
-//! Exit code: 0 — успех, 1 — ошибка.
 //!
-//! ВНИМАНИЕ: mnemonic и secret — секреты. Не коммитить, не логировать
-//! на общих машинах; передавать в защищённом хранилище.
 
 use wallet::seed;
 
@@ -29,7 +24,6 @@ fn main() {
         }
     };
     let p = acc.address();
-    // Проверка детерминизма: повторный вывод из той же мнемоники должен дать тот же адрес.
     let acc2 = seed::account_from_mnemonic(&mnemonic, "").expect("детерминизм");
     let p2 = acc2.address();
     debug_assert_eq!(p.view, p2.view);

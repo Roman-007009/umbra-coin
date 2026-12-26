@@ -22,7 +22,6 @@ license = "MIT"
 repository = ""
 
 [workspace.dependencies]
-# Крипто-примитивы (audited, свои уравнения не пишем)
 curve25519-dalek = { version = "4", features = ["rand_core"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 blake2 = "0.10"
@@ -31,26 +30,21 @@ rand = "0.8"
 merlin = "3"
 redb = "2"
 
-# Утилиты
 thiserror = "1"
 tempfile = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# Сеть/RPC (Fase 3)
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
 libp2p = { version = "0.57", default-features = false, features = ["tokio", "tcp", "noise", "yamux", "request-response", "identify", "ping", "macros"] }
 futures = "0.3"
 
-# Шлюз (Fase 6) + GUI-клиенты (blocking-фича используется miner-ui/wallet-ui)
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 hmac = "0.12"
 
-# GUI (Fase 8): нативные окна, кроссплатформенно (Win/Linux/macOS)
 eframe = "0.31"
 
-# Внутренние крейты
 crypto-core = { path = "crypto-core" }
 consensus = { path = "consensus" }
 storage = { path = "storage" }

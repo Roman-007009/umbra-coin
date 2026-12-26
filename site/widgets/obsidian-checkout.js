@@ -1,38 +1,23 @@
 /*!
  * Obsidian Checkout Widget v1.0.0
  * --------------------------------
- * Виджет приёма оплаты за заказ в OBSD (CryptoNote-монета, 1 OBSD = 1 000 000 atoms).
  *
- * Подключение (один script-тег, без сборки и зависимостей):
  *
  *   <script>
  *     window.ObsidianCheckout = {
  *       gateway: "https://ceet.fun:9443/obsidian/api",
  *       confirmations: 1,
  *       ttlSec: 3600,
- *       lang: "ru",              // "ru" | "en" | undefined = авто
- *       successUrl: "/thanks",   // необязательно: редирект после оплаты
  *       onPaid: function (inv) {}, onError: function (err) {}
  *     };
  *   </script>
  *   <script src="https://ceet.fun:9443/obsidian/widgets/obsidian-checkout.js" defer></script>
  *
- * Программный запуск (возвращает Promise, резолвится при paid):
  *
  *   ObsidianCheckout.open({
- *     amountAtoms: 2500000,          // или amountObs: 2.5
- *     orderId: "order-42",           // попадёт в label инвойса
- *     title: "Заказ #42"             // необязательный заголовок в окне
  *   }).then(function (inv) { ... }).catch(function (err) { ... });
  *
- * Авто-привязка к кнопкам: <button data-obsidian-checkout data-amount="2.5"
- * data-order-id="42"> — сумма в OBSD или atoms (data-amount-atoms),
- * атрибуты data-amount-atoms / data-order-id / data-title.
  *
- * Безопасность: динамические значения только через textContent; gateway валидируется;
- * виджет не требует API-ключа и не содержит секретов. Для продакшена рекомендуется
- * создавать инвойсы на сервере (POST /invoice с X-API-Key) и передавать в виджет
- * только готовый invoiceId + gateway (режим invoiceId).
  */
 (function () {
   "use strict";
@@ -41,7 +26,6 @@
   var VERSION = "1.0.0";
 
   /* ------------------------------------------------------------------ */
-  /* Локализация                                                        */
   /* ------------------------------------------------------------------ */
 
   var I18N = {
@@ -114,7 +98,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Утилиты                                                             */
   /* ------------------------------------------------------------------ */
 
   function validGateway(u) {
@@ -184,7 +167,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* QR (canvas, стабильное ядро qrcode-generator)                      */
   /* ------------------------------------------------------------------ */
 
   var qrLoader = { promise: null };
@@ -232,7 +214,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Стили                                                               */
   /* ------------------------------------------------------------------ */
 
   var CSS = [
@@ -290,7 +271,6 @@
     this.bindDataButtons();
   }
 
-  /** Открыть окно оплаты. Возвращает Promise<invoice>, резолвится при paid. */
   CheckoutWidget.prototype.open = function (opts) {
     var self = this;
     opts = opts || {};
@@ -414,14 +394,12 @@
 
     actionBtn.addEventListener("click", function () {
       if (!self.current) return;
-      // Повтор/новый инвойс: сбрасываем старую сессию, создаём новую (тот же opts)
       var prevOpts = self.current.opts;
       var prevResolve = self.current.resolve;
       var prevReject = self.current.reject;
       self.stopPolling();
       self.removeModal();
       var p = self.open(prevOpts);
-      // Промис прежнего вызова тоже резолвится при успехе новой сессии
       p.then(prevResolve, prevReject);
     });
 
@@ -614,7 +592,6 @@
   };
 
   /* ------------------------------------------------------------------ */
-  /* Авто-привязка к кнопкам с data-атрибутами                          */
   /* ------------------------------------------------------------------ */
 
   CheckoutWidget.prototype.bindDataButtons = function () {
@@ -632,27 +609,24 @@
           else if (amt) opts.amountObs = parseFloat(amt);
           if (btn.getAttribute("data-order-id")) opts.orderId = btn.getAttribute("data-order-id");
           if (btn.getAttribute("data-title")) opts.title = btn.getAttribute("data-title");
-          self.open(opts).catch(function () { /* ошибка показана в модалке */ });
+          self.open(opts).catch(function () {});
         });
       })(buttons[i]);
     }
   };
 
   /* ------------------------------------------------------------------ */
-  /* Публичный API                                                       */
   /* ------------------------------------------------------------------ */
 
   var instance = null;
 
   var api = {
     version: VERSION,
-    /** Открыть окно оплаты. Promise<invoice>, резолвится при paid. */
     open: function (opts) {
       if (!instance) instance = new CheckoutWidget(window.ObsidianCheckout || {});
       instance.bindDataButtons();
       return instance.open(opts || {});
     },
-    /** Создать инвойс без UI. */
     createInvoice: function (opts) {
       opts = opts || {};
       var gateway = validGateway(opts.gateway) ? opts.gateway.replace(/\/+$/, "")

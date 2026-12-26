@@ -1,16 +1,12 @@
-//! Хэширование. Используем BLAKE2 (из PLAN.md §2), не legacy CryptoNote-хэш.
 
 use blake2::{Blake2b512, Digest};
 
-/// Полный BLAKE2b-хэш (64 байта).
 pub fn blake2b(data: &[u8]) -> [u8; 64] {
     let mut h = Blake2b512::new();
     h.update(data);
     h.finalize().into()
 }
 
-/// 32-байтовый хэш (первая половина BLAKE2b-512).
-/// Основной хэш для key images, transcript-нот и прочего в цепи.
 pub fn hash32(data: &[u8]) -> [u8; 32] {
     let full = blake2b(data);
     let mut out = [0u8; 32];
@@ -18,7 +14,6 @@ pub fn hash32(data: &[u8]) -> [u8; 32] {
     out
 }
 
-/// Двойной хэш (как в Bitcoin/CryptoNote) — защита от length-extension/второго прообраза.
 pub fn hash32x2(data: &[u8]) -> [u8; 32] {
     hash32(&hash32(data))
 }
@@ -43,7 +38,6 @@ mod tests {
 
     #[test]
     fn hash32x2_differs_from_hash32() {
-        // Убеждаемся, что двойной хэш — не тождество.
         let single = hash32(b"data");
         let double = hash32x2(b"data");
         assert_ne!(single, double);

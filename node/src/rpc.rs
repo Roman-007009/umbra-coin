@@ -1,7 +1,5 @@
-//! JSON-RPC 2.0 поверх HTTP (SPEC §9). Методы: get_info, add_peer, submit_tx,
 //! send, get_balance, scan, get_txpool, mine_block.
 //!
-//! POST / с телом {"jsonrpc":"2.0","id":…,"method":…,"params":…}.
 
 use std::sync::{Arc, Mutex};
 
@@ -23,13 +21,11 @@ use wallet::scan::{balance, scan_account};
 use wallet::deposit;
 use wallet::send::DEFAULT_FEE_ATOMS;
 
-/// Состояние RPC: база + mempool + (опционально) ручка P2P.
 #[derive(Clone)]
 pub struct AppState {
     pub db: Arc<Db>,
     pub mempool: Arc<Mutex<Mempool>>,
     pub p2p: Option<P2pHandle>,
-    /// Мастер-секрет депозитных адресов (метод get_deposits_address).
     pub deposit_master: [u8; 64],
 }
 
@@ -79,7 +75,6 @@ async fn handle(State(state): State<AppState>, Json(req): Json<RpcRequest>) -> i
     (StatusCode::OK, Json(body))
 }
 
-/// add_peer {"addr": "/ip4/127.0.0.1/tcp/19001"} — подключиться к пиру.
 fn add_peer(state: &AppState, params: &Value, id: Value) -> Value {
     let addr = match params.get("addr").and_then(Value::as_str) {
         Some(a) => a,
@@ -106,14 +101,10 @@ fn add_peer(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// Ошибка JSON-RPC с кодом и сообщением.
 fn rpc_error(id: Value, code: i32, message: String) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
 
-/// get_deposits_address {"label": "<label>"} — детерминированный депозитный
-/// адрес для кастодиана (биржа, обменник). Метка: 1–64 символа
-/// [A-Za-z0-9-_.:]; один и тот же label всегда возвращает один и тот же адрес.
 fn get_deposits_address(state: &AppState, params: &Value, id: Value) -> Value {
     let label = match params.get("label").and_then(Value::as_str) {
         Some(l) => l,
@@ -140,11 +131,6 @@ fn get_deposits_address(state: &AppState, params: &Value, id: Value) -> Value {
                         "address": format!("{view}{spend}") } })
 }
 
-/// get_deposits_payments {"label": "<label>", "from_height": <u64, опц.>} —
-/// входящие платежи депозитного адреса: выходы, найденные сканом цепи по
-/// приватному аккаунту, выводимому из мастер-секрета НОДЫ (секреты не покидают
-/// узел). Для инвойс-монитора gateway: инкрементальный опрос с from_height.
-/// Возвращает только публичные данные: height/txid/out_idx/amount/spent.
 fn get_deposits_payments(state: &AppState, params: &Value, id: Value) -> Value {
     let label = match params.get("label").and_then(Value::as_str) {
         Some(l) => l,
@@ -211,7 +197,6 @@ fn get_deposits_payments(state: &AppState, params: &Value, id: Value) -> Value {
             } })
 }
 
-/// Текущее время в unix-секундах (для validate_tx).
 fn unix_now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -219,7 +204,6 @@ fn unix_now() -> u64 {
         .unwrap_or(0)
 }
 
-/// hex → байты; None — нечётная длина или не-hex символы.
 fn hex_decode(s: &str) -> Option<Vec<u8>> {
     if s.len() % 2 != 0 {
         return None;
@@ -229,12 +213,7 @@ fn hex_decode(s: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
-/// submit_tx {"tx": "<hex>"} — проверить транзакцию, положить в mempool и
-/// ретранслировать пирам (если P2P включён).
 ///
-/// Валидация — по правилам consensus для следующего блока (head.height+1);
-/// key image не должен быть потратен; вставка в mempool — с проверкой
-/// дубликатов txid/key image и лимита размера.
 fn submit_tx(state: &AppState, params: &Value, id: Value) -> Value {
     let tx_hex = match params.get("tx").and_then(Value::as_str) {
         Some(h) => h,
@@ -255,8 +234,6 @@ fn submit_tx(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// Валидация + mempool + ретрансляция: Ok(txid hex) или (код, сообщение).
-/// Общая цепочка проверок для submit_tx и send.
 fn accept_tx(state: &AppState, tx: &Transaction) -> std::result::Result<String, (i32, String)> {
     let head = match state.db.head() {
         Ok(Some(h)) => h,
@@ -273,14 +250,12 @@ fn accept_tx(state: &AppState, tx: &Transaction) -> std::result::Result<String, 
             Err(e) => return Err((-32000, format!("db: {e}"))),
         }
     }
-    // Вставка в mempool; при отказе (дубликат, переполнение) — ошибка -32000.
     {
         let mut mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
         if let Err(e) = mp.insert(tx) {
             return Err((-32000, format!("mempool отклонил tx: {e}")));
         }
     }
-    // Ретрансляция всем подключённым пирам (без ожидания).
     if let Some(handle) = &state.p2p {
         handle.broadcast_tx(tx.clone());
     }
@@ -288,10 +263,6 @@ fn accept_tx(state: &AppState, tx: &Transaction) -> std::result::Result<String, 
 }
 
 /// send {"secret": "<128 hex view||spend>", "address": "<128 hex view||spend>"
-///       или {"view":"<64 hex>","spend":"<64 hex>"},
-///       "amount": <атомы>, "fee": <атомы, необязательный>}
-/// — собрать tx от имени аккаунта (кольцевая выборка, stealth-выход, сдача)
-/// и принять её по той же цепочке, что и submit_tx.
 fn send(state: &AppState, params: &Value, id: Value) -> Value {
     let (priv_addr, _) = match scan_params(params) {
         Ok(v) => v,
@@ -323,7 +294,6 @@ fn send(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// Адрес получателя: hex-строка (128 символов = view||spend) или объект
 /// {"view": "<64 hex>", "spend": "<64 hex>"}.
 fn parse_recipient(params: &Value) -> std::result::Result<PublicAddress, String> {
     fn hex32(s: &str) -> std::result::Result<[u8; 32], String> {
@@ -356,7 +326,6 @@ fn parse_recipient(params: &Value) -> std::result::Result<PublicAddress, String>
     }
 }
 
-/// get_txpool — список txid, ожидающих включения в блок.
 fn get_txpool(state: &AppState, id: Value) -> Value {
     let mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
     let txids: Vec<Value> = mp
@@ -368,7 +337,6 @@ fn get_txpool(state: &AppState, id: Value) -> Value {
             "result": { "txs": txids, "count": txids.len() } })
 }
 
-/// Tx → JSON для explorer/RPC-вывода.
 fn tx_json(tx: &Transaction) -> Value {
     json!({
         "txid": hex_encode(&tx.txid()),
@@ -390,7 +358,6 @@ fn tx_json(tx: &Transaction) -> Value {
     })
 }
 
-/// Блок → JSON. `height: null`, если высота неизвестна; `txs` — только при with_txs.
 fn block_json(block: &consensus::block::Block, height: Option<u64>, with_txs: bool) -> Value {
     let mut v = json!({
         "id": hex_encode(&block.block_id()),
@@ -411,7 +378,6 @@ fn block_json(block: &consensus::block::Block, height: Option<u64>, with_txs: bo
     v
 }
 
-/// get_block {"height": N} или {"id": "<64 hex>"} — блок со списком tx.
 fn get_block(state: &AppState, params: &Value, id: Value) -> Value {
     if let Some(h) = params.get("height").and_then(Value::as_u64) {
         return match state.db.block_at(h) {
@@ -442,7 +408,6 @@ fn get_block(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// get_tx {"txid": "<64 hex>"} — транзакция.
 fn get_tx(state: &AppState, params: &Value, id: Value) -> Value {
     let txid_hex = match params.get("txid").and_then(Value::as_str) {
         Some(h) => h,
@@ -462,7 +427,6 @@ fn get_tx(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// get_recent_blocks {"limit": N (по умолчанию 10, максимум 50)} — сводки последних блоков.
 fn get_recent_blocks(state: &AppState, params: &Value, id: Value) -> Value {
     let limit = params.get("limit").and_then(Value::as_u64).unwrap_or(10).min(50) as usize;
     let head = match state.db.head() {
@@ -487,7 +451,6 @@ fn get_recent_blocks(state: &AppState, params: &Value, id: Value) -> Value {
             "result": { "blocks": blocks, "count": blocks.len() } })
 }
 
-/// get_utxo {"txid": "<64 hex>", "out_idx": N} — выход и статус траты.
 fn get_utxo(state: &AppState, params: &Value, id: Value) -> Value {
     let txid_hex = match params.get("txid").and_then(Value::as_str) {
         Some(h) => h,
@@ -518,8 +481,6 @@ fn get_utxo(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// scan {"secret": "<128 hex = view||spend>", "from": <высота, опц.>}
-/// — списки выходов аккаунта в цепи (одноразовый приватный ключ наружу не отдаём).
 fn scan(state: &AppState, params: &Value, id: Value) -> Value {
     let (priv_addr, from) = match scan_params(params) {
         Ok(v) => v,
@@ -553,8 +514,6 @@ fn scan(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// get_balance {"secret": "<128 hex>", "from": <высота, опц.>}
-/// — непотраченный баланс аккаунта в атомах (скан цепи + сумма unspent UTXO).
 fn get_balance(state: &AppState, params: &Value, id: Value) -> Value {
     let (priv_addr, from) = match scan_params(params) {
         Ok(v) => v,
@@ -570,8 +529,6 @@ fn get_balance(state: &AppState, params: &Value, id: Value) -> Value {
     }
 }
 
-/// Общие параметры scan/get_balance: секрет аккаунта (64 байта, каноничные
-/// скаляры) и высота начала скана (по умолчанию 0).
 fn scan_params(params: &Value) -> std::result::Result<(PrivateAddress, u64), String> {
     let secret_hex = params
         .get("secret")
@@ -590,9 +547,6 @@ fn scan_params(params: &Value) -> std::result::Result<(PrivateAddress, u64), Str
 }
 
 /// mine_block {"address": "<64 hex spend-pubkey | 128 hex view||spend>"} —
-/// майнинг следующего блока: упаковка из mempool, miner_tx с наградой
-/// (stealth-адрес → одноразовый выход, видимый скану кошелька), PoW,
-/// применение к цепи, удаление упакованных tx из mempool и рассылка пирам.
 fn mine_block(state: &AppState, params: &Value, id: Value) -> Value {
     let addr_hex = match params.get("address").and_then(Value::as_str) {
         Some(a) => a,
@@ -603,7 +557,6 @@ fn mine_block(state: &AppState, params: &Value, id: Value) -> Value {
         Err(msg) => return rpc_error(id, -32602, msg),
     };
 
-    // Майнинг (упаковка + PoW) под локом mempool, чтобы блок и удаление не разъезжались.
     let mined = {
         let mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
         match crate::miner::mine_block(&state.db, &mp, target, unix_now()) {
@@ -637,8 +590,6 @@ fn mine_block(state: &AppState, params: &Value, id: Value) -> Value {
     })
 }
 
-/// Разбор адреса майнинга: 32 байта hex (raw spend-pubkey) или 64 байта hex
-/// (view||spend — stealth-адрес).
 fn parse_mine_target(addr_hex: &str) -> std::result::Result<crate::miner::RewardTarget, String> {
     let bytes = hex_decode(addr_hex).ok_or("address: не hex".to_string())?;
     match bytes.len() {
@@ -648,7 +599,6 @@ fn parse_mine_target(addr_hex: &str) -> std::result::Result<crate::miner::Reward
             Ok(crate::miner::RewardTarget::Raw(pk))
         }
         64 => {
-            // Stealth-адрес: первая половина — view, вторая — spend.
             let mut view = [0u8; 32];
             let mut spend = [0u8; 32];
             view.copy_from_slice(&bytes[..32]);
@@ -661,8 +611,6 @@ fn parse_mine_target(addr_hex: &str) -> std::result::Result<crate::miner::Reward
     }
 }
 
-/// Локальный майнинг (флаг --mine узла): намайнить следующий блок с наградой
-/// на указанный адрес. Семантика та же, что у RPC-метода mine_block.
 pub fn mine_block_local(state: &AppState, addr_hex: &str) -> Result<u64, String> {
     let target = parse_mine_target(addr_hex)?;
     let mined = {
@@ -786,7 +734,6 @@ mod tests {
 
     #[test]
     fn deposits_address_matches_wallet_derivation() {
-        // Результат RPC должен совпадать с wallet::deposit::derive_deposit.
         let dir = tempfile::tempdir().unwrap();
         let db = Arc::new(Db::open(dir.path().join("rpc.redb")).unwrap());
         let st = state(db);
@@ -796,7 +743,6 @@ mod tests {
         assert_eq!(res["result"]["spend"], hex_encode(&expected.spend));
     }
 
-    /// Блок с stealth-платежом amount на депозитный адрес label (master=[0x42;64]).
     fn apply_deposit_payment(db: &Arc<Db>, label: &str, amount: u64) {
         let priv_addr = wallet::deposit::derive_deposit(&[0x42; 64], label);
         let stealth = crypto_core::stealth::create_stealth(&priv_addr.public(), &mut rand::rngs::OsRng)
@@ -843,7 +789,6 @@ mod tests {
         let r = &res["result"];
         assert_eq!(r["head_height"], 1);
         assert_eq!(r["received_atoms"], 2500);
-        // Адрес должен совпадать с get_deposits_address для того же label.
         let addr = get_deposits_address(&st, &json!({ "label": "inv-test" }), Value::Null);
         assert_eq!(r["address"], addr["result"]["address"]);
         let outs = r["outputs"].as_array().unwrap();
@@ -853,13 +798,11 @@ mod tests {
         assert_eq!(outs[0]["spent"], false);
         assert_eq!(outs[0]["txid"].as_str().unwrap().len(), 64);
 
-        // Инкрементальный повторный платёж: received_atoms складывается.
         apply_deposit_payment(&st.db, "inv-test", 700);
         let res2 = get_deposits_payments(&st, &json!({ "label": "inv-test" }), Value::Null);
         assert_eq!(res2["result"]["received_atoms"], 3200);
         assert_eq!(res2["result"]["outputs"].as_array().unwrap().len(), 2);
 
-        // Чужой label — пусто.
         let res3 = get_deposits_payments(&st, &json!({ "label": "other" }), Value::Null);
         assert_eq!(res3["result"]["received_atoms"], 0);
         assert_eq!(res3["result"]["outputs"].as_array().unwrap().len(), 0);
@@ -873,17 +816,14 @@ mod tests {
         apply_deposit_payment(&db, "inv-h", 1000);
         let st = state(db);
 
-        // from_height=2 пропускает блок с платежом (высота 1).
         let res = get_deposits_payments(&st, &json!({ "label": "inv-h", "from_height": 2 }), Value::Null);
         assert_eq!(res["result"]["received_atoms"], 0);
 
-        // from_height=0 и omit → видит платёж.
         let res = get_deposits_payments(&st, &json!({ "label": "inv-h", "from_height": 0 }), Value::Null);
         assert_eq!(res["result"]["received_atoms"], 1000);
         let res = get_deposits_payments(&st, &json!({ "label": "inv-h" }), Value::Null);
         assert_eq!(res["result"]["received_atoms"], 1000);
 
-        // Битые параметры.
         assert_eq!(get_deposits_payments(&st, &json!({}), Value::Null)["error"]["code"], -32602);
         assert_eq!(
             get_deposits_payments(&st, &json!({ "label": "has space" }), Value::Null)["error"]["code"],
@@ -894,7 +834,6 @@ mod tests {
             -32602
         );
 
-        // Пустая цепь → -32000.
         let dir2 = tempfile::tempdir().unwrap();
         let db2 = Arc::new(Db::open(dir2.path().join("rpc.redb")).unwrap());
         let st2 = state(db2);
@@ -923,11 +862,9 @@ mod tests {
         assert_eq!(info["head"]["height"], 0);
         assert_eq!(info["head"]["id"], hex_encode(&block.block_id()));
         assert_eq!(info["head"]["difficulty"], GENESIS_DIFFICULTY);
-        // miner-выход amount=0 всё равно попал в UTXO-set.
         assert_eq!(info["utxo_count"], 1);
     }
 
-    /// Детерминированный тестовый аккаунт: view=1, spend=2 (каноничные скаляры).
     fn test_account() -> (PrivateAddress, String) {
         let mut bytes = [0u8; 64];
         bytes[0] = 1;
@@ -936,8 +873,6 @@ mod tests {
         (priv_addr, hex_encode(&bytes))
     }
 
-    /// Генезис + блок с реальным stealth-выходом аккаунта (2000 ат.) и 15
-    /// «мусорными» выходами для полноты TLV-списка.
     fn apply_funding_block(db: &Arc<Db>) {
         let (priv_addr, _) = test_account();
         let stealth = crypto_core::stealth::create_stealth(&priv_addr.public(), &mut rand::rngs::OsRng)
@@ -982,8 +917,6 @@ mod tests {
         db.apply_block(&block).unwrap();
     }
 
-    /// Валидная по правилам consensus tx: 1 вход (2000 ат.), 1 выход (1990),
-    /// комиссия 10; каноничный ring и нулевая CLSAG-подпись (dev-режим).
     fn valid_tx() -> Transaction {
         Transaction {
             version: TX_VERSION,
@@ -1014,13 +947,10 @@ mod tests {
         assert_eq!(resp["result"]["txid"], hex_encode(&tx.txid()));
         assert_eq!(resp["result"]["accepted"], true);
 
-        // Мусор вместо hex.
         let resp = submit_tx(&st, &json!({ "tx": "zz" }), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
-        // Нет параметра tx.
         let resp = submit_tx(&st, &json!({}), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
-        // Битый tx (короткий «успех» парсера невозможен).
         let resp = submit_tx(&st, &json!({ "tx": hex_encode(&[1, 2, 3, 4]) }), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
     }
@@ -1043,7 +973,6 @@ mod tests {
         db.apply_block(&block).unwrap();
         let st = state(db);
 
-        // До отправки — mempool пуст.
         let resp = get_txpool(&st, Value::Null);
         assert_eq!(resp["result"]["count"], 0);
 
@@ -1051,12 +980,10 @@ mod tests {
         let resp = submit_tx(&st, &json!({ "tx": hex_encode(&tx.to_bytes()) }), Value::Null);
         assert_eq!(resp["result"]["accepted"], true);
 
-        // get_txpool видит txid.
         let resp = get_txpool(&st, Value::Null);
         assert_eq!(resp["result"]["count"], 1);
         assert_eq!(resp["result"]["txs"][0], hex_encode(&tx.txid()));
 
-        // Повторная отправка той же tx отклоняется mempool'ом (AlreadyKnown).
         let resp = submit_tx(&st, &json!({ "tx": hex_encode(&tx.to_bytes()) }), Value::Null);
         assert_eq!(resp["error"]["code"], -32000);
     }
@@ -1069,7 +996,6 @@ mod tests {
         apply_funding_block(&db);
         let st = state(db.clone());
         let (_, secret_hex) = test_account();
-        // Случайный получатель; funds уйдут на его stealth-выход.
         let recipient = PrivateAddress::generate(&mut rand::rngs::OsRng).public();
         let addr_hex = hex_encode(&[recipient.view, recipient.spend].concat());
 
@@ -1083,14 +1009,10 @@ mod tests {
         assert_eq!(resp["result"]["fee"], DEFAULT_FEE_ATOMS);
         let txid = resp["result"]["txid"].as_str().unwrap().to_string();
         assert_eq!(txid.len(), 64);
-        // Tx в mempool и в списке txpool.
         let resp = get_txpool(&st, Value::Null);
         assert_eq!(resp["result"]["count"], 1);
         assert_eq!(resp["result"]["txs"][0], txid);
 
-        // Объектная форма адреса тоже принимается (второй send — уже другой
-        // key image? нет: тот же выход → повторный key image; проверяем только
-        // парсинг адреса через ошибочный путь: пустой secret → -32602).
         let resp = send(
             &st,
             &json!({ "secret": "ff",
@@ -1112,7 +1034,6 @@ mod tests {
         let recipient = PrivateAddress::generate(&mut rand::rngs::OsRng).public();
         let addr_hex = hex_encode(&[recipient.view, recipient.spend].concat());
 
-        // Нулевой баланс → ошибка сборки tx (-32000).
         let pa2 = PrivateAddress::generate(&mut rand::rngs::OsRng);
         let secret2_hex = hex_encode(&pa2.to_secret_bytes());
         let resp = send(
@@ -1122,24 +1043,20 @@ mod tests {
         );
         assert_eq!(resp["error"]["code"], -32000, "неожиданный ответ: {resp}");
 
-        // Без amount → -32602.
         let resp = send(&st, &json!({ "secret": secret_hex, "address": addr_hex }), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
-        // Нулевой amount → -32602.
         let resp = send(
             &st,
             &json!({ "secret": secret_hex, "address": addr_hex, "amount": 0 }),
             Value::Null,
         );
         assert_eq!(resp["error"]["code"], -32602);
-        // Невалидный адрес → -32602.
         let resp = send(
             &st,
             &json!({ "secret": secret_hex, "address": "zz", "amount": 100 }),
             Value::Null,
         );
         assert_eq!(resp["error"]["code"], -32602);
-        // Короткий адрес → -32602.
         let resp = send(
             &st,
             &json!({ "secret": secret_hex, "address": "00", "amount": 100 }),
@@ -1167,15 +1084,12 @@ mod tests {
         let resp = get_balance(&st, &json!({ "secret": secret_hex }), Value::Null);
         assert_eq!(resp["result"]["balance"], 2000);
 
-        // Битый секрет → -32602.
         let resp = get_balance(&st, &json!({ "secret": "00" }), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
-        // Нет параметра secret → -32602.
         let resp = scan(&st, &json!({}), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
     }
 
-    /// spend-pubkey тестового аккаунта в hex для mine_block.
     fn test_spend_pubkey_hex() -> String {
         let (priv_addr, _) = test_account();
         hex_encode(&priv_addr.public().spend)
@@ -1192,11 +1106,9 @@ mod tests {
         let result = &resp["result"];
         assert!(resp.get("error").is_none(), "ошибка: {}", resp);
         assert_eq!(result["height"], 1);
-        // reward 3500 + комиссия 0 (mempool пуст).
         assert_eq!(result["reward_atoms"], 3500);
         assert_eq!(result["txs_packed"], 0);
         assert_eq!(result["block_id"].as_str().unwrap().len(), 64);
-        // Блок реально применён: head = 1, nonce сохранён.
         let head = db.head().unwrap().unwrap();
         assert_eq!(head.height, 1);
         assert_eq!(hex_encode(&head.id), result["block_id"].as_str().unwrap());
@@ -1209,7 +1121,6 @@ mod tests {
         db.apply_block(&genesis()).unwrap();
         let st = state(db);
 
-        // Кладём валидную tx в mempool напрямую.
         let tx = valid_tx();
         st.mempool.lock().unwrap().insert(&tx).unwrap();
 
@@ -1218,10 +1129,8 @@ mod tests {
         assert!(resp.get("error").is_none(), "ошибка: {}", resp);
         assert_eq!(result["height"], 1);
         assert_eq!(result["txs_packed"], 1);
-        // fee 10 учтена: reward 3500 + fee.
         assert_eq!(result["reward_atoms"], 3510);
         assert_eq!(result["fees_atoms"], 10);
-        // Упакованная tx удалена из mempool.
         assert_eq!(st.mempool.lock().unwrap().all().len(), 0);
     }
 
@@ -1232,13 +1141,10 @@ mod tests {
         db.apply_block(&genesis()).unwrap();
         let st = state(db);
 
-        // Нет адреса.
         let resp = mine_block(&st, &json!({}), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
-        // Короткий адрес.
         let resp = mine_block(&st, &json!({ "address": "00" }), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
-        // Не hex.
         let resp = mine_block(&st, &json!({ "address": "zz" }), Value::Null);
         assert_eq!(resp["error"]["code"], -32602);
     }
@@ -1250,7 +1156,6 @@ mod tests {
         db.apply_block(&genesis()).unwrap();
         let st = state(db);
 
-        // Депозитный адрес (128 hex = view||spend) — награда майнинга на него.
         let addr = wallet::deposit::derive_deposit(&[0x42; 64], "mine-e2e").public();
         let addr_hex = format!("{}{}", hex_encode(&addr.view), hex_encode(&addr.spend));
 
@@ -1258,7 +1163,6 @@ mod tests {
         assert!(resp.get("error").is_none(), "ошибка: {resp}");
         assert_eq!(resp["result"]["reward_atoms"], 3500);
 
-        // Награда видна скану кошелька через get_deposits_payments.
         let pay = get_deposits_payments(&st, &json!({ "label": "mine-e2e" }), Value::Null);
         assert!(pay.get("error").is_none(), "ошибка: {pay}");
         assert_eq!(pay["result"]["received_atoms"], 3500);
@@ -1268,7 +1172,6 @@ mod tests {
         assert_eq!(outs[0]["amount"], 3500);
         assert_eq!(outs[0]["spent"], false);
 
-        // Битый 64-байтовый адрес (spend y=2 — точки нет на кривой) → ошибка.
         let bad_hex = format!("{}{}{}", "ff".repeat(32), "02", "00".repeat(31));
         let resp2 = mine_block(&st, &json!({ "address": bad_hex }), Value::Null);
         assert!(resp2["error"].is_object(), "ожидали ошибку: {resp2}");

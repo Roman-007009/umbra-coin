@@ -1,34 +1,17 @@
 /*!
  * Obsidian Donate Widget v1.0.0
  * ------------------------------
- * Виджет «Donate» для приёма донатов в OBSD (CryptoNote-монета, 1 OBSD = 1 000 000 atoms).
  *
- * Подключение (один script-тег, без сборки и зависимостей):
  *
  *   <script>
  *     window.ObsidianDonate = {
  *       gateway: "https://ceet.fun:9443/obsidian/api", // public gateway (read-only RPC + /invoice)
- *       amountAtoms: 1000000,   // 1 OBSD; либо amountObs: 1; либо null = «любая сумма»
- *       confirmations: 1,       // подтверждений до статуса paid (1..100000)
- *       ttlSec: 3600,           // срок жизни инвойса (60..604800)
- *       lang: "ru",             // "ru" | "en" | undefined = авто
  *       onPaid: function (inv) {}, onOpen: function (inv) {}, onError: function (err) {}
  *     };
  *   </script>
  *   <script src="https://ceet.fun:9443/obsidian/widgets/obsidian-donate.js" defer></script>
  *
- * Как это работает:
- *   1. По клику виджет создаёт инвойс через публичный gateway: POST {gateway}/invoice.
- *   2. Gateway резервирует уникальный депозит-адрес на узле и отслеживает поступления.
- *   3. Виджет показывает адрес + QR (canvas) и опрашивает GET {gateway}/invoice/{id}
- *      до состояния paid / expired.
- *   4. Ключи инвойса (view/spend) браузеру не нужны и не используются; виджет
- *      работает без API-ключа. Для продакшена рекомендуется создавать инвойсы
- *      на сервере мерчанта (с X-API-Key) и встраивать в страницу только id.
  *
- * Безопасность: все динамические значения вставляются через textContent (без innerHTML),
- * gateway-URL валидируется (только http/https), polling останавливается на терминальных
- * состояниях и при закрытии модалки.
  */
 (function () {
   "use strict";
@@ -37,7 +20,6 @@
   var VERSION = "1.0.0";
 
   /* ------------------------------------------------------------------ */
-  /* Локализация                                                        */
   /* ------------------------------------------------------------------ */
 
   var I18N = {
@@ -108,20 +90,17 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Утилиты                                                             */
   /* ------------------------------------------------------------------ */
 
   function validGateway(u) {
     if (typeof u !== "string") return false;
     u = u.replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(u)) return false;
-    // запрещаем credentials в URL
     if (u.indexOf("://") > -1 && u.indexOf("@") > u.indexOf("://")) return false;
     return true;
   }
 
   function deriveQrScriptUrl(gateway) {
-    // {gateway} вида https://host/obsidian/api → https://host/obsidian/wallet/qrcode.js
     var base = gateway.replace(/\/(api|rpc)\/?$/i, "");
     return base + "/wallet/qrcode.js";
   }
@@ -180,7 +159,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* QR (canvas, только стабильное ядро qrcode-generator: getModuleCount/isDark) */
   /* ------------------------------------------------------------------ */
 
   var qrLoader = { promise: null };
@@ -228,7 +206,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Стили виджета                                                       */
   /* ------------------------------------------------------------------ */
 
   var CSS = [
@@ -266,7 +243,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Виджет                                                              */
   /* ------------------------------------------------------------------ */
 
   function DonateWidget(cfg) {
@@ -277,7 +253,7 @@
       : "https://ceet.fun:9443/obsidian/api";
     this.qrScriptUrl = this.cfg.qrScriptUrl || deriveQrScriptUrl(this.gateway);
     this.amountAtoms = normalizeAmount(this.cfg);
-    this.invoice = null;      // кэш текущего инвойса (pending переиспользуется)
+    this.invoice = null;
     this.pollTimer = null;
     this.modalEl = null;
     this.triggerEl = null;
@@ -293,7 +269,7 @@
     if (cfg && typeof cfg.amountObs === "number" && isFinite(cfg.amountObs) && cfg.amountObs > 0) {
       return Math.round(cfg.amountObs * ATOMS_PER_OBS);
     }
-    return null; // «любая сумма»
+    return null;
   }
 
   DonateWidget.prototype.bind = function () {
@@ -306,21 +282,16 @@
     btn.addEventListener("click", function () { self.open(); });
     this.triggerEl = btn;
 
-    // Авто-встраивание: <button data-obsidian-donate> или контейнер .obsidian-donate
     var targets = document.querySelectorAll("[data-obsidian-donate], .obsidian-donate");
     for (var i = 0; i < targets.length; i++) {
       var el = targets[i];
       el.textContent = "";
       el.appendChild(btn.cloneNode(true));
     }
-    // Кнопку вешаем и на сам триггер-узел (если он уже в DOM и не контейнер)
     var anchor = this.cfg.mount;
     if (anchor && anchor.appendChild) anchor.appendChild(btn);
     else if (targets.length === 0 && this.cfg.autoMount !== false) {
-      // если явного места нет — ничего не вставляем автоматически (чтобы не мешать),
-      // мерчант вызывает ObsidianDonate.pay() сам или использует data-атрибут.
     }
-    // Перевешиваем слушатели на клонированных кнопках
     var clones = document.querySelectorAll(".obsd-dn-trigger");
     for (var j = 0; j < clones.length; j++) {
       (function (c) { c.addEventListener("click", function () { self.open(); }); })(clones[j]);
@@ -328,13 +299,12 @@
   };
 
   DonateWidget.prototype.open = function () {
-    if (this.modalEl) return; // уже открыт
+    if (this.modalEl) return;
     var self = this;
     this.buildModal();
     if (typeof this.cfg.onOpen === "function") {
       try { this.cfg.onOpen(this.invoice); } catch (e) { /* noop */ }
     }
-    // Переиспользуем живой инвойс
     if (this.invoice && this.invoice.state === "pending") {
       this.renderState("pending");
       this.startPolling();
@@ -450,7 +420,6 @@
       actionBtn: actionBtn, dot: dot, statusText: statusText, hint: hint
     };
 
-    // QR-библиотека грузится лениво; при неудаче — текстовый фолбэк
     var selfQr = this;
     ensureQrLibrary(this.qrScriptUrl).then(function (qrlib) {
       if (!selfQr.invoice || !selfQr.modalEl) return;
@@ -583,7 +552,6 @@
           self.renderState("expired");
           return;
         }
-        // pending → продолжаем
         self.pollTimer = setTimeout(tick, 3000);
       }).catch(function () {
         self.errorStreak++;
@@ -611,7 +579,6 @@
   };
 
   /* ------------------------------------------------------------------ */
-  /* Публичный API                                                       */
   /* ------------------------------------------------------------------ */
 
   function clampInt(v, def, min, max) {
@@ -623,13 +590,11 @@
 
   var api = {
     version: VERSION,
-    /** Открыть окно доната программно. */
     pay: function () {
       if (!instance) instance = new DonateWidget(window.ObsidianDonate || {});
       instance.open();
       return instance;
     },
-    /** Создать инвойс без UI (для отладки/серверных сценариев в браузере). */
     createInvoice: function (opts) {
       var w = instance || (instance = new DonateWidget(opts || {}));
       var prev = w.amountAtoms;
@@ -649,7 +614,6 @@
 
   window.ObsidianDonateWidget = api;
 
-  // Автостарт при наличии конфигурации
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       if (window.ObsidianDonate || document.querySelector("[data-obsidian-donate], .obsidian-donate")) {

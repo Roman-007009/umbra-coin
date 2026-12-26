@@ -1,11 +1,8 @@
-//! Каноничный wire-протокол: encode/decode сообщений + фрейминг длиной.
 
 use crate::{Error, Result};
 
-/// Максимальный размер payload одного сообщения (блок ≤ 1 MB, запас на заголовки).
 pub const MAX_MSG_BYTES: usize = 4 * 1024 * 1024;
 
-// Теги сообщений.
 const TAG_GET_INFO: u8 = 0x01;
 const TAG_INFO: u8 = 0x02;
 const TAG_GET_BLOCKS: u8 = 0x03;
@@ -17,26 +14,17 @@ const TAG_NEW_TX: u8 = 0x08;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Message {
-    /// Запрос состояния головы цепи пира.
     GetInfo,
-    /// Ответ на GetInfo.
     Info { height: u64, head_id: [u8; 32] },
-    /// Запрос блоков с высоты start (включительно), не более count.
     GetBlocks { start: u64, count: u64 },
-    /// Ответ: сериализованные блоки подряд.
     Blocks(Vec<Vec<u8>>),
-    /// Newly mined/forwarded блок (сериализованный).
     NewBlock(Vec<u8>),
-    /// Запрос tx по txid.
     GetTx([u8; 32]),
-    /// Ответ: сериализованная tx.
     Tx(Vec<u8>),
-    /// Новая tx от пира (сериализованная).
     NewTx(Vec<u8>),
 }
 
 impl Message {
-    /// Сериализовать сообщение в payload (без префикса длины).
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::new();
         match self {
@@ -82,7 +70,6 @@ impl Message {
         out
     }
 
-    /// Распарсить payload сообщения.
     pub fn decode(buf: &[u8]) -> Result<Message> {
         let (&tag, rest) = buf.split_first().ok_or(Error::Invalid("пустое сообщение"))?;
         Ok(match tag {
@@ -134,13 +121,12 @@ impl Message {
                 Message::NewTx(blob)
             }
             other => {
-                let _ = other; // тег уже в сообщении; статический текст для &'static str
+                let _ = other;
                 return Err(Error::Invalid("неизвестный тег сообщения"));
             }
         })
     }
 
-    /// Закодировать сообщение с фреймингом: u32 LE длина + payload.
     pub fn encode_framed(&self) -> Vec<u8> {
         let payload = self.encode();
         assert!(payload.len() <= MAX_MSG_BYTES);
@@ -166,7 +152,6 @@ fn take_32(buf: &[u8]) -> Result<([u8; 32], &[u8])> {
     Ok((a.try_into().unwrap(), rest))
 }
 
-/// Length-prefixed blob; проверяет лимит и остаток буфера.
 fn take_len_prefixed(buf: &[u8]) -> Result<(Vec<u8>, &[u8])> {
     let (len, rest) = take_u32(buf)?;
     let len = len as usize;
@@ -229,19 +214,14 @@ mod tests {
 
     #[test]
     fn decode_rejects_garbage() {
-        // Пустое сообщение.
         assert!(matches!(Message::decode(&[]), Err(Error::Invalid(_))));
-        // Неизвестный тег.
         assert!(matches!(Message::decode(&[0xFF]), Err(Error::Invalid(_))));
-        // Обрезанный Info.
         assert!(Message::decode(&[TAG_INFO, 0]).is_err());
-        // Лишние байты.
         assert!(matches!(
             Message::decode(&Message::GetInfo.encode()[..]).map(|_| ())
                 .and_then(|_| Message::decode(&[TAG_GET_INFO, 0x00]).map(|_| ())),
             Err(Error::Invalid(_))
         ));
-        // Blob длиннее остатка.
         let mut bad = vec![TAG_NEW_BLOCK];
         bad.extend_from_slice(&1000u32.to_le_bytes());
         assert!(matches!(Message::decode(&bad), Err(Error::Invalid(_))));

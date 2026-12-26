@@ -1,4 +1,3 @@
-// Smoke-тест JS SDK в Node: mock fetch, проверка RPC-потока и webhook-подписи.
 const crypto = require("crypto");
 const path = require("path");
 const { create } = require(path.join("D:", "newcoin", "site", "sdk", "js", "obsidian-sdk.js"));
@@ -15,7 +14,6 @@ async function mockFetch(url, opts) {
     if (body.method === "boom") return { ok: true, text: async () => JSON.stringify({ jsonrpc: "2.0", id: body.id, error: { code: -32000, message: "внутренняя" } }) };
     return { ok: true, text: async () => JSON.stringify({ jsonrpc: "2.0", id: body.id, result: null }) };
   }
-  // REST инвойс
   if (url.includes("/invoice")) {
     return { ok: true, text: async () => JSON.stringify({ id: "inv_" + "cd".repeat(12), state: "pending", address: "ef".repeat(64), amount_atoms: 1000, view_key: "11".repeat(32), spend_key: "22".repeat(32), check_url: "/invoice/x" }) };
   }
@@ -32,12 +30,10 @@ async function mockFetch(url, opts) {
   if (tx.txid.length !== 64) throw new Error("send");
   const inv = await client.createInvoice({ amountAtoms: 1000, label: "shop-1" });
   if (!inv.id.startsWith("inv_")) throw new Error("createInvoice");
-  // RPC error должен стать исключением
   let threw = false;
   try { await client.call("boom"); } catch (e) { threw = true; if (e.code !== "rpc") throw new Error("code=" + e.code); }
   if (!threw) throw new Error("rpc error not thrown");
 
-  // Webhook: подпись по образцу шлюза (sha256=<hex>)
   const secret = "topsecret";
   const body = JSON.stringify({ event: "invoice_paid", invoice: inv.id, state: "paid" });
   const sig = "sha256=" + crypto.createHmac("sha256", secret).update(body).digest("hex");

@@ -34,7 +34,6 @@ async fn main() {
     };
     let app = proxy::router(state.clone());
 
-    // Периодическая очистка устаревших записей rate-limit.
     let limiter = state.limiter.clone();
     tokio::spawn(async move {
         loop {
@@ -43,7 +42,6 @@ async fn main() {
         }
     });
 
-    // Диспетчер вебхуков — только если подписчики настроены.
     if !cfg.webhooks.is_empty() {
         let wcfg = cfg.clone();
         let http = state.http.clone();
@@ -51,7 +49,6 @@ async fn main() {
         tokio::spawn(async move { gateway::webhooks::run(wcfg, http, tracker).await });
     }
 
-    // Монитор инвойсов: опрос pending-платежей, callback'и, истечение TTL.
     {
         let icfg = cfg.clone();
         let http = state.http.clone();

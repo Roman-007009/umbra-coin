@@ -1,4 +1,3 @@
-//! Блок v1 (SPEC §4): header, miner_tx, каноническая сериализация, block_id.
 
 use crypto_core::hash::hash32x2;
 
@@ -6,24 +5,17 @@ use crate::constants::BLOCK_VERSION;
 use crate::error::{Error, Result};
 use crate::tx::Transaction;
 
-/// Заголовок блока (SPEC §4.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockHeader {
     pub version: u8,
-    /// hash32x2 заголовка предыдущего блока (genesis → 32 нуля).
     pub prev_hash: [u8; 32],
-    /// Меркл-рут txid (miner_tx — лист 0).
     pub merkle_root: [u8; 32],
-    /// Unix time, секунды.
     pub timestamp: u64,
-    /// Сложность (SPEC §6).
     pub difficulty: u64,
-    /// Nonce RandomX (8 байт).
     pub nonce: [u8; 8],
 }
 
 impl BlockHeader {
-    /// Каноническая сериализация: 1 + 32 + 32 + 8 + 8 + 8 = 89 байт.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(89);
         out.push(self.version);
@@ -55,11 +47,9 @@ impl BlockHeader {
     }
 }
 
-/// Полный блок (SPEC §4).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
     pub header: BlockHeader,
-    /// Первая tx — miner (coinbase), SPEC §4.2.
     pub miner_tx: Transaction,
     pub txs: Vec<Transaction>,
 }
@@ -70,19 +60,16 @@ impl Block {
         hash32x2(&self.header.to_bytes())
     }
 
-    /// Все txid в порядке для меркл-дерева: miner_tx + txs.
     pub fn leaf_txids(&self) -> Vec<[u8; 32]> {
         let mut v = vec![self.miner_tx.txid()];
         v.extend(self.txs.iter().map(|t| t.txid()));
         v
     }
 
-    /// Σ комиссий всех tx кроме miner.
     pub fn total_fees(&self) -> u64 {
         self.txs.iter().map(|t| t.fee).try_fold(0u64, |a, f| a.checked_add(f)).unwrap_or(u64::MAX)
     }
 
-    /// Каноническая сериализация: header || miner_tx || count txs || txs.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = self.header.to_bytes();
         out.extend_from_slice(&self.miner_tx.to_bytes().len().to_le_bytes());

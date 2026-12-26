@@ -1,15 +1,5 @@
-//! Скрытые (stealth) адреса и key images — CryptoNote-схема на curve25519-dalek.
 //!
-//! Схема (SPEC §5):
-//! - Адрес получателя: `(A, B)`, где `A = a·G` (view), `B = b·G` (spend).
-//! - Плательщик: случайное `r`, `R = r·G`, общий секрет `shared = r·A`.
-//!   Скрытый адрес `P = Hs(shared)·G + B`, `view_tag = hash32(shared)[0]`.
-//! - Получатель (знает `a`, `b`): `shared' = a·R`, сверяет view_tag,
-//!   одноразовый секрет `x = Hs(shared') + b`, при этом `x·G = P`.
-//! - Key image траты: `KI = x·Hp(P)`, где `Hp(P) = Hs(P)·G`.
 //!
-//! Все хэш-в обёртки domain-separated (теги `Hs/Hp/VT`), чтобы один и тот же
-//! хэш никогда не использовался в двух ролях.
 
 use curve25519_dalek::{
     constants,
@@ -20,7 +10,6 @@ use rand::RngCore;
 
 use crate::hash::hash32;
 
-/// Domain-separation теги (менять нельзя — часть consensus-формата).
 const HS_TAG: &[u8] = b"OBSD/stealth/Hs/v1:";
 const HP_TAG: &[u8] = b"OBSD/stealth/Hp/v1:";
 const VT_TAG: &[u8] = b"OBSD/stealth/vt/v1:";
@@ -29,7 +18,6 @@ fn generator() -> EdwardsPoint {
     constants::ED25519_BASEPOINT_POINT
 }
 
-/// Domain-separated склейка `tag || data`: один хэш никогда не нужен в двух ролях.
 fn tagged(tag: &[u8], data: &[u8]) -> Vec<u8> {
     let mut v = Vec::with_capacity(tag.len() + data.len());
     v.extend_from_slice(tag);
@@ -37,22 +25,18 @@ fn tagged(tag: &[u8], data: &[u8]) -> Vec<u8> {
     v
 }
 
-/// Хэш → скаляр (Hs).
 fn hash_to_scalar(data: &[u8]) -> Scalar {
     Scalar::from_bytes_mod_order(hash32(data))
 }
 
-/// Хэш → точка цепи (Hp): `Hs(data)·G`.
 fn hash_to_point(data: &[u8]) -> EdwardsPoint {
     &generator() * &hash_to_scalar(data)
 }
 
-/// Декомпрессия точки из 32 байт (None — не валидная точка кривой).
 fn decompress(bytes: &[u8; 32]) -> Option<EdwardsPoint> {
     CompressedEdwardsY(*bytes).decompress()
 }
 
-/// Публичный адрес получателя: `(A, B)` — view и spend публичные точки.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PublicAddress {
     /// `A = a·G` (view public).
@@ -61,8 +45,6 @@ pub struct PublicAddress {
     pub spend: [u8; 32],
 }
 
-/// Приватный адрес: секреты `a` (view) и `b` (spend).
-/// Debug намеренно маскирует секреты — их нельзя логировать.
 #[derive(Clone, Copy)]
 pub struct PrivateAddress {
     view: Scalar,
@@ -76,24 +58,19 @@ impl core::fmt::Debug for PrivateAddress {
 }
 
 impl PrivateAddress {
-    /// Генерация из криптостойкого ГСЧ.
     pub fn generate(rng: &mut impl RngCore) -> Self {
         let mut seed = [0u8; 64];
         rng.fill_bytes(&mut seed);
         Self::from_seed(&seed)
     }
 
-    /// Детерминированный вывод из фиксированных 64 байт семя (BIP39-PBKDF2,
-    /// импорт кошелька). Та же деривация, что и в `generate`:
     /// view = Hs(seed[0..32]), spend = Hs(seed[32..64]).
-    /// Вызов обязан держать `seed` в секрете — из него выводимы ключи.
     pub fn from_seed(seed: &[u8; 64]) -> Self {
         let view = hash_to_scalar(&tagged(HS_TAG, &seed[..32]));
         let spend = hash_to_scalar(&tagged(HS_TAG, &seed[32..]));
         Self { view, spend }
     }
 
-    /// Публичный адрес `(A, B)`.
     pub fn public(&self) -> PublicAddress {
         PublicAddress {
             view: (&generator() * &self.view).compress().to_bytes(),
@@ -101,17 +78,14 @@ impl PrivateAddress {
         }
     }
 
-    /// Секретный view-ключ (для скана входящих).
     pub fn view_secret(&self) -> Scalar {
         self.view
     }
 
-    /// Секретный spend-ключ.
     pub fn spend_secret(&self) -> Scalar {
         self.spend
     }
 
-    /// Канонические байты секретов (view || spend) — для персистентности кошелька.
     pub fn to_secret_bytes(&self) -> [u8; 64] {
         let mut out = [0u8; 64];
         out[..32].copy_from_slice(&self.view.to_bytes());
@@ -119,9 +93,7 @@ impl PrivateAddress {
         out
     }
 
-    /// Восстановление из 64 байт (view || spend); None — если скаляры не каноничны.
     pub fn from_secret_bytes(bytes: &[u8; 64]) -> Option<Self> {
-        // Длина гарантирована типом, поэтому try_into не может провалиться.
         let view_bytes: [u8; 32] = bytes[..32].try_into().unwrap();
         let spend_bytes: [u8; 32] = bytes[32..].try_into().unwrap();
         let view = Scalar::from_canonical_bytes(view_bytes).into_option()?;
@@ -130,18 +102,13 @@ impl PrivateAddress {
     }
 }
 
-/// Результат генерации плательщиком одноразового адреса.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StealthOutput {
-    /// Скрытый адрес `P` (получателем не публикуется; живёт в tx output).
     pub stealth_public: [u8; 32],
-    /// `view_tag` — 1 байт для быстрого отсева чужих выходов при скане.
     pub view_tag: u8,
-    /// `R = r·G` — публичные координаты одноразового ключа (в tx).
     pub r_public: [u8; 32],
 }
 
-/// Плательщик: создаёт скрытый адрес на одноразовом ключе `r`.
 pub fn create_stealth(addr: &PublicAddress, rng: &mut impl RngCore) -> Option<StealthOutput> {
     let a = decompress(&addr.view)?;
     let b = decompress(&addr.spend)?;
@@ -164,17 +131,12 @@ pub fn create_stealth(addr: &PublicAddress, rng: &mut impl RngCore) -> Option<St
     })
 }
 
-/// Результат скана получателем.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScanHit {
-    /// Скрытый адрес, которому принадлежит выход.
     pub stealth_public: [u8; 32],
-    /// Одноразовый приватный ключ `x` (x·G = P) — для траты.
     pub one_time_private: Scalar,
 }
 
-/// Получатель: проверяет выход `(stealth_public, r_public)` на принадлежность
-/// себе. `view_tag` сверяется до тяжёлой арифметики (быстрый скан).
 pub fn scan_output(
     view_tag: u8,
     expected_tag: u8,
@@ -193,7 +155,6 @@ pub fn scan_output(
     let hs = hash_to_scalar(&tagged(HS_TAG, &shared_bytes));
     let p = &hash_to_point(&tagged(HS_TAG, &shared_bytes));
 
-    // Проверка: Hs(shared)·G + B == P, где B = spend_secret·G.
     let expected = p + &(&generator() * spend_secret);
     let target = decompress(stealth_public)?;
     if expected.compress().to_bytes() != target.compress().to_bytes() {
@@ -206,16 +167,12 @@ pub fn scan_output(
     })
 }
 
-/// Key image: `KI = x·Hp(P)` — уникален для выхода, блокирует двойную трату,
-/// не раскрывая, какой выход настоящий.
 pub fn key_image(one_time_private: &Scalar, stealth_public: &[u8; 32]) -> Option<[u8; 32]> {
     let p = decompress(stealth_public)?;
     let hp = hash_to_point(&tagged(HP_TAG, &p.compress().to_bytes()));
     Some((&hp * one_time_private).compress().to_bytes())
 }
 
-/// Быстрый фильтр для скана: view_tag, который ожидается для (view_secret, r_public).
-/// Считается до тяжёлой арифметики: тег выхода не совпал — выход чужой.
 pub fn expected_view_tag(view_secret: &Scalar, r_public: &[u8; 32]) -> Option<u8> {
     let big_r = decompress(r_public)?;
     let shared = &big_r * view_secret;
@@ -240,7 +197,6 @@ mod tests {
         let (_, recv_pub) = pair(&mut rng);
         let out = create_stealth(&recv_pub, &mut rng).unwrap();
 
-        // Любой заведомо чужой tag → выход отсеивается до тяжёлой арифметики.
         let bogus_tag = out.view_tag ^ 0xFF;
         let hit = scan_output(
             bogus_tag,
@@ -259,7 +215,6 @@ mod tests {
         let (recv, recv_pub) = pair(&mut rng);
         let out = create_stealth(&recv_pub, &mut rng).unwrap();
 
-        // Получатель вычисляет свой tag из R и своего view-секрета.
         let big_r = decompress(&out.r_public).unwrap();
         let shared = &big_r * &recv.view_secret();
         let expected_tag = hash32(&tagged(VT_TAG, &shared.compress().to_bytes()))[0];
@@ -274,7 +229,6 @@ mod tests {
         )
         .expect("получатель должен найти свой выход");
 
-        // x·G == P — одноразовый ключ действительно открывает скрытый адрес.
         let xg = (&generator() * &hit.one_time_private).compress().to_bytes();
         assert_eq!(xg, out.stealth_public);
     }
@@ -332,8 +286,6 @@ mod tests {
 
     #[test]
     fn invalid_public_point_rejected() {
-        // Внимание: все-нулевые байты — валидная точка 2-кручения (Y=0),
-        // поэтому ищем заведомо невалидное кодирование перебором.
         let mut bad = None;
         for i in 0u8..=255 {
             let mut bytes = [0u8; 32];

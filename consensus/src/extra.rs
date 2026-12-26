@@ -1,13 +1,8 @@
-//! Extra field (SPEC §3.4) — TLV-раскладка, фиксируется в Fase 2.
 //!
-//! Формат: последовательность записей `[tag: u8][len: u16 LE][payload: len байт]`.
-//! Обязательно для любой tx с выходами: `TAG_EPHEMERAL_PUBKEY` (R = r·G, 32 байта).
-//! Опционально: `TAG_SENDER_PUBKEY` (32 байта, recovery/верификация).
 
 pub const TAG_EPHEMERAL_PUBKEY: u8 = 0x01;
 pub const TAG_SENDER_PUBKEY: u8 = 0x02;
 
-/// Собрать TLV-запись.
 pub fn tlv(tag: u8, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(3 + payload.len());
     out.push(tag);
@@ -16,7 +11,6 @@ pub fn tlv(tag: u8, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Разобрать extra на (tag, payload). Неизвестные теги пропускаются (версионируемость).
 pub fn parse(bytes: &[u8]) -> crate::error::Result<Vec<(u8, Vec<u8>)>> {
     let mut out = Vec::new();
     let mut i = 0usize;
@@ -36,7 +30,6 @@ pub fn parse(bytes: &[u8]) -> crate::error::Result<Vec<(u8, Vec<u8>)>> {
     Ok(out)
 }
 
-/// Есть ли в extra эфемерный публичный ключ R длиной 32 байта.
 pub fn has_ephemeral_pubkey(bytes: &[u8]) -> crate::error::Result<bool> {
     Ok(parse(bytes)?
         .into_iter()

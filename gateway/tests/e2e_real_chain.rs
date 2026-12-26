@@ -1,11 +1,4 @@
-//! E2E-тест на реальной цепи (ROADMAP 6.5):
-//! реальная транзакция → майнинг блока → видимость в explorer-вызовках RPC
-//! → webhook-колбэк с корректной HMAC-подписью.
 //!
-//! В отличие от gateway_e2e.rs (там нодmock), здесь поднимается НСТОЯЩАЯ нода:
-//! genesis + 20 блоков финансирования аккаунта-отправителя, затем реальный
-//! invoice через gateway, реальная подпись stealth-транзакции кошельком,
-//! submit_tx → mine_block → poll_once → колбэк.
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -35,15 +28,11 @@ use storage::Db;
 use wallet::account::Account;
 
 const KEY: &str = "e2e-key-0123456789abcdef";
-/// Сколько блоков майнить, чтобы набить баланс отправителю.
 const FUND_BLOCKS: u64 = 20;
-/// Сумма invoice в атомах.
 const PAY_AMOUNT: u64 = 7;
-/// Комиссия, которую платит отправитель.
 const TX_FEE: u64 = 10;
 
 // ---------------------------------------------------------------------------
-// hex-хелперы (в workspace публичных нет)
 // ---------------------------------------------------------------------------
 
 fn to_hex(bytes: &[u8]) -> String {
@@ -57,7 +46,6 @@ fn from_hex(s: &str) -> Vec<u8> {
 }
 
 // ---------------------------------------------------------------------------
-// Генезис-блок (тот же паттерн, что в node/tests/two_nodes_mine_relay.rs)
 // ---------------------------------------------------------------------------
 
 fn genesis_block() -> Block {
@@ -88,7 +76,6 @@ fn genesis_block() -> Block {
 }
 
 // ---------------------------------------------------------------------------
-// Нода: реальный RPC поверх общей БД и mempula
 // ---------------------------------------------------------------------------
 
 async fn start_node(db: Arc<Db>, mempool: Arc<Mutex<Mempool>>) -> String {
@@ -107,7 +94,6 @@ async fn start_node(db: Arc<Db>, mempool: Arc<Mutex<Mempool>>) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// Приёмник колбэков: складывает заголовки и тело в общий sink
 // ---------------------------------------------------------------------------
 
 type Sink = Arc<Mutex<Vec<(HeaderMap, String)>>>;
@@ -133,7 +119,6 @@ async fn start_callback_receiver() -> (String, Sink) {
 }
 
 // ---------------------------------------------------------------------------
-// Gateway: конфиг с разрешёнными методами и локальными колбэками
 // ---------------------------------------------------------------------------
 
 fn gateway_cfg(upstream: String) -> Config {
@@ -193,12 +178,10 @@ async fn rpc_call(gw: &str, body: Value) -> Value {
 }
 
 // ---------------------------------------------------------------------------
-// Сам тест
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
 async fn real_tx_appears_in_explorer_and_fires_webhook() {
-    // --- 1. Настоящая цепь: genesis + FUND_BLOCKS блоков на аккаунт A --------
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(Db::open(dir.path().join("chain.redb")).unwrap());
     db.apply_block(&genesis_block()).unwrap();
@@ -220,7 +203,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
             .remove_txs(&mined.packed_txs);
     }
 
-    // Баланс отправителя покрывает сумму + комиссию.
     let outputs = wallet::scan::scan_account(&db, a.private(), 0).unwrap();
     let balance = wallet::scan::balance(&db, &outputs).unwrap();
     assert!(
@@ -228,12 +210,10 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
         "баланс отправителя {balance} < {PAY_AMOUNT}+{TX_FEE}"
     );
 
-    // --- 2. Поднимаем ноду, gateway и приёмник колбэков ---------------------
     let node_url = start_node(Arc::clone(&db), Arc::clone(&mempool)).await;
     let (callback_url, sink) = start_callback_receiver().await;
     let (gw, st) = serve_gateway(gateway_cfg(node_url)).await;
 
-    // --- 3. Анонимный invoice через gateway ---------------------------------
     let http = reqwest::Client::new();
     let resp = http
         .post(format!("{gw}invoice"))
@@ -255,7 +235,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
         .expect("callback_secret")
         .to_string();
 
-    // --- 4. Реальная транзакция: строим кошельком и отправляем --------------
     let addr_bytes = from_hex(&address_hex);
     assert_eq!(addr_bytes.len(), 64, "адрес депозита = view||spend");
     let recipient = PublicAddress {
@@ -281,7 +260,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
     assert_eq!(result["accepted"], true, "submit_tx отклонён");
     let txid = result["txid"].as_str().expect("txid").to_string();
 
-    // --- 5. Транзакция видна в mempool ноды (через gateway) -----------------
     let pool = rpc_call(&gw, json!({
         "jsonrpc": "2.0", "id": 2, "method": "get_txpool", "params": {}
     }))
@@ -292,9 +270,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
         "tx не в mempool: {pool}"
     );
 
-    // --- 6. Майнинг блока через RPC: транзакция упакована -------------------
-    // Майним на адрес отправителя (иначе награда блока тоже упадёт на депозит
-    // и засчитается как «оплата» invoice).
     let miner_hex = to_hex(&[a.address().view, a.address().spend].concat());
     let mined = rpc_call(&gw, json!({
         "jsonrpc": "2.0", "id": 3, "method": "mine_block",
@@ -304,7 +279,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
     assert_eq!(mined["height"], FUND_BLOCKS + 1, "высота блока");
     assert_eq!(mined["txs_packed"], 1, "в блоке должна быть наша tx");
 
-    // --- 7. Explorer-видимость: get_tx и get_recent_blocks ------------------
     let tx_view = rpc_call(&gw, json!({
         "jsonrpc": "2.0", "id": 4, "method": "get_tx",
         "params": { "txid": txid }
@@ -333,7 +307,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
         "свежий блок не виден: {recent}"
     );
 
-    // --- 8. Детерминированный poll_once: invoice становится paid -----------
     gateway::invoices::poll_once(&st.cfg, &st.http, &st.invoices).await;
 
     let paid: Value = http
@@ -347,7 +320,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
     assert_eq!(paid["state"], "paid", "invoice не paid: {paid}");
     assert_eq!(paid["received_atoms"], PAY_AMOUNT);
 
-    // --- 9. Webhook-колбэк приходит с валидной HMAC-подписью ----------------
     let deadline = Instant::now() + Duration::from_secs(10);
     let captured = loop {
         let snap = sink.lock().unwrap().clone();
@@ -377,7 +349,6 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
     assert_eq!(payload["id"], invoice_id);
     assert_eq!(payload["received_atoms"], PAY_AMOUNT);
 
-    // --- 10. Повторный poll_once не плодит дублей ---------------------------
     gateway::invoices::poll_once(&st.cfg, &st.http, &st.invoices).await;
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert_eq!(

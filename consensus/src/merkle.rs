@@ -1,11 +1,7 @@
-//! Меркл-дерево txid (SPEC §4.3).
 //!
-//! Листья = txid в порядке вхождения в блок (miner_tx — лист 0).
-//! Узел = hash32(left || right). Нечётный уровень — последний дублируется.
 
 use crypto_core::hash::hash32;
 
-/// Меркл-рут из списка листьев. Пустой список → нулевой рут (невозможный блок).
 pub fn merkle_root(leaves: &[[u8; 32]]) -> [u8; 32] {
     if leaves.is_empty() {
         return [0u8; 32];
@@ -53,8 +49,6 @@ mod tests {
         let a = [1u8; 32];
         let b = [2u8; 32];
         let c = [3u8; 32];
-        // (b||b) на верхнем уровне вместе с hash32(a||b)? Нет: порядок —
-        // уровень 1: hash32(a||b), hash32(c||c) → уровень 2: hash32(х||х).
         let mut ab = Vec::new();
         ab.extend_from_slice(&a);
         ab.extend_from_slice(&b);

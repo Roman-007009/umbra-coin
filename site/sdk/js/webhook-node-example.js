@@ -1,18 +1,12 @@
-// Пример приёма webhook-уведомлений Obsidian на Node.js (Express).
 //
-// 1. При создании инвойса сохраните callback_secret (он возвращается ОДИН раз).
-// 2. Примите POST на ваш callback_url, проверьте подпись и обработайте событие.
 //
-// Запуск: npm i express raw-body && node webhook-node-example.js
 
 const express = require("express");
 const crypto = require("crypto");
 
 const app = express();
-// ВАЖНО: raw-тело нужно для проверки подписи — парсите JSON ПОСЛЕ проверки.
 app.use("/hook", express.raw({ type: "application/json" }));
 
-// Секреты: по одному на каждый подписанный вебхук.
 const SECRET = process.env.OBSIDIAN_WEBHOOK_SECRET || "change-me";
 
 function timingSafeEqual(a, b) {
@@ -35,7 +29,6 @@ app.post("/hook", (req, res) => {
     console.warn("[hook] невалидная подпись, отклонено");
     return res.status(401).send("bad signature");
   }
-  // Защита от replay: заголовок X-Obsidian-Timestamp (unix), допуск 5 минут.
   const ts = Number(req.get("X-Obsidian-Timestamp") || "0");
   if (!ts || Math.abs(Date.now() / 1000 - ts) > 300) {
     return res.status(400).send("stale timestamp");
@@ -47,7 +40,6 @@ app.post("/hook", (req, res) => {
 
   switch (event) {
     case "invoice_paid":
-      // TODO: отметить заказ оплаченным (payload.invoice, payload.state === "paid").
       console.log("[hook] инвойс оплачен:", payload);
       break;
     case "tx_confirmed":
@@ -59,7 +51,7 @@ app.post("/hook", (req, res) => {
     default:
       console.log("[hook] неизвестное событие:", event);
   }
-  res.status(200).send("ok"); // 2xx = доставлено; иначе шлюз повторит (3 попытки, 2с/10с)
+  res.status(200).send("ok");
 });
 
 app.listen(8081, () => console.log("webhook-приёмник на :8081/hook"));

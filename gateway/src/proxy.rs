@@ -24,7 +24,6 @@ pub struct GwState {
     pub invoices: Arc<InvoiceStore>,
 }
 
-/// Собрать роутер шлюза (используется и в main, и в тестах).
 pub fn router(state: GwState) -> axum::Router {
     axum::Router::new()
         .route("/", post(rpc).options(preflight))
@@ -54,7 +53,6 @@ fn add_cors(builder: axum::http::response::Builder, cfg: &Config, origin: Option
         .expect("сборка пустого ответа")
 }
 
-/// JSON-RPC ошибка с HTTP-статусом 200 (стандартный транспорт JSON-RPC).
 pub(crate) fn jsonrpc_error(status: StatusCode, code: i64, message: String, extra_headers: HeaderMap) -> Response {
     let body = json!({
         "jsonrpc": "2.0",
@@ -90,7 +88,6 @@ pub async fn preflight(State(st): State<GwState>, headers: HeaderMap) -> Respons
     }
 }
 
-/// POST / — проксирование JSON-RPC.
 pub async fn rpc(
     State(st): State<GwState>,
     peer: axum::extract::ConnectInfo<std::net::SocketAddr>,
@@ -110,7 +107,6 @@ pub async fn rpc(
         }
     }
 
-    // 1. Аутентификация по API-ключу.
     let mut matched: Option<ApiKey> = None;
     if cfg.require_api_key() {
         let presented = match headers
@@ -139,10 +135,6 @@ pub async fn rpc(
         }
     }
 
-    // 2. Rate limit: по ключу (если задан), иначе по IP.
-    // За реверс-прокси (Caddy) на localhost доверяем X-Forwarded-For / X-Real-IP:
-    // иначе все клиенты попадают в общий бакет "ip:127.0.0.1" и один атакующий
-    // может исчерпать лимит для всех (или, наоборот, спамить безнаказанно).
     let client_ip = if peer.0.ip().is_loopback() {
         headers
             .get("x-forwarded-for")
@@ -185,7 +177,6 @@ pub async fn rpc(
         );
     }
 
-    // 3. Разбор запроса (без батчей — проще контролировать лимиты).
     let req: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
         Err(_) => {
@@ -200,7 +191,6 @@ pub async fn rpc(
         return jsonrpc_error(StatusCode::BAD_REQUEST, -32600, "отсутствует поле method".into(), HeaderMap::new());
     }
 
-    // 4. Whitelist методов.
     if !cfg.methods.iter().any(|m| m == method) {
         return jsonrpc_error(
             StatusCode::OK,
@@ -210,7 +200,6 @@ pub async fn rpc(
         );
     }
 
-    // 5. Проксирование на ноду.
     let params = req.get("params").cloned().unwrap_or(json!([]));
     let fwd = json!({
         "jsonrpc": "2.0",
@@ -222,8 +211,6 @@ pub async fn rpc(
         Ok(resp) => {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
-            // Для submit_tx/send запоминаем txid: диспетчер вебхуков пришлёт
-            // событие tx_confirmed, когда транзакция попадёт в блок.
             if method == "submit_tx" || method == "send" {
                 if let Ok(parsed) = serde_json::from_str::<Value>(&text) {
                     if let Some(txid) = parsed.pointer("/result/txid").and_then(Value::as_str) {
@@ -251,7 +238,6 @@ pub async fn rpc(
     }
 }
 
-/// GET /health — жив ли шлюз и нода.
 pub async fn health(State(st): State<GwState>) -> Response {
     match upstream::call(&st.http, &st.cfg.upstream, "get_info", json!([])).await {
         Ok(v) => {

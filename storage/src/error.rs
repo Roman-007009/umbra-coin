@@ -1,4 +1,3 @@
-//! Ошибки хранилища.
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -18,7 +17,6 @@ pub enum Error {
     Parse(String),
 }
 
-/// Хелпер: любую внешнюю ошибку превращаем в Db(String) (у redb ошибки с лайфтаймами).
 pub(crate) fn db<E: std::fmt::Display>(e: E) -> Error {
     Error::Db(e.to_string())
 }
