@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UmbraCoin — майнинг</title>
+<meta name="description" content="Как майнить UmbraCoin (UMB): сборка ноды и майнера, запуск, награда за блок. Открытый код.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 12 16 30 4 12Z' fill='%230A0B0F' stroke='%23E8613C' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/fonts/fonts.css?v=2">
+<style>
+  :root {
+    --bg: #0A0B0F;
+    --bg-2: #0D0F15;
+    --surface: #12141B;
+    --surface-2: #171A23;
+    --text: #ECEEF4;
+    --muted: #9AA2B5;
+    --accent: #E8613C;
+    --accent-hi: #F27A52;
+    --accent-soft: rgba(232, 97, 60, .12);
+    --line: rgba(255, 255, 255, .08);
+    --line-soft: rgba(255, 255, 255, .05);
+    --maxw: 1120px;
+    --font-display: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+    --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16.5px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(232, 97, 60, .35); color: #fff; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hi); }
+  h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.08; letter-spacing: -.01em; }
+  h2 { font-size: clamp(28px, 3.6vw, 40px); margin-bottom: 14px; }
+  .lede { color: var(--muted); max-width: 640px; font-size: 17.5px; margin-bottom: 40px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10, 11, 15, .78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .nav-in { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; letter-spacing: .22em; font-size: 13.5px; font-family: var(--font-body); }
+  .logo:hover { color: var(--text); }
+  .logo svg { width: 20px; height: 20px; }
+  .nav-links { display: flex; gap: 24px; margin-left: auto; }
+  .nav-links a { color: var(--muted); font-size: 14px; font-weight: 500; }
+  .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--text); }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .lang button {
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 5px 13px; cursor: pointer; letter-spacing: .04em;
+  }
+  .lang button.on { background: var(--accent-soft); color: var(--accent-hi); }
+  @media (max-width: 760px) { .nav-links { display: none; } }
+
+  main { padding: 90px 0 60px; }
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    padding: 28px 30px;
+    margin-bottom: 26px;
+  }
+  .step-card h3 { font-family: var(--font-body); font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  .step-card h3 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent-hi);
+    font-family: var(--font-mono); font-size: 13px; margin-right: 10px;
+  }
+  .step-card p { color: var(--muted); margin-bottom: 14px; }
+  pre {
+    background: var(--bg-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre .c { color: var(--muted); }
+  pre .k { color: var(--accent-hi); }
+  .note {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+    color: var(--text);
+    font-size: 15px;
+    margin: 26px 0;
+  }
+  .note b { color: var(--accent-hi); }
+  footer { border-top: 1px solid var(--line-soft); padding: 34px 0 44px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="../#top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 12 16 30 4 12Z" fill="none" stroke="#E8613C" stroke-width="2.4"/></svg>
+      UMBRA
+    </a>
+    <div class="nav-links">
+      <a href="../#network" data-i18n="nav_network"></a>
+      <a href="../wallets/" data-i18n="nav_wallet"></a>
+      <a href="../explorer/" data-i18n="nav_explorer"></a>
+      <a href="./" aria-current="page" data-i18n="nav_miner"></a>
+      <a href="../#api" data-i18n="nav_api"></a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="btn-ru" type="button">RU</button>
+      <button id="btn-en" type="button">EN</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+    <h1 style="font-family:var(--font-display);font-size:clamp(38px,5.4vw,60px);font-weight:500;margin-bottom:20px" data-i18n="title"></h1>
+    <p class="lede" data-i18n="lede"></p>
+
+    <div class="note" data-i18n-html="note"></div>
+
+    <div class="step-card">
+      <h3><span class="num">1</span><span data-i18n="s1_t"></span></h3>
+      <p data-i18n="s1_d"></p>
+<pre><span class="c"># Windows</span>
+cargo build -p node --release
+.\target\release\<span class="k">umbra-node</span>.exe --db chain.redb --rpc 127.0.0.1:18089 <span class="c"># локальный майнинг: добавьте --no-p2p</span>
+
+<span class="c"># Linux / macOS</span>
+cargo build -p node --release
+./target/release/<span class="k">umbra-node</span> --db chain.redb --rpc 127.0.0.1:18089</pre>
+    </div>
+
+    <div class="step-card">
+      <h3><span class="num">2</span><span data-i18n="s2_t"></span></h3>
+      <p data-i18n="s2_d"></p>
+<pre><span class="c"># Windows</span>
+cargo build -p miner-ui --release
+.\target\release\<span class="k">umbra-miner</span>.exe
+
+<span class="c"># Linux / macOS</span>
+cargo build -p miner-ui --release
+./target/release/<span class="k">umbra-miner</span></pre>
+      <p data-i18n="s2_d2"></p>
+    </div>
+
+    <div class="step-card">
+      <h3><span class="num">3</span><span data-i18n="s3_t"></span></h3>
+      <p data-i18n="s3_d"></p>
+<pre>cargo run -p miner-ui --release   <span class="c"># или сразу готовый бинарник из шага 2</span></pre>
+    </div>
+
+    <div class="note" data-i18n-html="note2"></div>
+
+    <p style="color:var(--muted)" data-i18n="more"></p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 UmbraCoin · <a href="https://github.com/yakubin1roman-blip/umbra-coin" rel="noopener">GitHub</a></div>
+    <div><a href="../#api">API</a> · <a href="../wallets/" data-i18n="foot_wallet"></a> · <a href="../#faq">FAQ</a></div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const I18N = {
+  ru: {
+    title: "Майнинг UmbraCoin",
+    lede: "Майнинг — это майнинг нодой: майнер подключается к RPC локальной ноды и решает задачу PoW за награду в каждом блоке. Отдельного «пула» или облачного майнинга нет — только свой компьютер и открытая сеть.",
+    note: "Награда за блок — <b>35 UMB</b> (субсидия эмиссии). Майнинг недоступен через публичный шлюз: нужна прямая RPC-нода, поэтому майните против локальной ноды.",
+    s1_t: "Соберите и запустите ноду",
+    s1_d: "Майнер работает поверх RPC ноды (метод mine_block в публичный список шлюза не входит). Нужен установленный Rust-тулчейн и исходники: github.com/yakubin1roman-blip/umbra-coin.",
+    s2_t: "Соберите майнер с GUI",
+    s2_d: "Бинарник umbra-miner откроет окно майнера: адрес, хешрейт и найденные блоки.",
+    s2_d2: "При первом запуске майнер сам создаёт кошелёк майнера (miner-wallet.obsdb) и файл с сидом (miner-wallet-mnemonic.txt). Сохраните сид — это ваши деньги.",
+    s3_t: "Запустите и оставьте майнить",
+    s3_d: "Укажите в интерфейсе RPC ноды 127.0.0.1:18089 и адрес из майнер-кошелька. Найденные блоки уходят на баланс майнера после подтверждения.",
+    note2: "Блок — раз в <b>120 секунд</b>, комиссия <b>0 UMB</b>. Для обучения можно майнить в тестовом режиме на ноде с --no-p2p.",
+    more: "Подробности — в README репозитория: раздел Wallet & miner и файлы miner-ui/README.md, wallet-ui/README.md.",
+    nav_network: "Сеть", nav_wallet: "Кошельки", nav_explorer: "Обозреватель", nav_miner: "Майнинг", nav_api: "Разработчикам",
+    foot_wallet: "Кошельки"
+  },
+  en: {
+    title: "Mining UmbraCoin",
+    lede: "Mining in UmbraCoin means mining with a node: the miner connects to a local node's RPC and solves the PoW puzzle for the block reward. There is no pool and no cloud mining — your own computer and the open network.",
+    note: "Block reward — <b>35 UMB</b> (emission subsidy). Mining is not available through the public gateway: you need a direct node RPC, so mine against a local node.",
+    s1_t: "Build and run a node",
+    s1_d: "The miner works on top of the node RPC (the mine_block method is not in the public gateway whitelist). You need a stable Rust toolchain and the sources: github.com/yakubin1roman-blip/umbra-coin.",
+    s2_t: "Build the GUI miner",
+    s2_d: "The umbra-miner binary opens the miner window: address, hashrate and found blocks.",
+    s2_d2: "On first launch the miner creates its own wallet (miner-wallet.obsdb) and a seed file (miner-wallet-mnemonic.txt). Keep the seed safe — it holds your coins.",
+    s3_t: "Start mining",
+    s3_d: "Point the interface at the node RPC 127.0.0.1:18089 and the address from the miner wallet. Found blocks land on the miner balance after confirmation.",
+    note2: "A block takes <b>120 seconds</b>, fee is <b>0 UMB</b>. For experimenting, mine against a node started with --no-p2p.",
+    more: "Details — in the repository README: the Wallet & miner section, plus miner-ui/README.md and wallet-ui/README.md.",
+    nav_network: "Network", nav_wallet: "Wallets", nav_explorer: "Explorer", nav_miner: "Mining", nav_api: "Developers",
+    foot_wallet: "Wallets"
+  }
+};
+function $(s) { return document.querySelector(s); }
+function applyLang(lang) {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    const text = I18N[lang][el.getAttribute("data-i18n")];
+    if (text !== undefined) el.textContent = text;
+  }
+  for (const el of document.querySelectorAll("[data-i18n-html]")) {
+    const html = I18N[lang][el.getAttribute("data-i18n-html")];
+    if (html !== undefined) el.innerHTML = html;
+  }
+  $("#btn-ru").classList.toggle("on", lang === "ru");
+  $("#btn-en").classList.toggle("on", lang === "en");
+  try { localStorage.setItem("umbra-lang", lang); } catch {}
+}
+function detectLang() {
+  try { const s = localStorage.getItem("umbra-lang"); if (s && I18N[s]) return s; } catch {}
+  return (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
+}
+$("#btn-ru").addEventListener("click", () => applyLang("ru"));
+$("#btn-en").addEventListener("click", () => applyLang("en"));
+applyLang(detectLang());
+</script>
+
+</body>
+</html>
