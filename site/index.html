@@ -227,6 +227,7 @@
       <a href="#privacy" data-i18n="nav_privacy"></a>
       <a href="wallets/" data-i18n="nav_wallet"></a>
       <a href="explorer/" data-i18n="nav_explorer"></a>
+      <a href="miner/" data-i18n="nav_miner"></a>
       <a href="#api" data-i18n="nav_api"></a>
       <a href="#faq" data-i18n="nav_faq"></a>
     </div>
@@ -350,8 +351,8 @@
     <h2 data-i18n="api_title"></h2>
     <p class="lede" data-i18n="api_lede"></p>
 <pre><span class="c"># network state — last 10 blocks</span>
-curl -X POST https://<span class="k">gw.example</span>/ \
-  -H "X-API-Key: ***" -H "Content-Type: application/json" \
+curl -X POST https://<span class="k">ceet.fun:9443/obsidian/api/rpc</span> \
+  -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_recent_blocks","params":{"limit":10}}'</pre>
     <div class="grid c3">
       <div class="card reveal"><h3 data-i18n="a1_t"></h3><p data-i18n="a1_d"></p></div>
@@ -399,8 +400,8 @@ curl -X POST https://<span class="k">gw.example</span>/ \
 
 <footer>
   <div class="wrap">
-    <div>© 2026 UmbraCoin · <span data-i18n="foot_open"></span> <a href="https://github.com" rel="noopener">GitHub</a></div>
-    <div><a href="#api">API</a> · <a href="exchange/" data-i18n="foot_exch"></a> · <a href="wallets/" data-i18n="foot_wallet"></a> · <a href="#faq">FAQ</a></div>
+    <div>© 2026 UmbraCoin · <span data-i18n="foot_open"></span> <a href="https://github.com/yakubin1roman-blip/umbra-coin" rel="noopener">GitHub</a></div>
+    <div><a href="#api">API</a> · <a href="exchange/" data-i18n="foot_exch"></a> · <a href="wallets/" data-i18n="foot_wallet"></a> · <a href="miner/" data-i18n="foot_miner"></a> · <a href="#faq">FAQ</a></div>
   </div>
   <div class="wrap disclaimer" data-i18n="foot_disc"></div>
 </footer>
@@ -411,7 +412,7 @@ curl -X POST https://<span class="k">gw.example</span>/ \
 "use strict";
 const I18N = {
   ru: {
-    nav_network: "Сеть", nav_privacy: "Приватность", nav_wallet: "Кошельки", nav_explorer: "Обозреватель", nav_api: "Разработчикам", nav_faq: "Вопросы",
+    nav_network: "Сеть", nav_privacy: "Приватность", nav_wallet: "Кошельки", nav_explorer: "Обозреватель", nav_miner: "Майнинг", nav_api: "Разработчикам", nav_faq: "Вопросы",
     hero_title: "Приватные платежи на тёмном слое сети",
     hero_sub: "UmbraCoin — криптовалюта с кольцевыми подписями и P2P-сетью без центральных серверов. Никто не свяжет перевод с вашим именем, а сеть не выключить.",
     hero_cta_wallet: "Получить кошелёк", hero_cta_api: "API для разработчиков",
@@ -455,11 +456,11 @@ const I18N = {
     q3_q: "Где скачать ноду?", q3_a: "Исходный код и бинарные файлы публикуются в репозитории проекта. Нода требует около 500 МБ диска и может работать за NAT.",
     q4_q: "Можно ли писать свой код?", q4_a: "Да, всё под открытой лицензией. Публичный шлюз специально ограничивает методы: служебные вызовы ноды наружу не выпускаются.",
     q5_q: "Кошелёк хранит мои средства?", q5_a: "Кошелёк — это программа, которая управляет вашими ключами. Сами средства существуют только в цепи; без сид-фразы их не восстановить.",
-    foot_open: "открытый код:", foot_exch: "Биржам", foot_wallet: "Кошельки",
+    foot_open: "открытый код:", foot_exch: "Биржам", foot_wallet: "Кошельки", foot_miner: "Майнинг",
     foot_disc: "Проект находится на стадии разработки. Материалы сайта не являются финансовой рекомендацией и офертой.",
   },
   en: {
-    nav_network: "Network", nav_privacy: "Privacy", nav_wallet: "Wallets", nav_explorer: "Explorer", nav_api: "Developers", nav_faq: "FAQ",
+    nav_network: "Network", nav_privacy: "Privacy", nav_wallet: "Wallets", nav_explorer: "Explorer", nav_miner: "Mining", nav_api: "Developers", nav_faq: "FAQ",
     hero_title: "Private payments on the dark layer of the network",
     hero_sub: "UmbraCoin is a cryptocurrency with ring signatures and a serverless P2P network. No one can tie a transfer to your name, and the network cannot be shut down.",
     hero_cta_wallet: "Get a wallet", hero_cta_api: "Developer API",
@@ -503,7 +504,7 @@ const I18N = {
     q3_q: "Where can I download a node?", q3_a: "Source code and binaries are published in the project repository. A node needs about 500 MB of disk and can run behind NAT.",
     q4_q: "Can I build on top of it?", q4_a: "Yes, everything is open source. The public gateway deliberately restricts methods: administrative node calls are never exposed.",
     q5_q: "Does the wallet hold my funds?", q5_a: "A wallet is a program that manages your keys. The funds exist only in the chain; without the seed phrase they cannot be recovered.",
-    foot_open: "open source:", foot_exch: "Exchanges", foot_wallet: "Wallets",
+    foot_open: "open source:", foot_exch: "Exchanges", foot_wallet: "Wallets", foot_miner: "Mining",
     foot_disc: "The project is under development. Site materials are not financial advice or an offer.",
   },
 };

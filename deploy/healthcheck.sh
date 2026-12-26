@@ -3,7 +3,7 @@
 set -uo pipefail
 
 NODE_RPC=http://127.0.0.1:18089/
-GW_RPC=http://127.0.0.1:18099/obsidian/api   # путь уточните под свой reverse-proxy
+GW_RPC=http://127.0.0.1:18090/   # шлюз принимает JSON-RPC в корневом пути
 FAILED=0
 
 check() {
@@ -19,7 +19,7 @@ check() {
 check "node"   "$NODE_RPC" '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 check "gateway" "$GW_RPC" '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 
-STATE=/tmp/obsidian-height
+STATE=/tmp/umbra-height
 H=$(curl -s -m 5 -X POST -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}' "$NODE_RPC" \
   | grep -o '"height":[0-9]*' | head -1 | cut -d: -f2)

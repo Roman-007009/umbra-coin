@@ -22,7 +22,7 @@
 (function () {
   "use strict";
 
-  var ATOMS_PER_OBS = 1000000;
+  var ATOMS_PER_UMB = 100;
   var VERSION = "1.0.0";
 
   /* ------------------------------------------------------------------ */
@@ -115,8 +115,8 @@
 
   function formatAtoms(atoms) {
     if (atoms === null || atoms === undefined) return "";
-    var whole = Math.floor(atoms / ATOMS_PER_OBS);
-    var frac = atoms % ATOMS_PER_OBS;
+    var whole = Math.floor(atoms / ATOMS_PER_UMB);
+    var frac = atoms % ATOMS_PER_UMB;
     if (frac === 0) return String(whole);
     var fs = String(frac);
     while (fs.length < 6) fs = "0" + fs;
@@ -277,11 +277,11 @@
     var amountAtoms = null;
     if (typeof opts.amountAtoms === "number" && isFinite(opts.amountAtoms) && opts.amountAtoms > 0) {
       amountAtoms = Math.min(Math.floor(opts.amountAtoms), Number.MAX_SAFE_INTEGER);
-    } else if (typeof opts.amountObs === "number" && isFinite(opts.amountObs) && opts.amountObs > 0) {
-      amountAtoms = Math.round(opts.amountObs * ATOMS_PER_OBS);
+    } else if (typeof opts.amountUmb === "number" && isFinite(opts.amountUmb) && opts.amountUmb > 0) {
+      amountAtoms = Math.round(opts.amountUmb * ATOMS_PER_UMB);
     }
     if (!amountAtoms) {
-      var err = new Error("amountAtoms or amountObs required");
+      var err = new Error("amountAtoms or amountUmb required");
       err.code = "bad-amount";
       if (typeof self.cfg.onError === "function") { try { self.cfg.onError(err); } catch (e) {} }
       return Promise.reject(err);
@@ -606,7 +606,7 @@
           var amt = btn.getAttribute("data-amount");
           var amtAtoms = btn.getAttribute("data-amount-atoms");
           if (amtAtoms) opts.amountAtoms = parseFloat(amtAtoms);
-          else if (amt) opts.amountObs = parseFloat(amt);
+          else if (amt) opts.amountUmb = parseFloat(amt);
           if (btn.getAttribute("data-order-id")) opts.orderId = btn.getAttribute("data-order-id");
           if (btn.getAttribute("data-title")) opts.title = btn.getAttribute("data-title");
           self.open(opts).catch(function () {});
@@ -633,8 +633,8 @@
         : (instance ? instance.gateway : "https://ceet.fun:9443/obsidian/api");
       var amountAtoms = null;
       if (typeof opts.amountAtoms === "number" && opts.amountAtoms > 0) amountAtoms = Math.floor(opts.amountAtoms);
-      else if (typeof opts.amountObs === "number" && opts.amountObs > 0) amountAtoms = Math.round(opts.amountObs * ATOMS_PER_OBS);
-      if (!amountAtoms) return Promise.reject(new Error("amountAtoms or amountObs required"));
+      else if (typeof opts.amountUmb === "number" && opts.amountUmb > 0) amountAtoms = Math.round(opts.amountUmb * ATOMS_PER_UMB);
+      if (!amountAtoms) return Promise.reject(new Error("amountAtoms or amountUmb required"));
       return fetchJson(gateway + "/invoice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

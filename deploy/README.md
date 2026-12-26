@@ -35,7 +35,7 @@ sudo chown -R umbra:umbra /opt/obsidian
 ## 3. systemd
 
 ```bash
-sudo cp deploy/obsidian-node.service deploy/obsidian-gateway.service /etc/systemd/system/
+sudo cp deploy/umbra-node.service deploy/umbra-gateway.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now umbra-node umbra-gateway
 systemctl status umbra-node umbra-gateway
@@ -43,9 +43,9 @@ systemctl status umbra-node umbra-gateway
 
 ## 4. Reverse-proxy (порт 9443)
 
-Шлюз слушает `127.0.0.1:18099`. Наружу он уже опубликован как
-`https://ceet.fun:9443/obsidian/api` — проверить, что nginx проксирует на
-`127.0.0.1:18099` и пробрасывает заголовки `Origin`, `X-UmbraCoin-*`.
+Шлюз слушает `127.0.0.1:18090`. Наружу он уже опубликован как
+`https://ceet.fun:9443/obsidian/api` — проверить, что reverse-proxy (Caddy) проксирует на
+`127.0.0.1:18090` и пробрасывает заголовки `Origin`, `X-UmbraCoin-*`.
 Нода (18089) наружу НЕ публикуется.
 
 ## 5. Мониторинг и бэкапы
@@ -65,7 +65,7 @@ sudo chmod +x /opt/obsidian/deploy/*.sh
 ```bash
 curl -s -X POST http://127.0.0.1:18089/ -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
-curl -sk -X POST https://ceet.fun:9443/obsidian/api -H 'Content-Type: application/json' \
+curl -sk -X POST https://ceet.fun:9443/obsidian/api/rpc -H 'Content-Type: application/json' \
   -H 'Origin: https://ceet.fun' -d '{"jsonrpc":"2.0","id":1,"method":"get_info","params":{}}'
 # в ответе заголовка Access-Control-Allow-Origin должен быть https://ceet.fun
 ```
@@ -103,7 +103,7 @@ CORS-заголовки preflight-запросом (`OPTIONS`).
 ```bash
 git config user.name  "<Ваше имя>"
 git config user.email "<ваш email>"
-git remote add origin git@github.com:<you>/umbra.git
+git remote add origin git@github.com:<you>/umbra-coin.git
 git push -u origin main --tags
 ```
 

@@ -2,7 +2,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const root = "D:/newcoin/site";
 const types = {".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".svg":"image/svg+xml",".ico":"image/x-icon",".md":"text/plain"};
 const rootAbs = path.resolve(root);
-const GATEWAY = { host: "127.0.0.1", port: 18099 };
+const GATEWAY = { host: "127.0.0.1", port: 18090 };
 http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || "/").split("?")[0]);
   if (p === "/obsidian/api" || p.startsWith("/obsidian/api/")) {

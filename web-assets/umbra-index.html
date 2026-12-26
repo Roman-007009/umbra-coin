@@ -304,8 +304,8 @@
     <h2 data-i18n="api_title"></h2>
     <p class="lede" data-i18n="api_lede"></p>
 <pre><span class="c"># network state — last 10 blocks</span>
-curl -X POST https://<span class="k">gw.example</span>/ \
-  -H "X-API-Key: ***" -H "Content-Type: application/json" \
+curl -X POST https://<span class="k">ceet.fun:9443/obsidian/api/rpc</span> \
+  -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"get_recent_blocks","params":{"limit":10}}'</pre>
     <div class="grid c3">
       <div class="card"><h3 data-i18n="a1_t"></h3><p data-i18n="a1_d"></p></div>

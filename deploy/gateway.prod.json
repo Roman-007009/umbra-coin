@@ -1,5 +1,5 @@
 {
-  "listen": "127.0.0.1:18099",
+  "listen": "127.0.0.1:18090",
   "upstream": "http://127.0.0.1:18089",
   "allowed_origins": [
     "https://ceet.fun",

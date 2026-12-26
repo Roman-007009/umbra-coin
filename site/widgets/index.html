@@ -74,7 +74,7 @@
 <pre><code>&lt;script&gt;
   window.UmbraCoinDonate = {
     gateway: "https://ceet.fun:9443/obsidian/api",
-    amountObs: 1,          // или amountAtoms: 1000000; null = любая сумма
+    amountUmb: 1,          // или amountAtoms: 100; null = любая сумма
     confirmations: 1,      // 1..100000
     ttlSec: 3600,          // 60..604800
     onPaid: function (inv) { console.log("paid", inv); }
@@ -106,7 +106,7 @@
 
 &lt;script&gt;
   UmbraCoinCheckoutWidget.open({
-    amountObs: 2.5,
+    amountUmb: 2.5,
     orderId: "order-42"
   }).then(function (inv) { location.href = "/thanks"; });
 &lt;/script&gt;</code></pre>
@@ -116,7 +116,7 @@
   <div class="card">
     <span class="badge">REST</span>
     <h2 style="margin-top:0" data-i18n="apiTitle">Инвойсы — короткий справочник</h2>
-    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/obsidian/api</code>. Денежная единица — atoms: <b>1 UMB = 1 000 000 atoms</b>.</p>
+    <p data-i18n="apiDesc">Базовый URL шлюза: <code>https://ceet.fun:9443/obsidian/api</code>. Денежная единица — atoms: <b>1 UMB = 100 atoms</b>.</p>
     <table>
       <tr><th>Запрос</th><th>Назначение</th></tr>
       <tr><td><code>POST /invoice</code></td><td data-i18n="apiCreate">Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).</td></tr>
@@ -161,7 +161,7 @@ var TXT = {
     payDemo:"Оплатить демо-заказ 0.5 UMB",
     embedTitle:"Подключение",
     apiTitle:"Инвойсы — короткий справочник",
-    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/obsidian/api. Денежная единица — atoms: 1 UMB = 1 000 000 atoms.",
+    apiDesc:"Базовый URL шлюза: https://ceet.fun:9443/obsidian/api. Денежная единица — atoms: 1 UMB = 100 atoms.",
     apiCreate:"Создать инвойс: {amount_atoms?, label?, callback_url?, confirmations?, ttl_sec?}. В ответе — адрес и одноразовые ключи (view_key, spend_key, check_url).",
     apiCheck:"Проверить статус: {state: pending|paid|expired, received_atoms, payments_count, confirmations…}. Ключей не возвращает.",
     secNote1:"<b>Безопасность.</b> Виджеты работают без API-ключа — ключи инвойса нужны только плательщику и никому не передаются. Для продакшена создавайте инвойсы <b>на своей серверной стороне</b> (POST /invoice с заголовком X-API-Key) и отдавайте браузеру только invoiceId; вебхук callback_url подписывается HMAC-SHA256 (заголовок X-UmbraCoin-Signature: sha256=…, префикс нужно отрезать при проверке).",
@@ -247,7 +247,7 @@ function applyLang(lang) {
     // Локальная отладка: QR-скрипт берём из локального site (../wallet/qrcode.js).
     window.UmbraCoinDonate = {
       gateway: gw, qrScriptUrl: "../wallet/qrcode.js",
-      amountAtoms: 1000000, confirmations: 1, ttlSec: 3600,
+      amountAtoms: 100, confirmations: 1, ttlSec: 3600,
       onPaid: function (inv) { console.log("[UMB donate] paid:", inv); }
     };
     window.UmbraCoinCheckout = {
@@ -267,7 +267,7 @@ function applyLang(lang) {
   }
   window.UmbraCoinDonate = {
     gateway: "https://ceet.fun:9443/obsidian/api",
-    amountAtoms: 1000000,
+    amountAtoms: 100,
     confirmations: 1,
     ttlSec: 3600,
     onPaid: function (inv) { console.log("[UMB donate] paid:", inv); }

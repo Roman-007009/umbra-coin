@@ -87,7 +87,7 @@ $("btnInfo").onclick = async () => {
 
 $("btnInvoice").onclick = async () => {
   try {
-    const inv = await client().createInvoice({ amountAtoms: 1000000, label: "demo-" + Date.now(), confirmations: 1 });
+    const inv = await client().createInvoice({ amountAtoms: 100, label: "demo-" + Date.now(), confirmations: 1 });
     lastInvoice = inv;
     log(JSON.stringify({ id: inv.id, address: inv.address, amount_atoms: inv.amount_atoms, state: inv.state, check_url: inv.check_url }, null, 2), "ok");
   } catch (e) { log("Ошибка: " + e.message, "err"); }

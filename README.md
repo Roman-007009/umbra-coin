@@ -1,6 +1,6 @@
-# UMB
+# UmbraCoin (UMB)
 
-UMB is a privacy-focused cryptocurrency in the CryptoNote tradition —
+UmbraCoin is a privacy-focused cryptocurrency in the CryptoNote tradition —
 stealth addresses for receiver anonymity and ring signatures (ring size 16)
 for sender anonymity — implemented from scratch in Rust. No forks of existing
 codebases; cryptographic primitives come from well-audited Rust crates.
@@ -11,6 +11,7 @@ at [ceet.fun](https://ceet.fun)
 **Public RPC:** `https://ceet.fun:9443/obsidian/api/rpc`
 **Guide:** [docs/USAGE.md](docs/USAGE.md) — how to get a wallet, send coins
 and run a node
+**Source:** [github.com/yakubin1roman-blip/umbra-coin](https://github.com/yakubin1roman-blip/umbra-coin)
 
 ## Features
 
@@ -37,7 +38,9 @@ and run a node
 | `node` | Full node binary + JSON-RPC |
 | `gateway` | Payment gateway (invoices, API keys, webhooks) |
 | `wallet` | CLI wallet |
+| `wallet-ui` | Desktop wallet (GUI) |
 | `miner` | Miner with GUI |
+| `miner-ui` | Standalone miner (GUI) |
 | `sdk` | Rust client SDK |
 | `e2e` | End-to-end tests and key generation tool |
 | `site` | Website: wallet, explorer, docs, widgets |
@@ -54,8 +57,28 @@ Run the node (see `--help` for options, including `--mine <address>` for
 auto-mining):
 
 ```sh
-./target/release/node --help
+./target/release/umbra-node --help
 ```
+
+## Wallet & miner
+
+- **Web wallet** — <https://ceet.fun/wallet/> (runs in the browser, no
+  install needed).
+- **Desktop wallet** — `cargo build -p wallet-ui --release`, then run
+  `target/release/umbra-wallet`. On first launch it creates `wallet.obsdb`
+  and shows the 12-word recovery seed once — write it down. Details:
+  [wallet-ui/README.md](wallet-ui/README.md).
+- **Miner** — build with `cargo build -p miner-ui --release`, then start a
+  local node first and run the miner against it:
+
+  ```sh
+  ./target/release/umbra-node --db chain.redb --rpc 127.0.0.1:18089 --no-p2p
+  cargo run -p miner-ui --release   # or target/release/umbra-miner
+  ```
+
+  The miner creates its own wallet (`miner-wallet.obsdb` +
+  `miner-wallet-mnemonic.txt`) and mines blocks to it. Details:
+  [miner-ui/README.md](miner-ui/README.md).
 
 Run the test suite:
 

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "UmbraCoin JSON-RPC API",
-    "description": "UmbraCoin privacy coin node API. Single endpoint: POST with a JSON-RPC 2.0 envelope. Amounts are in atoms (1 UMB = 1_000_000 atoms); hashes and keys are lowercase hex strings; timestamps are unix seconds (UTC). HTTP status is always 200; errors are reported in the response body via the `error` object.\n\nIMPORTANT — availability: the public gateway (https://ceet.fun:9443/obsidian/api/rpc) exposes ONLY a whitelist of read methods: get_info, get_block, get_tx, get_recent_blocks, get_utxo, get_txpool, get_balance. Methods submit_tx, mine_block, add_peer and scan are available only on a local node (http://127.0.0.1:18089) and return -32601 through the public gateway.",
+    "description": "UmbraCoin privacy coin node API. Single endpoint: POST with a JSON-RPC 2.0 envelope. Amounts are in atoms (1 UMB = 100 atoms); hashes and keys are lowercase hex strings; timestamps are unix seconds (UTC). HTTP status is always 200; errors are reported in the response body via the `error` object.\n\nIMPORTANT — availability: the public gateway (https://ceet.fun:9443/obsidian/api/rpc) exposes ONLY a whitelist of methods: get_info, get_block, get_tx, get_recent_blocks, get_utxo, get_txpool, get_balance, send, scan, get_deposits_address, get_deposits_payments. Methods submit_tx, mine_block and add_peer are available only on a local node (http://127.0.0.1:18089) and return -32601 through the public gateway.",
     "version": "0.1.0"
   },
   "servers": [

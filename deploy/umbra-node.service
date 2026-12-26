@@ -1,6 +1,6 @@
 # systemd-юнит ноды UmbraCoin.
 # Установка:
-#   sudo cp deploy/obsidian-node.service /etc/systemd/system/
+#   sudo cp deploy/umbra-node.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now umbra-node
 # Каталог /opt/obsidian должен содержать бинарник и chain.redb.

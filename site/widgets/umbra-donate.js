@@ -16,7 +16,7 @@
 (function () {
   "use strict";
 
-  var ATOMS_PER_OBS = 1000000; // 1 UMB = 1e6 atoms
+  var ATOMS_PER_UMB = 100; // 1 UMB = 100 atoms
   var VERSION = "1.0.0";
 
   /* ------------------------------------------------------------------ */
@@ -107,8 +107,8 @@
 
   function formatAtoms(atoms) {
     if (atoms === null || atoms === undefined) return "";
-    var whole = Math.floor(atoms / ATOMS_PER_OBS);
-    var frac = atoms % ATOMS_PER_OBS;
+    var whole = Math.floor(atoms / ATOMS_PER_UMB);
+    var frac = atoms % ATOMS_PER_UMB;
     if (frac === 0) return String(whole);
     var fs = String(frac);
     while (fs.length < 6) fs = "0" + fs;
@@ -266,8 +266,8 @@
       if (cfg.amountAtoms > Number.MAX_SAFE_INTEGER) return null;
       return Math.floor(cfg.amountAtoms);
     }
-    if (cfg && typeof cfg.amountObs === "number" && isFinite(cfg.amountObs) && cfg.amountObs > 0) {
-      return Math.round(cfg.amountObs * ATOMS_PER_OBS);
+    if (cfg && typeof cfg.amountUmb === "number" && isFinite(cfg.amountUmb) && cfg.amountUmb > 0) {
+      return Math.round(cfg.amountUmb * ATOMS_PER_UMB);
     }
     return null;
   }
