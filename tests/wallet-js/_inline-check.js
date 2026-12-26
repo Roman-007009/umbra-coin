@@ -4,9 +4,9 @@
 
 const I18N = {
   ru: {
-    page_title: "OBSIDIAN — кошелёк",
+    page_title: "UMBRA — кошелёк",
     nav_wallet: "кошелёк",
-    landing_title: "Кошелёк Obsidian",
+    landing_title: "Кошелёк UmbraCoin",
     landing_sub: "Ключи генерируются в вашем браузере и не покидают его, кроме как в запросах к вашему узлу. Баланс и история — через scan, отправка — через send.",
     warn_title: "⚠ Удалённый кошелёк — читайте перед использованием",
     warn_1: "Секретный ключ отправляется узлу при каждом запросе (scan / send). Владелец узла технически может его получить.",
@@ -78,9 +78,9 @@ const I18N = {
     dash: "—"
   },
   en: {
-    page_title: "OBSIDIAN — wallet",
+    page_title: "UMBRA — wallet",
     nav_wallet: "wallet",
-    landing_title: "Obsidian Wallet",
+    landing_title: "UmbraCoin Wallet",
     landing_sub: "Keys are generated in your browser and leave it only as requests to your node. Balance and history via scan, sending via send.",
     warn_title: "⚠ Remote wallet — read before use",
     warn_1: "The secret key is sent to the node on every request (scan / send). The node operator could technically obtain it.",
@@ -161,7 +161,7 @@ const loc = () => (lang === "ru" ? "ru-RU" : "en-US");
 
 function detectLang() {
   try {
-    const saved = localStorage.getItem("obsidian-lang");
+    const saved = localStorage.getItem("umbra-lang");
     if (saved === "ru" || saved === "en") return saved;
   } catch (e) { /* ignore */ }
   return (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
@@ -169,7 +169,7 @@ function detectLang() {
 
 function applyLang(l) {
   lang = l === "en" ? "en" : "ru";
-  try { localStorage.setItem("obsidian-lang", lang); } catch (e) { /* ignore */ }
+  try { localStorage.setItem("umbra-lang", lang); } catch (e) { /* ignore */ }
   document.documentElement.lang = lang;
   document.title = t("page_title");
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
@@ -181,8 +181,8 @@ function applyLang(l) {
 
 /* ============================== storage ============================== */
 
-const LS_WALLET = "obsidian-wallet";
-const LS_RPC = "obsidian-rpc-url";
+const LS_WALLET = "umbra-wallet";
+const LS_RPC = "umbra-rpc-url";
 const HEX128 = /^[0-9a-fA-F]{128}$/;
 
 let pendingWallet = null;
@@ -198,7 +198,7 @@ function saveWallet(w) { localStorage.setItem(LS_WALLET, JSON.stringify(w)); }
 function clearWallet() { try { localStorage.removeItem(LS_WALLET); } catch (e) { /* ignore */ } }
 
 function defaultRpcUrl() {
-  return ((window.OBSIDIAN_GATEWAY || "/obsidian/api").replace(/\/+$/, "")) + "/rpc";
+  return ((window.UMBRA_GATEWAY || "/obsidian/api").replace(/\/+$/, "")) + "/rpc";
 }
 function rpcUrl() {
   try {
@@ -420,8 +420,8 @@ function bindEvents() {
   // create
   $("#btn-create").addEventListener("click", async () => {
     try {
-      const mnemonic = ObsdBip39.generateMnemonic(12);
-      const w = await ObsdBip39.walletFromMnemonic(mnemonic, "");
+      const mnemonic = UmbraBip39.generateMnemonic(12);
+      const w = await UmbraBip39.walletFromMnemonic(mnemonic, "");
       pendingWallet = { seed: w.seed, mnemonic: w.mnemonic, secret: w.secret, address: w.address, mode: "full" };
       location.hash = "#/backup";
     } catch (e) {
@@ -463,10 +463,10 @@ function bindEvents() {
     let secret = null, mnemonic = null;
     const candidate = raw.toLowerCase();
     if (HEX128.test(candidate)) {
-      try { secret = ObsdCrypto.importWallet(candidate).secret; } catch (e) { msg.textContent = t("err_bad_secret"); return; }
+      try { secret = UmbraCrypto.importWallet(candidate).secret; } catch (e) { msg.textContent = t("err_bad_secret"); return; }
     } else {
       try {
-        const w = await ObsdBip39.walletFromMnemonic(raw, passphrase);
+        const w = await UmbraBip39.walletFromMnemonic(raw, passphrase);
         secret = w.secret;
         mnemonic = w.mnemonic;
       } catch (e) { msg.textContent = t("err_bad_secret"); return; }

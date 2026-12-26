@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obsidian — Listing Kit</title>
-<meta name="description" content="Пакет для листинг-команд бирж: спецификация сети OBSD, публичный RPC, депозитные адреса, вебхуки подтверждений, обозреватель.">
-<meta property="og:title" content="Obsidian — Listing Kit">
-<meta property="og:description" content="Спецификация, RPC, депозитные адреса, вебхуки и метрики сети OBSD для листинг-команд.">
+<title>UmbraCoin — Listing Kit</title>
+<meta name="description" content="Пакет для листинг-команд бирж: спецификация сети UMB, публичный RPC, депозитные адреса, вебхуки подтверждений, обозреватель.">
+<meta property="og:title" content="UmbraCoin — Listing Kit">
+<meta property="og:description" content="Спецификация, RPC, депозитные адреса, вебхуки и метрики сети UMB для листинг-команд.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -80,7 +80,7 @@
 <div class="wrap">
   <div class="hero">
     <span class="tag" data-i18n="tag">listing kit · для листинг-команд</span>
-    <h1 data-i18n="title">Пакет для листинга OBSD</h1>
+    <h1 data-i18n="title">Пакет для листинга UMB</h1>
     <p class="lede" data-i18n="lede">Спецификация сети, публичный RPC, детерминированные депозитные адреса, вебхуки подтверждений и живые метрики — всё в одном месте, чтобы команда листинга могла провести интеграцию без переписки.</p>
     <div class="cta">
       <a class="btn" href="#rpc" data-i18n="cta_rpc">RPC-доступ</a>
@@ -93,8 +93,8 @@
     <h2 data-i18n="spec_h">Сеть за 30 секунд</h2>
     <div class="card">
       <table>
-        <tr><td data-i18n="spec_ticker">Тикер</td><td><code>OBSD</code></td></tr>
-        <tr><td data-i18n="spec_unit">Делимость</td><td data-i18n="spec_unit_v">1 OBSD = 100 atoms (все суммы — в atoms)</td></tr>
+        <tr><td data-i18n="spec_ticker">Тикер</td><td><code>UMB</code></td></tr>
+        <tr><td data-i18n="spec_unit">Делимость</td><td data-i18n="spec_unit_v">1 UMB = 100 atoms (все суммы — в atoms)</td></tr>
         <tr><td data-i18n="spec_time">Время блока</td><td>120 c</td></tr>
         <tr><td data-i18n="spec_conf">Подтверждений до зачёта</td><td>6</td></tr>
         <tr><td data-i18n="spec_ring">Ring size</td><td data-i18n="spec_ring_v">16 (CLSAG, подпись 384 байта)</td></tr>
@@ -171,10 +171,10 @@ curl -s https://ceet.fun:9443/obsidian/api/rpc \
   <section id="webhooks">
     <h2 data-i18n="hook_h">Вебхуки подтверждений</h2>
     <p style="color:var(--muted);font-size:14px" data-i18n="hook_lede">События доставляются POST-запросом на ваш URL с HMAC-подписью. События: <code>new_block</code> (каждый блок) и <code>tx_confirmed</code> (транзакция через шлюз попала в блок).</p>
-    <pre><code>POST https://your-exchange.example/obsidian-hook
-<span class="s">X-Obsidian-Event</span>: tx_confirmed
-<span class="s">X-Obsidian-Timestamp</span>: 1798761600
-<span class="s">X-Obsidian-Signature</span>: sha256=&lt;HMAC-SHA256 hex&gt;
+    <pre><code>POST https://your-exchange.example/umbra-hook
+<span class="s">X-UmbraCoin-Event</span>: tx_confirmed
+<span class="s">X-UmbraCoin-Timestamp</span>: 1798761600
+<span class="s">X-UmbraCoin-Signature</span>: sha256=&lt;HMAC-SHA256 hex&gt;
 
 {"event":"tx_confirmed",
  "txid":"&lt;64 hex&gt;",
@@ -216,7 +216,7 @@ curl -s https://ceet.fun:9443/obsidian/api/rpc \
     <a href="../exchange/" data-i18n="ft_exchange">Интеграция</a>
     <a href="../explorer/" data-i18n="ft_explorer">Обозреватель</a>
     <a href="../wallets/" data-i18n="ft_wallets">Кошельки</a>
-    <div style="margin-top:10px">Obsidian (OBSD) — 2026</div>
+    <div style="margin-top:10px">UmbraCoin (UMB) — 2026</div>
   </div>
 </footer>
 
@@ -225,12 +225,12 @@ var I18N = {
   ru: {
     nav_home:"Главная", nav_exchange:"Биржам", nav_explorer:"Обозреватель",
     tag:"listing kit · для листинг-команд",
-    title:"Пакет для листинга OBSD",
+    title:"Пакет для листинга UMB",
     lede:"Спецификация сети, публичный RPC, детерминированные депозитные адреса, вебхуки подтверждений и живые метрики — всё в одном месте, чтобы команда листинга могла провести интеграцию без переписки.",
     cta_rpc:"RPC-доступ", cta_hooks:"Вебхуки", cta_check:"Чек-лист листинга",
     spec_h:"Сеть за 30 секунд",
     spec_ticker:"Тикер", spec_unit:"Делимость",
-    spec_unit_v:"1 OBSD = 100 atoms (все суммы — в atoms)",
+    spec_unit_v:"1 UMB = 100 atoms (все суммы — в atoms)",
     spec_time:"Время блока", spec_conf:"Подтверждений до зачёта",
     spec_ring:"Ring size", spec_ring_v:"16 (CLSAG, подпись 384 байта)", spec_maturity:"Матурити coinbase", spec_maturity_v:"60 блоков",
     spec_emis:"Эмиссия",
@@ -278,12 +278,12 @@ var I18N = {
   en: {
     nav_home:"Home", nav_exchange:"Exchanges", nav_explorer:"Explorer",
     tag:"listing kit · for listing teams",
-    title:"OBSD Listing Kit",
+    title:"UMB Listing Kit",
     lede:"Network spec, public RPC, deterministic deposit addresses, confirmation webhooks and live metrics — everything in one place so a listing team can integrate without back-and-forth.",
     cta_rpc:"RPC access", cta_hooks:"Webhooks", cta_check:"Listing checklist",
     spec_h:"The network in 30 seconds",
     spec_ticker:"Ticker", spec_unit:"Divisibility",
-    spec_unit_v:"1 OBSD = 100 atoms (all amounts in atoms)",
+    spec_unit_v:"1 UMB = 100 atoms (all amounts in atoms)",
     spec_time:"Block time", spec_conf:"Confirmations before credit",
     spec_ring:"Ring size", spec_ring_v:"16 (CLSAG, 384-byte signature)", spec_maturity:"Coinbase maturity", spec_maturity_v:"60 blocks",
     spec_emis:"Emission",
@@ -330,11 +330,11 @@ var I18N = {
   }
 };
 function currentLang() {
-  try { var l = localStorage.getItem("obsidian-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
+  try { var l = localStorage.getItem("umbra-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
   return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
 }
 function applyLang(lang) {
-  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  try { localStorage.setItem("umbra-lang", lang); } catch (e) {}
   var dict = I18N[lang] || I18N.ru;
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(function (n) {

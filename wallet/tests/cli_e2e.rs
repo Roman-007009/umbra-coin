@@ -11,12 +11,12 @@ use crypto_core::stealth::{create_stealth, PublicAddress};
 use rand::rngs::OsRng;
 use storage::Db;
 
-const BIN: &str = env!("CARGO_BIN_EXE_obsidian-wallet");
+const BIN: &str = env!("CARGO_BIN_EXE_umbra-wallet");
 
 fn run(args: &[&str]) -> String {
     let out = Command::new(BIN).args(args)
         .output()
-        .expect("не удалось запустить obsidian-wallet");
+        .expect("не удалось запустить umbra-wallet");
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     assert!(
@@ -30,7 +30,7 @@ fn run(args: &[&str]) -> String {
 fn run_fail(args: &[&str]) -> String {
     let out = Command::new(BIN).args(args)
         .output()
-        .expect("не удалось запустить obsidian-wallet");
+        .expect("не удалось запустить umbra-wallet");
     assert!(
         !out.status.success(),
         "CLI должен был упасть, но завершился успехом"

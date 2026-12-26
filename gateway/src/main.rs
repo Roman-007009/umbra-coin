@@ -70,7 +70,7 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    println!("obsidian-gateway слушает http://{addr} (нода: {})", cfg.upstream);
+    println!("umbra-gateway слушает http://{addr} (нода: {})", cfg.upstream);
     axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
         .await
         .expect("сервер остановился с ошибкой");

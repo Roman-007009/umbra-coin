@@ -1,12 +1,12 @@
 [package]
 name = "e2e"
-description = "OBSD E2E smoke-тест: майнинг → вывод (send) → проверка балансов"
+description = "UMB E2E smoke-тест: майнинг → вывод (send) → проверка балансов"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "obsidian-e2e"
+name = "umbra-e2e"
 path = "src/main.rs"
 
 [dependencies]

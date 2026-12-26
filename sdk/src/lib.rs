@@ -2,8 +2,8 @@
 //!   [`Client::get_invoice`] (`GET /invoice/{id}`).
 //!
 //! ```no_run
-//! # async fn example() -> Result<(), obsidian_sdk::Error> {
-//! let client = obsidian_sdk::Client::new("https://gateway.example");
+//! # async fn example() -> Result<(), umbra_sdk::Error> {
+//! let client = umbra_sdk::Client::new("https://gateway.example");
 //! let info = client.get_info().await?;
 //! # Ok(()) }
 //! ```

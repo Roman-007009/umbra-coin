@@ -1,6 +1,6 @@
 //!
 //! Usage:
-//!   obsidian-node --db <chain.redb> [--rpc <addr>] [--p2p <addr>]
+//!   umbra-node --db <chain.redb> [--rpc <addr>] [--p2p <addr>]
 //!                 [--peer <multiaddr>]... [--no-p2p] [--identity <path>]
 //!
 
@@ -134,7 +134,7 @@ async fn main() {
     if db.head().ok().flatten().is_none() {
         eprintln!(
             "предупреждение: genesis отсутствует. База пуста — запустите \
-             `obsidian-tools genesis --db {} --to <spend_key_hex64>`",
+             `umbra-tools genesis --db {} --to <spend_key_hex64>`",
             args.db_path.display()
         );
     }

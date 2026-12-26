@@ -739,9 +739,9 @@ async fn deliver_callback(http: &reqwest::Client, url: &str, secret: &str, inv: 
         let res = http
             .post(url)
             .header("Content-Type", "application/json")
-            .header("X-Obsidian-Event", "invoice_paid")
-            .header("X-Obsidian-Timestamp", now.to_string())
-            .header("X-Obsidian-Signature", format!("sha256={sig}"))
+            .header("X-UmbraCoin-Event", "invoice_paid")
+            .header("X-UmbraCoin-Timestamp", now.to_string())
+            .header("X-UmbraCoin-Signature", format!("sha256={sig}"))
             .body(body.clone())
             .timeout(Duration::from_secs(10))
             .send()

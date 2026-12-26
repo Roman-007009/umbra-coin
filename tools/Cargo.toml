@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "obsidian-tools"
+name = "umbra-tools"
 path = "src/main.rs"
 
 [dependencies]

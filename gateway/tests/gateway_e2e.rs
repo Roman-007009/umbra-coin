@@ -200,27 +200,27 @@ async fn health_degraded_when_node_down() {
 async fn cors_preflight_and_headers() {
     let node = start_node().await;
     let mut cfg = gateway_cfg(node);
-    cfg.allowed_origins = vec!["https://obsidian.example".into()];
+    cfg.allowed_origins = vec!["https://umbra.example".into()];
     let gw = serve_gateway(cfg).await;
 
     let http = reqwest::Client::new();
     let resp = http
         .request(reqwest::Method::OPTIONS, &gw)
-        .header("origin", "https://obsidian.example")
+        .header("origin", "https://umbra.example")
         .send()
         .await
         .unwrap();
     assert_eq!(resp.status(), 204);
     assert_eq!(
         resp.headers()["access-control-allow-origin"],
-        "https://obsidian.example"
+        "https://umbra.example"
     );
 
     let http2 = reqwest::Client::new();
     let resp = http2
         .post(&gw)
         .header("x-api-key", KEY)
-        .header("origin", "https://obsidian.example")
+        .header("origin", "https://umbra.example")
         .json(&json!({"jsonrpc":"2.0","id":1,"method":"get_info","params":[]}))
         .send()
         .await
@@ -228,7 +228,7 @@ async fn cors_preflight_and_headers() {
     assert_eq!(resp.status(), 200);
     assert_eq!(
         resp.headers()["access-control-allow-origin"],
-        "https://obsidian.example"
+        "https://umbra.example"
     );
 
     let resp = http

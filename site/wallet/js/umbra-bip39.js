@@ -1,25 +1,25 @@
 "use strict";
-// BIP39 mnemonic support for the OBSD web wallet.
+// BIP39 mnemonic support for the UMB web wallet.
 // Mirrors wallet/src/seed.rs byte-for-byte:
 //   - entropy -> mnemonic: checksum = first ENT/32 bits of SHA-256(entropy), MSB-first;
 //   - seed: PBKDF2-HMAC-SHA512(normalize(mnemonic), "mnemonic" + normalize(passphrase),
 //     2048 iterations, 64 bytes).
-// Account derivation reuses ObsdCrypto.createAccount (64 seed bytes -> view/spend),
+// Account derivation reuses UmbraCrypto.createAccount (64 seed bytes -> view/spend),
 // identical to Rust account_from_mnemonic (account index 0, direct mapping).
 // PBKDF2/SHA-256 use WebCrypto (native, fast). Requires a secure context
 // (https or localhost) for crypto.subtle.
-// Requires bip39-wordlist.js and obsidian-crypto.js to be loaded first.
-// Browser: classic script -> globalThis.ObsdBip39. Node: module.exports.
+// Requires bip39-wordlist.js and umbra-crypto.js to be loaded first.
+// Browser: classic script -> globalThis.UmbraBip39. Node: module.exports.
 
 (function () {
-  const WORDLIST = globalThis.ObsdBip39Wordlist;
-  const Crypto = globalThis.ObsdCrypto;
+  const WORDLIST = globalThis.UmbraBip39Wordlist;
+  const Crypto = globalThis.UmbraCrypto;
   if (!Array.isArray(WORDLIST) || WORDLIST.length !== 2048) {
-    throw new Error("obsidian-bip39: load bip39-wordlist.js first (2048 words expected)");
+    throw new Error("umbra-bip39: load bip39-wordlist.js first (2048 words expected)");
   }
-  if (!Crypto) throw new Error("obsidian-bip39: load obsidian-crypto.js first");
+  if (!Crypto) throw new Error("umbra-bip39: load umbra-crypto.js first");
   const subtle = globalThis.crypto && globalThis.crypto.subtle;
-  if (!subtle) throw new Error("obsidian-bip39: WebCrypto (crypto.subtle) unavailable; need https/localhost");
+  if (!subtle) throw new Error("umbra-bip39: WebCrypto (crypto.subtle) unavailable; need https/localhost");
 
   const INDEX = new Map();
   for (let i = 0; i < WORDLIST.length; i++) INDEX.set(WORDLIST[i], i);
@@ -119,7 +119,7 @@
     return entropyToMnemonic(entropy);
   }
 
-  // mnemonic -> full wallet object, same shape as ObsdCrypto.newWallet + mnemonic.
+  // mnemonic -> full wallet object, same shape as UmbraCrypto.newWallet + mnemonic.
   async function walletFromMnemonic(mnemonic, passphrase) {
     const seed = await mnemonicToSeed(mnemonic, passphrase);
     const account = Crypto.createAccount(seed);
@@ -144,5 +144,5 @@
     walletFromMnemonic,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof globalThis !== "undefined") globalThis.ObsdBip39 = api;
+  if (typeof globalThis !== "undefined") globalThis.UmbraBip39 = api;
 })();

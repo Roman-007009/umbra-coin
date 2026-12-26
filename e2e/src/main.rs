@@ -1,13 +1,13 @@
 //!
 //!
-//! Usage: obsidian-e2e [--rpc http://127.0.0.1:18089]
+//! Usage: umbra-e2e [--rpc http://127.0.0.1:18089]
 
 use serde_json::{json, Value};
 use std::process::ExitCode;
 use wallet::account::Account;
 
-const ATOMS_PER_OBSD: u64 = 100;
-const SEND_AMOUNT: u64 = 5 * ATOMS_PER_OBSD; // 5 OBSD
+const ATOMS_PER_UMB: u64 = 100;
+const SEND_AMOUNT: u64 = 5 * ATOMS_PER_UMB; // 5 UMB
 const SEND_FEE: u64 = 10; // atoms
 
 fn hex_encode(bytes: &[u8]) -> String {
@@ -124,7 +124,7 @@ fn run(rpc_url: &str) -> Result<(), String> {
     if bal_a1 == 0 {
         return Err("get_balance(A): баланс нулевой после майнинга".into());
     }
-    ok!(format!("баланс A = {bal_a1} atoms ({:.2} OBSD)", bal_a1 as f64 / ATOMS_PER_OBSD as f64));
+    ok!(format!("баланс A = {bal_a1} atoms ({:.2} UMB)", bal_a1 as f64 / ATOMS_PER_UMB as f64));
 
     let mut sent: Option<Value> = None;
     for attempt in 0..30 {
@@ -158,7 +158,7 @@ fn run(rpc_url: &str) -> Result<(), String> {
     if sent.get("accepted").and_then(Value::as_bool) != Some(true) {
         return Err("send: tx не принята".into());
     }
-    ok!(format!("вывод принят: txid = {txid} ({} OBSD + fee {SEND_FEE})", SEND_AMOUNT as f64 / ATOMS_PER_OBSD as f64));
+    ok!(format!("вывод принят: txid = {txid} ({} UMB + fee {SEND_FEE})", SEND_AMOUNT as f64 / ATOMS_PER_UMB as f64));
 
     let mined2 = rpc.call("mine_block", json!({ "address": addr_b }))?;
     let packed = mined2.get("txs_packed").and_then(Value::as_u64).unwrap_or(0);

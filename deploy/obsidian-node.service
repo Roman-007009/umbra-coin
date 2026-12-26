@@ -1,21 +1,21 @@
-# systemd-юнит ноды Obsidian.
+# systemd-юнит ноды UmbraCoin.
 # Установка:
 #   sudo cp deploy/obsidian-node.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
-#   sudo systemctl enable --now obsidian-node
+#   sudo systemctl enable --now umbra-node
 # Каталог /opt/obsidian должен содержать бинарник и chain.redb.
 
 [Unit]
-Description=Obsidian node (JSON-RPC + P2P)
+Description=UmbraCoin node (JSON-RPC + P2P)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=obsidian
-Group=obsidian
+User=umbra
+Group=umbra
 WorkingDirectory=/opt/obsidian
-ExecStart=/opt/obsidian/obsidian-node --db /opt/obsidian/chain.redb --rpc 127.0.0.1:18089
+ExecStart=/opt/obsidian/umbra-node --db /opt/obsidian/chain.redb --rpc 127.0.0.1:18089
 Restart=always
 RestartSec=5
 # Жёсткие ограничения (hardening):

@@ -1,22 +1,22 @@
-# Using OBSD — a practical guide
+# Using UMB — a practical guide
 
 This is the short version of "what is this thing and how do I actually use
 it". No marketing, just the steps.
 
-## What OBSD is
+## What UMB is
 
-OBSD is a cryptocurrency built in the CryptoNote style (same family as
+UMB is a cryptocurrency built in the CryptoNote style (same family as
 Monero): every payment goes to a one-time *stealth address*, and every
 transaction is signed with a *ring signature* (ring of 16) so nobody can
 tell which input you spent. The whole thing — node, wallet, gateway,
 explorer — is written in Rust from scratch, MIT licensed.
 
-Denomination: **1 OBSD = 100 atoms**. An address is 128 hex characters:
+Denomination: **1 UMB = 100 atoms**. An address is 128 hex characters:
 `view key (64) || spend key (64)`.
 
 ## Easiest way: the browser wallet
 
-If you just want to hold or send OBSD without touching a terminal, open
+If you just want to hold or send UMB without touching a terminal, open
 the wallet at [ceet.fun](https://ceet.fun):
 
 1. Create a wallet — it generates a BIP39 12-word mnemonic.
@@ -34,33 +34,33 @@ Build first (`cargo build --release`), then:
 
 ```sh
 # create a new account (random keys)
-./target/release/obsidian-wallet generate --wallet my.wallet
+./target/release/umbra-wallet generate --wallet my.wallet
 
 # create a BIP39 seed instead (12/15/18/21/24 words)
-./target/release/obsidian-wallet seed new --words 12 --wallet my.wallet
+./target/release/umbra-wallet seed new --words 12 --wallet my.wallet
 
 # restore from a seed
-./target/release/obsidian-wallet seed import --mnemonic "word1 word2 ..." --wallet my.wallet
+./target/release/umbra-wallet seed import --mnemonic "word1 word2 ..." --wallet my.wallet
 
 # show your public address
-./target/release/obsidian-wallet address --wallet my.wallet
+./target/release/umbra-wallet address --wallet my.wallet
 
 # check balance against a synced chain database
-./target/release/obsidian-wallet balance --db chain.redb --wallet my.wallet
+./target/release/umbra-wallet balance --db chain.redb --wallet my.wallet
 
-# send (amount and fee in atoms; 1 OBSD = 100 atoms)
-./target/release/obsidian-wallet send --db chain.redb --wallet my.wallet \
+# send (amount and fee in atoms; 1 UMB = 100 atoms)
+./target/release/umbra-wallet send --db chain.redb --wallet my.wallet \
     --to <recipient-address> --amount 50000 --fee 100
 
 # export your view key (secret — for read-only monitoring elsewhere)
-./target/release/obsidian-wallet viewkey --wallet my.wallet
+./target/release/umbra-wallet viewkey --wallet my.wallet
 ```
 
 ## Running your own node
 
 ```sh
-git clone https://github.com/yakubin1roman-blip/obsidian-coin
-cd obsidian-coin
+git clone https://github.com/yakubin1roman-blip/umbra-coin
+cd umbra-coin
 cargo build --release
 ./target/release/node --help
 ```

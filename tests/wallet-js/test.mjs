@@ -9,7 +9,7 @@ const js = "D:/newcoin/site/wallet/js/";
 // The modules use a dual export guard; load them via CJS to get module.exports.
 const blake = require(js + "blake2b.js");
 const ed = require(js + "ed25519.js");
-const cryptoApi = require(js + "obsidian-crypto.js");
+const cryptoApi = require(js + "umbra-crypto.js");
 
 const raw = readFileSync("D:/newcoin/tests/wallet-js/vectors.json", "utf8").replace(/^\uFEFF/, "");
 const V = JSON.parse(raw);

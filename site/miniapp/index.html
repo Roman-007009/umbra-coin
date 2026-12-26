@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Obsidian — Mini App</title>
+<title>UmbraCoin — Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
@@ -65,8 +65,8 @@
 <div class="wrap">
   <div class="warn" id="tgWarn" hidden data-i18n="not_tg"></div>
 
-  <h1><span class="dot"></span><span data-i18n="title">Obsidian</span></h1>
-  <p class="sub" data-i18n="subtitle">Сеть OBSD в вашем Telegram — сеть, блоки и проверка платежей.</p>
+  <h1><span class="dot"></span><span data-i18n="title">UmbraCoin</span></h1>
+  <p class="sub" data-i18n="subtitle">Сеть UMB в вашем Telegram — сеть, блоки и проверка платежей.</p>
 
   <div class="card">
     <h2 data-i18n="net_h">Состояние сети</h2>
@@ -98,21 +98,21 @@
     <button class="ghost" id="explorerBtn" style="flex:1" data-i18n="explorer_btn">Обозреватель</button>
   </div>
 
-  <div class="foot">Obsidian Mini App · v1.0 · <span data-i18n="foot_note">read-only, без ключей</span></div>
+  <div class="foot">UmbraCoin Mini App · v1.0 · <span data-i18n="foot_note">read-only, без ключей</span></div>
 </div>
 
 <script>
 (function () {
   "use strict";
-  var GW = window.OBSIDIAN_GATEWAY || "https://ceet.fun:9443/obsidian/api";
-  var EXPLORER = window.OBSIDIAN_EXPLORER || "https://ceet.fun:9443/obsidian/explorer/";
+  var GW = window.UMBRA_GATEWAY || "https://ceet.fun:9443/obsidian/api";
+  var EXPLORER = window.UMBRA_EXPLORER || "https://ceet.fun:9443/umbra/explorer/";
   var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
   var inTelegram = !!(tg && tg.expand);
 
   var I18N = {
     ru: {
-      title: "Obsidian",
-      subtitle: "Сеть OBSD в вашем Telegram — сеть, блоки и проверка платежей.",
+      title: "UmbraCoin",
+      subtitle: "Сеть UMB в вашем Telegram — сеть, блоки и проверка платежей.",
       net_h: "Состояние сети", st_height: "высота", st_version: "версия", st_diff: "сложность",
       pay_h: "Проверить платёж", check_btn: "Проверить",
       pay_hint: "Вставьте txid — увидим, подтверждён ли платёж.",
@@ -128,12 +128,12 @@
       tx_link: "Открыть в обозревателе",
       blocks_tx: "tx", blocks_time: "накопленная сложность",
       not_tg: "Откройте это в Telegram как Mini App — часть функций (тема, шеринг) там активнее. Здесь всё работает в read-only режиме.",
-      share_text: "Сеть Obsidian (OBSD) — блокчейн с открытым обозревателем и API.",
-      share_url: "https://ceet.fun/obsidian/"
+      share_text: "Сеть UmbraCoin (UMB) — блокчейн с открытым обозревателем и API.",
+      share_url: "https://ceet.fun/umbra/"
     },
     en: {
-      title: "Obsidian",
-      subtitle: "The OBSD network in your Telegram — network state, blocks and payment checks.",
+      title: "UmbraCoin",
+      subtitle: "The UMB network in your Telegram — network state, blocks and payment checks.",
       net_h: "Network state", st_height: "height", st_version: "version", st_diff: "difficulty",
       pay_h: "Check a payment", check_btn: "Check",
       pay_hint: "Paste a txid to see whether the payment is confirmed.",
@@ -149,14 +149,14 @@
       tx_link: "Open in explorer",
       blocks_tx: "tx", blocks_time: "cumulative difficulty",
       not_tg: "Open this in Telegram as a Mini App for the full experience (theme, sharing). Read-only mode works here too.",
-      share_text: "Obsidian network (OBSD) — a blockchain with a public explorer and API.",
-      share_url: "https://ceet.fun/obsidian/"
+      share_text: "UmbraCoin network (UMB) — a blockchain with a public explorer and API.",
+      share_url: "https://ceet.fun/umbra/"
     }
   };
 
   function currentLang() {
     try {
-      var l = localStorage.getItem("obsidian-lang");
+      var l = localStorage.getItem("umbra-lang");
       if (l === "ru" || l === "en") return l;
     } catch (e) {}
     if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) {
@@ -168,7 +168,7 @@
   function t(k) { return (I18N[currentLang()] || I18N.ru)[k]; }
 
   function applyLang(lang) {
-    try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+    try { localStorage.setItem("umbra-lang", lang); } catch (e) {}
     var dict = I18N[lang] || I18N.ru;
     document.documentElement.lang = lang;
     var nodes = document.querySelectorAll("[data-i18n]");
@@ -310,7 +310,7 @@
       tg.openTelegramLink(u);
     } else {
       try { navigator.clipboard.writeText(t("share_text") + " " + t("share_url")); } catch (e) {}
-      if (tg && tg.showPopup) { tg.showPopup({ title: "Obsidian", message: t("share_text") + " " + t("share_url") }); }
+      if (tg && tg.showPopup) { tg.showPopup({ title: "UmbraCoin", message: t("share_text") + " " + t("share_url") }); }
     }
   });
   document.getElementById("explorerBtn").addEventListener("click", function () {

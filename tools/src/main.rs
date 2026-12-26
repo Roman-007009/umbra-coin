@@ -1,6 +1,6 @@
 //!
 //! Usage:
-//!   obsidian-tools genesis --db <chain.redb> --to <spend_pubkey_hex64> [--timestamp <ts>]
+//!   umbra-tools genesis --db <chain.redb> --to <spend_pubkey_hex64> [--timestamp <ts>]
 //!
 
 use consensus::block::{Block, BlockHeader};
@@ -57,7 +57,7 @@ fn hex_decode(s: &str) -> Result<[u8; 32], String> {
 
 fn usage() -> ! {
     eprintln!(
-        "obsidian-tools — утилиты Obsidian\n\
+        "umbra-tools — утилиты UmbraCoin\n\
          \n\
          commands:\n\
          \x20 genesis --db <chain.redb> --to <spend_pubkey_hex64> [--timestamp <ts>]\n\

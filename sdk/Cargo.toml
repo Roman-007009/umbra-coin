@@ -1,12 +1,12 @@
 [package]
-name = "obsidian-sdk"
+name = "umbra-sdk"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Obsidian SDK: типизированный JSON-RPC клиент узла и REST-клиент инвойсов шлюза"
+description = "UmbraCoin SDK: типизированный JSON-RPC клиент узла и REST-клиент инвойсов шлюза"
 
 [lib]
-name = "obsidian_sdk"
+name = "umbra_sdk"
 path = "src/lib.rs"
 
 [dependencies]

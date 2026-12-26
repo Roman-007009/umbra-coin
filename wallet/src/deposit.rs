@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crypto_core::hash::hash32;
 use crypto_core::stealth::PrivateAddress;
 
-const TAG: &[u8] = b"OBSD/deposit/v1:";
+const TAG: &[u8] = b"UMB/deposit/v1:";
 
 pub fn master_path(db_path: &Path) -> PathBuf {
     let mut p = db_path.to_path_buf();

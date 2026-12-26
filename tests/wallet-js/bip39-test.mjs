@@ -8,9 +8,9 @@ const require = createRequire(import.meta.url);
 const js = "D:/newcoin/site/wallet/js/";
 const blake = require(js + "blake2b.js");
 const ed = require(js + "ed25519.js");
-const cryptoApi = require(js + "obsidian-crypto.js");
-require(js + "bip39-wordlist.js"); // sets globalThis.ObsdBip39Wordlist
-const bip39 = require(js + "obsidian-bip39.js");
+const cryptoApi = require(js + "umbra-crypto.js");
+require(js + "bip39-wordlist.js"); // sets globalThis.UmbraBip39Wordlist
+const bip39 = require(js + "umbra-bip39.js");
 
 const bytesToHex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -47,9 +47,9 @@ const checkThrows = async (name, fn, substr) => {
 
 async function main() {
   console.log("wordlist:");
-  check("2048 words", globalThis.ObsdBip39Wordlist.length, 2048);
-  check("first word", globalThis.ObsdBip39Wordlist[0], "abandon");
-  check("last word", globalThis.ObsdBip39Wordlist[2047], "zoo");
+  check("2048 words", globalThis.UmbraBip39Wordlist.length, 2048);
+  check("first word", globalThis.UmbraBip39Wordlist[0], "abandon");
+  check("last word", globalThis.UmbraBip39Wordlist[2047], "zoo");
 
   console.log("entropy -> mnemonic:");
   const zeroEntropy = new Uint8Array(16);
@@ -99,7 +99,7 @@ async function main() {
   for (const n of [12, 15, 18, 21, 24]) {
     const m = await bip39.generateMnemonic(n);
     const words = m.split(" ");
-    const inList = words.every((w) => globalThis.ObsdBip39Wordlist.includes(w));
+    const inList = words.every((w) => globalThis.UmbraBip39Wordlist.includes(w));
     const entOk = (await bip39.mnemonicToEntropy(m)).length === { 12: 16, 15: 20, 18: 24, 21: 28, 24: 32 }[n];
     check(`generate(${n}) valid`, inList && words.length === n && entOk, true);
   }

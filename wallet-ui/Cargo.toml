@@ -1,12 +1,12 @@
 [package]
 name = "wallet-ui"
-description = "OBSD Wallet — быстрый нативный GUI-кошелёк (Windows/Linux/macOS)"
+description = "UMB Wallet — быстрый нативный GUI-кошелёк (Windows/Linux/macOS)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "obsidian-wallet"
+name = "umbra-wallet"
 path = "src/main.rs"
 
 [dependencies]

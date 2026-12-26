@@ -39,9 +39,9 @@ async fn dispatch(cfg: &Config, http: &reqwest::Client, event: &str, payload: &V
         match http
             .post(&w.url)
             .header("Content-Type", "application/json")
-            .header("X-Obsidian-Event", event)
-            .header("X-Obsidian-Timestamp", ts.to_string())
-            .header("X-Obsidian-Signature", format!("sha256={sig}"))
+            .header("X-UmbraCoin-Event", event)
+            .header("X-UmbraCoin-Timestamp", ts.to_string())
+            .header("X-UmbraCoin-Signature", format!("sha256={sig}"))
             .body(body.clone())
             .send()
             .await

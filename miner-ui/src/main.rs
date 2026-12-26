@@ -67,8 +67,8 @@ fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn format_obsd(atoms: u64) -> String {
-    format!("{}.{:02} OBSD", atoms / 100, atoms % 100)
+fn format_umb(atoms: u64) -> String {
+    format!("{}.{:02} UMB", atoms / 100, atoms % 100)
 }
 
 // ---------------------------------------------------------------------------
@@ -245,8 +245,8 @@ impl MinerApp {
                     self.last_error = None;
                     self.push_log(&format!(
                         "блок #{height}: награда {}, комиссии {}, tx в блоке {packed}",
-                        format_obsd(reward),
-                        format_obsd(fees),
+                        format_umb(reward),
+                        format_umb(fees),
                     ));
                     self.refresh_info();
                 }
@@ -302,10 +302,10 @@ impl eframe::App for MinerApp {
                     ui.separator();
                     ui.label(format!("добыто блоков: {}", self.blocks_mined));
                     ui.separator();
-                    ui.label(format!("заработано: {}", format_obsd(self.total_reward_atoms)));
+                    ui.label(format!("заработано: {}", format_umb(self.total_reward_atoms)));
                     if let Some(b) = self.balance_atoms {
                         ui.separator();
-                        ui.label(format!("баланс: {}", format_obsd(b)));
+                        ui.label(format!("баланс: {}", format_umb(b)));
                     }
                 });
             });
@@ -384,7 +384,7 @@ impl eframe::App for MinerApp {
             if let Some(err) = &self.last_error {
                 ui.add_space(6.0);
                 ui.colored_label(egui::Color32::RED, format!("Ошибка: {err}"));
-                ui.label("Проверьте, что узел запущен: obsidian-node --db chain.redb");
+                ui.label("Проверьте, что узел запущен: umbra-node --db chain.redb");
             }
         });
 
@@ -409,11 +409,11 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([960.0, 620.0])
-            .with_title("OBSD Miner — майнинг Obsidian"),
+            .with_title("UMB Miner — майнинг UmbraCoin"),
         ..Default::default()
     };
     eframe::run_native(
-        "OBSD Miner",
+        "UMB Miner",
         options,
         Box::new(|cc| Ok(Box::new(MinerApp::new(cc)))),
     )

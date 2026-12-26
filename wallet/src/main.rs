@@ -101,7 +101,7 @@ fn cmd_balance(args: &[String]) {
         Ok(atoms) => atoms,
         Err(e) => fail(&format!("баланс не удался: {e}")),
     };
-    println!("баланс: {} ат. = {} OBSD", atoms, format_obsd(atoms));
+    println!("баланс: {} ат. = {} UMB", atoms, format_umb(atoms));
 }
 
 fn cmd_send(args: &[String]) {
@@ -117,7 +117,7 @@ fn cmd_send(args: &[String]) {
 
     let head = match db.head() {
         Ok(Some(head)) => head,
-        Ok(None) => fail("цепь пуста: сначала создайте genesis (obsidian-tools genesis)"),
+        Ok(None) => fail("цепь пуста: сначала создайте genesis (umbra-tools genesis)"),
         Err(e) => fail(&format!("head: {e}")),
     };
     let now = unix_now();
@@ -307,7 +307,7 @@ fn print_address(addr: PublicAddress) {
     println!("адрес (view||spend): {view}{spend}");
 }
 
-fn format_obsd(atoms: u64) -> String {
+fn format_umb(atoms: u64) -> String {
     format!("{}.{:02}", atoms / 100, atoms % 100)
 }
 
@@ -344,7 +344,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "obsidian-wallet — CLI-кошелёк OBSD\n\
+        "umbra-wallet — CLI-кошелёк UMB\n\
          \n\
          Команды:\n\
          \x20 generate --wallet <файл>                создать новый аккаунт\n\
@@ -360,7 +360,7 @@ fn usage() -> ! {
          \x20                                          импортировать аккаунт из seed-фразы\n\
          \x20 viewkey --wallet <файл>                  экспорт view-ключа (секретно)\n\
          \n\
-         Единица: 1 OBSD = 100 ат.\n\
+         Единица: 1 UMB = 100 ат.\n\
          Адрес = 128 hex-символов: view (64) || spend (64)."
     );
     std::process::exit(2);

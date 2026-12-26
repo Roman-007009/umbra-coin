@@ -50,7 +50,7 @@ fn main() {
 
     let mut accounts = Vec::new();
     for i in 0u32..3 {
-        let seed = blake2b(format!("obsidian wallet test vector seed {}", i).as_bytes());
+        let seed = blake2b(format!("umbra wallet test vector seed {}", i).as_bytes());
         let mut rng = FixedRng { bytes: seed.to_vec(), pos: 0 };
         let addr = PrivateAddress::generate(&mut rng);
         let secret = addr.to_secret_bytes();

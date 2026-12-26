@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obsidian SDK — демо</title>
+<title>UmbraCoin SDK — демо</title>
 <style>
   :root { color-scheme: dark; }
   body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; }
@@ -19,13 +19,13 @@
 </style>
 </head>
 <body>
-<h1>Obsidian SDK <span class="muted">— демо-страница</span></h1>
-<p class="muted">Библиотека: <code>sdk/js/obsidian-sdk.js</code> (UMD, без сборки). Подключите её и получайте доступ к узлу/шлюзу из браузера.</p>
+<h1>UmbraCoin SDK <span class="muted">— демо-страница</span></h1>
+<p class="muted">Библиотека: <code>sdk/js/umbra-sdk.js</code> (UMD, без сборки). Подключите её и получайте доступ к узлу/шлюзу из браузера.</p>
 
 <h2>Подключение</h2>
-<pre>&lt;script src="sdk/js/obsidian-sdk.js"&gt;&lt;/script&gt;
+<pre>&lt;script src="sdk/js/umbra-sdk.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-  const ob = ObsidianSDK.create({
+  const ob = UmbraCoinSDK.create({
     baseUrl: "https://ваш-шлюз",   // или прямой адрес узла
     apiKey:  "…",                  // X-API-Key, если шлюз требует
   });
@@ -33,7 +33,7 @@
 
 <h2>Живая проверка (шлюз)</h2>
 <div class="row">
-  <input id="gw" placeholder="https://gateway.example (или https://host/obsidian)">
+  <input id="gw" placeholder="https://gateway.example (или https://host/umbra)">
   <input id="key" placeholder="X-API-Key (необязательно)" style="max-width:220px">
 </div>
 <div class="row">
@@ -45,11 +45,11 @@
 
 <h2>Webhook (проверка подписи)</h2>
 <p>Шлюз присылает POST на ваш <code>callback_url</code> с заголовками
-<code>X-Obsidian-Event</code>, <code>X-Obsidian-Timestamp</code> и
-<code>X-Obsidian-Signature: sha256=&lt;hex&gt;</code> — HMAC-SHA256 от raw-тела, ключ <code>callback_secret</code>
+<code>X-UmbraCoin-Event</code>, <code>X-UmbraCoin-Timestamp</code> и
+<code>X-UmbraCoin-Signature: sha256=&lt;hex&gt;</code> — HMAC-SHA256 от raw-тела, ключ <code>callback_secret</code>
 (возвращается один раз при создании инвойса).</p>
 <pre>// Браузер (WebCrypto):
-const ok = await ObsidianSDK.verifyWebhook({
+const ok = await UmbraCoinSDK.verifyWebhook({
   body: rawBody,                 // ТОЧНО как получено, не JSON.parse!
   signature: req.headers["x-obsidian-signature"],
   secret: savedCallbackSecret,
@@ -66,7 +66,7 @@ const ok = await ObsidianSDK.verifyWebhook({
   <li><code>verifyWebhook({body, signature, secret})</code></li>
 </ul>
 
-<script src="js/obsidian-sdk.js"></script>
+<script src="js/umbra-sdk.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let lastInvoice = null;
@@ -74,7 +74,7 @@ let lastInvoice = null;
 function client() {
   const gw = $("gw").value.trim();
   if (!gw) throw new Error("укажите адрес шлюза");
-  return ObsidianSDK.create({ baseUrl: gw, apiKey: $("key").value.trim() || null, timeoutMs: 15000 });
+  return UmbraCoinSDK.create({ baseUrl: gw, apiKey: $("key").value.trim() || null, timeoutMs: 15000 });
 }
 function log(msg, cls) { $("log").className = cls || ""; $("log").textContent = msg; }
 

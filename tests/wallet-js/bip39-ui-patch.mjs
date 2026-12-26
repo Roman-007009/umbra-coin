@@ -16,11 +16,11 @@ function add(expect, oldLines, newLines) {
 
 // ---------- P1: script tags ----------
 add(1,
-  [`<script src="js/obsidian-crypto.js"></script>`],
+  [`<script src="js/umbra-crypto.js"></script>`],
   [
-    `<script src="js/obsidian-crypto.js"></script>`,
+    `<script src="js/umbra-crypto.js"></script>`,
     `<script src="js/bip39-wordlist.js"></script>`,
-    `<script src="js/obsidian-bip39.js"></script>`,
+    `<script src="js/umbra-bip39.js"></script>`,
   ]);
 
 // ---------- P2: HTML create_desc default ----------
@@ -167,9 +167,9 @@ add(1,
     `  $("#btn-create").addEventListener("click", () => {`,
     `    const seedBytes = new Uint8Array(64);`,
     `    crypto.getRandomValues(seedBytes);`,
-    `    const seedHex = ObsdCrypto.toHex(seedBytes);`,
+    `    const seedHex = UmbraCrypto.toHex(seedBytes);`,
     `    try {`,
-    `      const w = ObsdCrypto.newWallet(seedHex);`,
+    `      const w = UmbraCrypto.newWallet(seedHex);`,
     `      pendingWallet = { seed: seedHex, secret: w.secret, address: w.address, mode: "full" };`,
     `      location.hash = "#/backup";`,
     `    } catch (e) {`,
@@ -180,8 +180,8 @@ add(1,
   [
     `  $("#btn-create").addEventListener("click", async () => {`,
     `    try {`,
-    `      const mnemonic = ObsdBip39.generateMnemonic(12);`,
-    `      const w = await ObsdBip39.walletFromMnemonic(mnemonic, "");`,
+    `      const mnemonic = UmbraBip39.generateMnemonic(12);`,
+    `      const w = await UmbraBip39.walletFromMnemonic(mnemonic, "");`,
     `      pendingWallet = { seed: w.seed, mnemonic: w.mnemonic, secret: w.secret, address: w.address, mode: "full" };`,
     `      location.hash = "#/backup";`,
     `    } catch (e) {`,
@@ -208,7 +208,7 @@ add(1,
     `    const secret = $("#import-secret").value.trim().toLowerCase();`,
     `    if (!HEX128.test(secret)) { msg.textContent = t("err_bad_secret"); return; }`,
     `    let w;`,
-    `    try { w = ObsdCrypto.importWallet(secret); } catch (e) { msg.textContent = t("err_bad_secret"); return; }`,
+    `    try { w = UmbraCrypto.importWallet(secret); } catch (e) { msg.textContent = t("err_bad_secret"); return; }`,
     `    const mode = document.querySelector('input[name="imode"]:checked').value;`,
     `    try {`,
     `      saveWallet({ secret: w.secret, mode });`,
@@ -230,10 +230,10 @@ add(1,
     `    let secret = null, mnemonic = null;`,
     `    const candidate = raw.toLowerCase();`,
     `    if (HEX128.test(candidate)) {`,
-    `      try { secret = ObsdCrypto.importWallet(candidate).secret; } catch (e) { msg.textContent = t("err_bad_secret"); return; }`,
+    `      try { secret = UmbraCrypto.importWallet(candidate).secret; } catch (e) { msg.textContent = t("err_bad_secret"); return; }`,
     `    } else {`,
     `      try {`,
-    `        const w = await ObsdBip39.walletFromMnemonic(raw, passphrase);`,
+    `        const w = await UmbraBip39.walletFromMnemonic(raw, passphrase);`,
     `        secret = w.secret;`,
     `        mnemonic = w.mnemonic;`,
     `      } catch (e) { msg.textContent = t("err_bad_secret"); return; }`,
@@ -281,8 +281,8 @@ const checks = [
   ["backup_mnemonic_label", 3],       // 2 dicts + 1 HTML data-i18n
   ["btn-copy-mnemonic", 2],           // handler + button
   ["backup-mnemonic", 2],             // div id + renderBackup JS ref
-  ["ObsdBip39.generateMnemonic", 1],
-  ["ObsdBip39.walletFromMnemonic", 2],
+  ["UmbraBip39.generateMnemonic", 1],
+  ["UmbraBip39.walletFromMnemonic", 2],
   ["if (booted) render();", 0],
 ];
 let cbad = 0;

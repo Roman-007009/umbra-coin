@@ -2053,5 +2053,5 @@
     "zoo",
   ];
   if (WORDS.length !== 2048) throw new Error("BIP39 wordlist: expected 2048, got " + WORDS.length);
-  global.ObsdBip39Wordlist = WORDS;
+  global.UmbraBip39Wordlist = WORDS;
 })(typeof globalThis !== "undefined" ? globalThis : this);

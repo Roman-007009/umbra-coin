@@ -1,4 +1,4 @@
-# Деплой OBSD в продакшн
+# Деплой UMB в продакшн
 
 Пошаговая инструкция выхода на боевой сервер (FirstVDS, домен ceet.fun).
 
@@ -9,7 +9,7 @@
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 cd D:\newcoin
 cargo build --release
-# бинарники: target\release\obsidian-node.exe, obsidian-gateway.exe
+# бинарники: target\release\umbra-node.exe, umbra-gateway.exe
 ```
 
 На сервер (Linux) перенести release-бинарники (пересобрать под Linux:
@@ -18,11 +18,11 @@ cargo build --release
 ## 2. Установка на сервер
 
 ```bash
-sudo useradd -r -s /usr/sbin/nologin obsidian || true
+sudo useradd -r -s /usr/sbin/nologin umbra || true
 sudo mkdir -p /opt/obsidian
-sudo cp obsidian-node obsidian-gateway /opt/obsidian/
+sudo cp umbra-node umbra-gateway /opt/obsidian/
 sudo cp deploy/gateway.prod.json /opt/obsidian/gateway.json
-sudo chown -R obsidian:obsidian /opt/obsidian
+sudo chown -R umbra:umbra /opt/obsidian
 ```
 
 **ВАЖНО — перед стартом отредактировать `/opt/obsidian/gateway.json`:**
@@ -37,15 +37,15 @@ sudo chown -R obsidian:obsidian /opt/obsidian
 ```bash
 sudo cp deploy/obsidian-node.service deploy/obsidian-gateway.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now obsidian-node obsidian-gateway
-systemctl status obsidian-node obsidian-gateway
+sudo systemctl enable --now umbra-node umbra-gateway
+systemctl status umbra-node umbra-gateway
 ```
 
 ## 4. Reverse-proxy (порт 9443)
 
 Шлюз слушает `127.0.0.1:18099`. Наружу он уже опубликован как
 `https://ceet.fun:9443/obsidian/api` — проверить, что nginx проксирует на
-`127.0.0.1:18099` и пробрасывает заголовки `Origin`, `X-Obsidian-*`.
+`127.0.0.1:18099` и пробрасывает заголовки `Origin`, `X-UmbraCoin-*`.
 Нода (18089) наружу НЕ публикуется.
 
 ## 5. Мониторинг и бэкапы
@@ -86,7 +86,7 @@ CORS-заголовки preflight-запросом (`OPTIONS`).
 Запуск второй ноды:
 
 ```bash
-./obsidian-node --db /opt/obsidian-testnet/chain.redb --rpc 127.0.0.1:18089 \
+./umbra-node --db /opt/obsidian-testnet/chain.redb --rpc 127.0.0.1:18089 \
   --bootnodes /ip4/<IP-node-1>/tcp/19001
 # или через RPC первой ноды на каждой второй:
 # add_peer {"addr": "/ip4/<IP>/tcp/19001"}
@@ -103,7 +103,7 @@ CORS-заголовки preflight-запросом (`OPTIONS`).
 ```bash
 git config user.name  "<Ваше имя>"
 git config user.email "<ваш email>"
-git remote add origin git@github.com:<you>/obsidian.git
+git remote add origin git@github.com:<you>/umbra.git
 git push -u origin main --tags
 ```
 

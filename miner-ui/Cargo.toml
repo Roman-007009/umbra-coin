@@ -1,12 +1,12 @@
 [package]
 name = "miner-ui"
-description = "OBSD Miner — GUI-майнер: скачал, открыл, майнишь"
+description = "UMB Miner — GUI-майнер: скачал, открыл, майнишь"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "obsidian-miner"
+name = "umbra-miner"
 path = "src/main.rs"
 
 [dependencies]

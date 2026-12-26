@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const path = require("path");
-const { create } = require(path.join("D:", "newcoin", "site", "sdk", "js", "obsidian-sdk.js"));
+const { create } = require(path.join("D:", "newcoin", "site", "sdk", "js", "umbra-sdk.js"));
 
 let rpcId = 0;
 async function mockFetch(url, opts) {
@@ -37,7 +37,7 @@ async function mockFetch(url, opts) {
   const secret = "topsecret";
   const body = JSON.stringify({ event: "invoice_paid", invoice: inv.id, state: "paid" });
   const sig = "sha256=" + crypto.createHmac("sha256", secret).update(body).digest("hex");
-  const mod = require(path.join("D:", "newcoin", "site", "sdk", "js", "obsidian-sdk.js"));
+  const mod = require(path.join("D:", "newcoin", "site", "sdk", "js", "umbra-sdk.js"));
   const good = await mod.verifyWebhook({ body, signature: sig, secret });
   const bad = await mod.verifyWebhook({ body: body + "x", signature: sig, secret });
   const badPrefix = await mod.verifyWebhook({ body, signature: sig.slice(7), secret });

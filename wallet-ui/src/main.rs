@@ -98,11 +98,11 @@ fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn format_obsd(atoms: u64) -> String {
-    format!("{}.{:02} OBSD", atoms / 100, atoms % 100)
+fn format_umb(atoms: u64) -> String {
+    format!("{}.{:02} UMB", atoms / 100, atoms % 100)
 }
 
-fn parse_obsd(s: &str) -> Option<u64> {
+fn parse_umb(s: &str) -> Option<u64> {
     let s = s.trim();
     if s.is_empty() {
         return None;
@@ -307,7 +307,7 @@ impl WalletApp {
             self.last_error = Some("адрес получателя: нужно 128 hex-символов".into());
             return;
         }
-        let Some(amount) = parse_obsd(&self.amount_text) else {
+        let Some(amount) = parse_umb(&self.amount_text) else {
             self.last_error = Some("сумма: формат вроде 12.34 (максимум 2 знака после точки)".into());
             return;
         };
@@ -318,7 +318,7 @@ impl WalletApp {
         let fee = if self.fee_text.trim().is_empty() {
             0u64
         } else {
-            match parse_obsd(&self.fee_text) {
+            match parse_umb(&self.fee_text) {
                 Some(f) => f,
                 None => {
                     self.last_error = Some("комиссия: формат вроде 0.01".into());
@@ -332,7 +332,7 @@ impl WalletApp {
         let params = json!({ "secret": secret, "address": to, "amount": amount, "fee": fee });
         spawn_rpc(tx, url, "send".into(), params, 3);
         self.busy = true;
-        self.push_log(&format!("отправка {} …", format_obsd(amount)));
+        self.push_log(&format!("отправка {} …", format_umb(amount)));
     }
 
     fn poll_events(&mut self) {
@@ -409,7 +409,7 @@ impl eframe::App for WalletApp {
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if let Some(b) = self.balance_atoms {
-                        ui.colored_label(egui::Color32::LIGHT_GREEN, egui::RichText::new(format_obsd(b)).size(18.0));
+                        ui.colored_label(egui::Color32::LIGHT_GREEN, egui::RichText::new(format_umb(b)).size(18.0));
                     }
                 });
             });
@@ -525,7 +525,7 @@ impl WalletApp {
     }
 
     fn tab_send(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Отправить OBSD");
+        ui.heading("Отправить UMB");
         ui.add_space(6.0);
 
         if self.account.is_none() {
@@ -533,7 +533,7 @@ impl WalletApp {
             return;
         }
         if let Some(b) = self.balance_atoms {
-            ui.label(format!("Доступно: {}", format_obsd(b)));
+            ui.label(format!("Доступно: {}", format_umb(b)));
         }
         ui.add_space(4.0);
 
@@ -550,7 +550,7 @@ impl WalletApp {
         ui.add_space(6.0);
 
         ui.horizontal(|ui| {
-            ui.label("Сумма (OBSD):");
+            ui.label("Сумма (UMB):");
             if ui.add(egui::TextEdit::singleline(&mut self.amount_text).desired_width(120.0).hint_text("0.00")).changed() {}
             ui.label("Комиссия (необяз.):");
             if ui.add(egui::TextEdit::singleline(&mut self.fee_text).desired_width(100.0).hint_text("авто")).changed() {}
@@ -597,7 +597,7 @@ impl WalletApp {
                 for row in &self.outputs {
                     ui.label(row.height.to_string());
                     ui.label(egui::RichText::new(short_tx(&row.txid)).monospace());
-                    ui.label(format_obsd(row.amount));
+                    ui.label(format_umb(row.amount));
                     ui.colored_label(
                         if row.spent { egui::Color32::GRAY } else { egui::Color32::DARK_GREEN },
                         if row.spent { "потрачен" } else { "доступен" },
@@ -621,8 +621,8 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([900.0, 640.0])
-            .with_title("OBSD Wallet — кошелёк Obsidian"),
+            .with_title("UMB Wallet — кошелёк UmbraCoin"),
         ..Default::default()
     };
-    eframe::run_native("OBSD Wallet", options, Box::new(|cc| Ok(Box::new(WalletApp::new(cc)))))
+    eframe::run_native("UMB Wallet", options, Box::new(|cc| Ok(Box::new(WalletApp::new(cc)))))
 }

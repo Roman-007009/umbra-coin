@@ -16,7 +16,7 @@ pub const HALVING_INTERVAL: u64 = 262_800;
 pub const TAIL_START_HEIGHT: u64 = 1_576_800;
 pub const TAIL_EMISSION_ATOMS: u64 = 60;
 
-pub const ATOMS_PER_OBSD: u64 = 100;
+pub const ATOMS_PER_UMB: u64 = 100;
 
 
 pub const CLSAG_LEN: usize = 384;

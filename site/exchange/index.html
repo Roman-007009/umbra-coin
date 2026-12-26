@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obsidian — Exchanges &amp; Integrators</title>
+<title>UmbraCoin — Exchanges &amp; Integrators</title>
 <style>
   :root {
     --bg:#0A0B0F; --surface:#12141B; --surface-2:#171A23;
@@ -66,8 +66,8 @@
 <div class="wrap">
   <div class="hero">
     <span class="tag" data-i18n="tag">для бирж и интеграторов</span>
-    <h1 data-i18n="title">Интеграция OBSD</h1>
-    <p class="lede" data-i18n="lede">Всё, что нужно бирже, платёжному сервису или кошельку для подключения к сети Obsidian: публичные read-only эндпоинты, примеры запросов и политика подтверждений.</p>
+    <h1 data-i18n="title">Интеграция UMB</h1>
+    <p class="lede" data-i18n="lede">Всё, что нужно бирже, платёжному сервису или кошельку для подключения к сети UmbraCoin: публичные read-only эндпоинты, примеры запросов и политика подтверждений.</p>
   </div>
 
   <section>
@@ -115,7 +115,7 @@ curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
       </div>
       <div class="card">
         <h3 data-i18n="p4_t">Единицы</h3>
-        <p data-i18n="p4_d">Суммы в атомах: 1 OBSD = 100 atoms. Тикер — OBSD. Комиссия сети — 0.</p>
+        <p data-i18n="p4_d">Суммы в атомах: 1 UMB = 100 atoms. Тикер — UMB. Комиссия сети — 0.</p>
       </div>
     </div>
   </section>
@@ -134,7 +134,7 @@ curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
 </div>
 
 <footer>
-  <div class="wrap">© 2026 Obsidian · <a href="../" data-i18n="foot_home">на главную</a> · <a href="../explorer/" data-i18n="foot_explorer">обозреватель</a></div>
+  <div class="wrap">© 2026 UmbraCoin · <a href="../" data-i18n="foot_home">на главную</a> · <a href="../explorer/" data-i18n="foot_explorer">обозреватель</a></div>
 </footer>
 
 <script>
@@ -142,8 +142,8 @@ curl -X POST https://ceet.fun:9443/obsidian/api/rpc \
 var I18N = {
   ru: {
     nav_home: "Главная", nav_explorer: "Обозреватель", nav_wallets: "Кошельки",
-    tag: "для бирж и интеграторов", title: "Интеграция OBSD",
-    lede: "Всё, что нужно бирже, платёжному сервису или кошельку для подключения к сети Obsidian: публичные read-only эндпоинты, примеры запросов и политика подтверждений.",
+    tag: "для бирж и интеграторов", title: "Интеграция UMB",
+    lede: "Всё, что нужно бирже, платёжному сервису или кошельку для подключения к сети UmbraCoin: публичные read-only эндпоинты, примеры запросов и политика подтверждений.",
     endpoints_h: "Публичные эндпоинты", th_method: "Метод", th_desc: "Назначение", th_params: "Параметры",
     m_info: "Состояние сети: высота, версия, сложность", m_recent: "Последние блоки",
     m_block: "Блок по высоте или id", m_tx: "Транзакция по txid", m_utxo: "Неизрасходованный выход", m_pool: "Транзакции в мемпуле",
@@ -152,7 +152,7 @@ var I18N = {
     p1_t: "Зачисления депозитов", p1_d: "Кредитовать депозиты после 6 подтверждений (get_block по высоте + сверка хеша предыдущего блока). Мемпуле не доверять: get_txpool показывает только ожидание.",
     p2_t: "Синхронизация", p2_d: "Начинайте с высоты 0 и идите последовательно через get_block; при разрыве — повторная сверка tip от get_info. Блоки необратимы после 6 подтверждений.",
     p3_t: "Выводы", p3_d: "Гейтвей read-only: отправка выполняется из кошелька (CLI) с приватным ключом. Ключи биржи храните вне серверов синхронизации.",
-    p4_t: "Единицы", p4_d: "Суммы в атомах: 1 OBSD = 100 atoms. Тикер — OBSD. Комиссия сети — 0.",
+    p4_t: "Единицы", p4_d: "Суммы в атомах: 1 UMB = 100 atoms. Тикер — UMB. Комиссия сети — 0.",
     listing_h: "Чек-лист листинга",
     l1: "Рабочая нода и публичные read-only эндпоинты — ✅ доступно",
     l2: "Блок-обозреватель и API-документация — ✅ доступно",
@@ -164,8 +164,8 @@ var I18N = {
   },
   en: {
     nav_home: "Home", nav_explorer: "Explorer", nav_wallets: "Wallets",
-    tag: "for exchanges & integrators", title: "OBSD integration",
-    lede: "Everything an exchange, payment service or wallet needs to connect to the Obsidian network: public read-only endpoints, request examples and confirmation policy.",
+    tag: "for exchanges & integrators", title: "UMB integration",
+    lede: "Everything an exchange, payment service or wallet needs to connect to the UmbraCoin network: public read-only endpoints, request examples and confirmation policy.",
     endpoints_h: "Public endpoints", th_method: "Method", th_desc: "Purpose", th_params: "Params",
     m_info: "Network state: height, version, difficulty", m_recent: "Recent blocks",
     m_block: "Block by height or id", m_tx: "Transaction by txid", m_utxo: "Unspent output", m_pool: "Mempool transactions",
@@ -174,7 +174,7 @@ var I18N = {
     p1_t: "Deposit crediting", p1_d: "Credit deposits after 6 confirmations (get_block by height + verify the previous block hash). Never trust the mempool: get_txpool shows pending only.",
     p2_t: "Synchronization", p2_d: "Start at height 0 and walk forward with get_block; on a gap, re-check the tip via get_info. Blocks are irreversible after 6 confirmations.",
     p3_t: "Withdrawals", p3_d: "The gateway is read-only: sending happens from a wallet (CLI) holding the private key. Keep exchange keys off sync servers.",
-    p4_t: "Units", p4_d: "Amounts in atoms: 1 OBSD = 100 atoms. Ticker: OBSD. Network fee: 0.",
+    p4_t: "Units", p4_d: "Amounts in atoms: 1 UMB = 100 atoms. Ticker: UMB. Network fee: 0.",
     listing_h: "Listing checklist",
     l1: "Running node with public read-only endpoints — ✅ available",
     l2: "Block explorer and API docs — ✅ available",
@@ -186,11 +186,11 @@ var I18N = {
   }
 };
 function currentLang() {
-  try { var l = localStorage.getItem("obsidian-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
+  try { var l = localStorage.getItem("umbra-lang"); if (l === "ru" || l === "en") return l; } catch (e) {}
   return (navigator.language || "").toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
 }
 function applyLang(lang) {
-  try { localStorage.setItem("obsidian-lang", lang); } catch (e) {}
+  try { localStorage.setItem("umbra-lang", lang); } catch (e) {}
   var dict = I18N[lang] || I18N.ru;
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(function (n) {

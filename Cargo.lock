@@ -3923,7 +3923,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "obsidian-sdk"
+name = "umbra-sdk"
 version = "0.1.0"
 dependencies = [
  "reqwest",

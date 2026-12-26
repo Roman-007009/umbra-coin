@@ -9,7 +9,7 @@ name = "gateway"
 path = "src/lib.rs"
 
 [[bin]]
-name = "obsidian-gateway"
+name = "umbra-gateway"
 path = "src/main.rs"
 
 [dependencies]

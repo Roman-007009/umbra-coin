@@ -1,6 +1,6 @@
-# OBSD
+# UMB
 
-OBSD is a privacy-focused cryptocurrency in the CryptoNote tradition —
+UMB is a privacy-focused cryptocurrency in the CryptoNote tradition —
 stealth addresses for receiver anonymity and ring signatures (ring size 16)
 for sender anonymity — implemented from scratch in Rust. No forks of existing
 codebases; cryptographic primitives come from well-audited Rust crates.
@@ -76,5 +76,5 @@ include tests where applicable.
 
 ## Disclaimer
 
-OBSD is an experimental project. Nothing in this repository is financial
+UMB is an experimental project. Nothing in this repository is financial
 advice, and no token sale or ICO is associated with it.

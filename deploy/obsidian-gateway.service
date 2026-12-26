@@ -1,21 +1,21 @@
-# systemd-юнит шлюза Obsidian.
+# systemd-юнит шлюза UmbraCoin.
 # Установка:
 #   sudo cp deploy/obsidian-gateway.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
-#   sudo systemctl enable --now obsidian-gateway
+#   sudo systemctl enable --now umbra-gateway
 
 [Unit]
-Description=Obsidian gateway (RPC proxy + invoices)
+Description=UmbraCoin gateway (RPC proxy + invoices)
 After=network-online.target obsidian-node.service
 Wants=network-online.target
 Requires=obsidian-node.service
 
 [Service]
 Type=simple
-User=obsidian
-Group=obsidian
+User=umbra
+Group=umbra
 WorkingDirectory=/opt/obsidian
-ExecStart=/opt/obsidian/obsidian-gateway --config /opt/obsidian/gateway.json
+ExecStart=/opt/obsidian/umbra-gateway --config /opt/obsidian/gateway.json
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

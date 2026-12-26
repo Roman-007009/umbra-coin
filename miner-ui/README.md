@@ -1,6 +1,6 @@
-# OBSD Miner — GUI «скачал → открыл → майнишь»
+# UMB Miner — GUI «скачал → открыл → майнишь»
 
-Десктопный майнер приватной монеты **OBSD (Obsidian)**.
+Десктопный майнер приватной монеты **UMB (UmbraCoin)**.
 Rust + egui/eframe — нативное окно, Windows / Linux / macOS.
 Майнинг идёт в фоновом потоке — интерфейс не блокируется.
 
@@ -10,11 +10,11 @@ Rust + egui/eframe — нативное окно, Windows / Linux / macOS.
    намеренно не доступен через публичный шлюз):
 
    ```powershell
-   obsidian-node.exe --db chain.redb --rpc 127.0.0.1:18089 --no-p2p
+   umbra-node.exe --db chain.redb --rpc 127.0.0.1:18089 --no-p2p
    ```
 
-2. **Запусти майнер**: `obsidian-miner.exe`
-   (если узел на другом адресе: `obsidian-miner.exe --rpc http://адрес:порт`).
+2. **Запусти майнер**: `umbra-miner.exe`
+   (если узел на другом адресе: `umbra-miner.exe --rpc http://адрес:порт`).
 3. Кошелёк майнера создастся сам: `miner-wallet.obsdb` + `miner-wallet-mnemonic.txt`
    (seed показывается при первом запуске — сохрани).
 4. Нажми **«Мајнировать блок»** — один блок — или включи **«Авто-майнинг»** —
@@ -27,7 +27,7 @@ Rust + egui/eframe — нативное окно, Windows / Linux / macOS.
 - баланс майнер-кошелька;
 - журнал: каждый блок, ошибка RPC, переключение авто-режима.
 
-Награда: ~35 OBSD за блок (3500 atoms, эмиссия с высоты 1), уходит на адрес
+Награда: ~35 UMB за блок (3500 atoms, эмиссия с высоты 1), уходит на адрес
 майнер-кошелька (stealth-адрес).
 
 ## Файлы рядом с программой
@@ -41,7 +41,7 @@ Rust + egui/eframe — нативное окно, Windows / Linux / macOS.
 
 ```powershell
 cargo build -p miner-ui --release
-# результат: target\release\obsidian-miner.exe (~20 МБ)
+# результат: target\release\umbra-miner.exe (~20 МБ)
 ```
 
 Требуется Rust (stable). Зависимости подтягиваются автоматически.
