@@ -1,0 +1,16 @@
+[package]
+name = "wallet-ui"
+description = "OBSD Wallet — быстрый нативный GUI-кошелёк (Windows/Linux/macOS)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "obsidian-wallet"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+wallet = { workspace = true }

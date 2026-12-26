@@ -10,6 +10,8 @@ members = [
     "tools",
     "gateway",
     "sdk",
+    "miner-ui",
+    "wallet-ui",
 ]
 
 [workspace.package]
@@ -40,9 +42,12 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"
 libp2p = { version = "0.57", default-features = false, features = ["tokio", "tcp", "noise", "yamux", "request-response", "identify", "ping", "macros"] }
 futures = "0.3"
 
-# Шлюз (Fase 6)
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+# Шлюз (Fase 6) + GUI-клиенты (blocking-фича используется miner-ui/wallet-ui)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 hmac = "0.12"
+
+# GUI (Fase 8): нативные окна, кроссплатформенно (Win/Linux/macOS)
+eframe = "0.31"
 
 # Внутренние крейты
 crypto-core = { path = "crypto-core" }
