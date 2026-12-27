@@ -1,5 +1,6 @@
 //!
 //! Usage:
+//!   umbra-node                        (всё само: каталог данных, seed-ноды, RPC/P2P)
 //!   umbra-node --db <chain.redb> [--rpc <addr>] [--p2p <addr>]
 //!                 [--peer <multiaddr>]... [--no-p2p] [--no-seeds] [--identity <path>]
 //!
@@ -11,11 +12,32 @@ use node::rpc;
 use consensus::mempool::Mempool;
 
 const DEFAULT_RPC: &str = "127.0.0.1:18089";
-const DEFAULT_P2P: &str = "127.0.0.1:19001";
+/// P2P слушаем на всех интерфейсах, чтобы другие узлы могли подключаться к нашей ноде.
+const DEFAULT_P2P: &str = "0.0.0.0:19001";
 
 /// Seed-ноды сети (как seed-ноды в Monero): если пользователь не задал
 /// ни одного `--peer`, узел подключается к ним автоматически.
-const DEFAULT_SEEDS: &[&str] = &["/ip4/188.120.234.84/tcp/19001"];
+const DEFAULT_SEEDS: &[&str] = &[
+    "/ip4/188.120.234.84/tcp/19001",  // сервер A
+    "/ip4/212.22.74.114/tcp/19001",   // сервер B
+];
+
+/// Каталог данных по умолчанию (как у Monero: ~/.bitmonero).
+/// Windows: %APPDATA%\UmbraCoin, остальные: ~/.umbra
+fn default_data_dir() -> PathBuf {
+    #[cfg(windows)]
+    let base = std::env::var("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("."));
+    #[cfg(not(windows))]
+    let base = std::env::var("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("."));
+    #[cfg(windows)]
+    return base.join("UmbraCoin");
+    #[cfg(not(windows))]
+    return base.join(".umbra");
+}
 
 struct Args {
     db_path: PathBuf,
@@ -96,7 +118,11 @@ fn parse_args() -> Args {
         }
     }
 
-    let db_path = db_path.expect("--db обязателен");
+    // Как у Monero: без --db нода сама создаёт каталог данных и кладёт туда chain.redb.
+    let db_path = db_path.unwrap_or_else(|| default_data_dir().join("chain.redb"));
+    if let Some(dir) = db_path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
     let identity_path = identity_path.unwrap_or_else(|| {
         let mut p = db_path.clone();
         p.set_extension("identity");
@@ -137,6 +163,7 @@ fn parse_addr(s: &str) -> Option<SocketAddr> {
 #[tokio::main]
 async fn main() {
     let args = parse_args();
+    eprintln!("UmbraCoin node: данные хранятся в {}", args.db_path.display());
     let db = Arc::new(
         storage::Db::open(&args.db_path)
             .unwrap_or_else(|e| fail(&format!("база {}: {}", args.db_path.display(), e))),
@@ -144,7 +171,8 @@ async fn main() {
 
     if db.head().ok().flatten().is_none() {
         eprintln!(
-            "предупреждение: genesis отсутствует. База пуста — запустите \
+            "Сеть: локальных блоков нет — синхронизируюсь с seed-нодами. \
+             Если синхронизация не идёт, создайте genesis: \
              `umbra-tools genesis --db {} --to <spend_key_hex64>`",
             args.db_path.display()
         );
