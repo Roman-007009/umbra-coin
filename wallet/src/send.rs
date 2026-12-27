@@ -11,7 +11,11 @@ use crate::account::Account;
 use crate::scan::{self, OwnedOutput};
 use crate::{Error, Result};
 
-pub const DEFAULT_FEE_ATOMS: u64 = 10;
+/// Минимальная комиссия сети: ниже неё новые транзакции не принимаются.
+pub use consensus::constants::MIN_FEE_ATOMS;
+
+/// Комиссия по умолчанию (совпадает с минимальной).
+pub const DEFAULT_FEE_ATOMS: u64 = MIN_FEE_ATOMS;
 
 ///
 pub fn build_transaction(
@@ -23,6 +27,9 @@ pub fn build_transaction(
     rng: &mut impl RngCore,
 ) -> Result<Transaction> {
     let need = amount.checked_add(fee).ok_or(Error::Wallet("переполнение суммы"))?;
+    if fee < MIN_FEE_ATOMS {
+        return Err(Error::Wallet("комиссия ниже минимальной комиссии сети (0.1 UMB)"));
+    }
 
     let all = scan::scan_account(db, account.private(), 0)?;
     let mut coins: Vec<OwnedOutput> = Vec::new();

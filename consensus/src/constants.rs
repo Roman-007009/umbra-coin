@@ -24,6 +24,11 @@ pub const CLSAG_LEN: usize = 384;
 pub const MAX_BLOCK_BYTES: usize = 1_000_000;
 pub const MAX_BLOCK_TXS: usize = 1_000;
 pub const MIN_FEE_PER_KB: u64 = 100;
+
+/// Минимальная комиссия сети на транзакцию (0.1 UMB).
+/// Собранные комиссии получает майнер, создавший блок, — то есть тот,
+/// кто держит ноду и майнит (аналог «процента за ноду» в Monero).
+pub const MIN_FEE_ATOMS: u64 = 10;
 pub const MAX_FUTURE_TIME_SEC: u64 = 3_600;
 
 // ── Genesis (SPEC §10) ────────────────────────────────────────────────────

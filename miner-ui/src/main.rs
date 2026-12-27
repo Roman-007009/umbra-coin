@@ -134,6 +134,8 @@ fn format_umb(atoms: u64) -> String {
 
 struct MinerApp {
     rpc_url: String,
+    /// Адрес узла задан вручную (аргументом)? Если нет — используем локальную ноду.
+    explicit_url: bool,
     tx: Sender<Event>,
     rx: Receiver<Event>,
 
@@ -164,11 +166,12 @@ impl MinerApp {
         let (tx, rx) = mpsc::channel();
         let wallet_path = PathBuf::from(WALLET_FILE);
 
+        let url_arg = std::env::args()
+            .nth(1)
+            .filter(|a| a.starts_with("http"));
         let mut app = Self {
-            rpc_url: std::env::args()
-                .nth(1)
-                .filter(|a| a.starts_with("http"))
-                .unwrap_or_else(|| DEFAULT_RPC.to_string()),
+            explicit_url: url_arg.is_some(),
+            rpc_url: url_arg.unwrap_or_else(|| DEFAULT_RPC.to_string()),
             tx,
             rx,
             account: None,
@@ -190,7 +193,10 @@ impl MinerApp {
             last_error: None,
         };
         app.load_or_create_wallet();
-        app.push_log("приложение запущено; нажмите «Подключиться»");
+        app.push_log(&format!(
+            "приложение запущено; узел по умолчанию: {} — нажмите «Подключиться»",
+            app.rpc_url
+        ));
         app.refresh_info();
         app
     }
@@ -300,8 +306,19 @@ impl MinerApp {
                     self.refresh_balance();
                 }
                 Event::Info(Err(e)) => {
+                    let local_hint = !self.explicit_url
+                        && e.contains("узел недоступен")
+                        && self.height.is_none();
                     self.last_error = Some(e.clone());
                     self.push_log(&format!("ошибка подключения: {e}"));
+                    if local_hint {
+                        self.push_log(
+                            "подсказка: локальная нода не найдена. Сначала запустите \
+                             umbra-node.exe (двойной клик) и подождите пару секунд, затем \
+                             нажмите «Подключиться». Если хотите майнить через сервер — \
+                             укажите его адрес при запуске: umbra-miner.exe https://сервер/umbra/api/rpc",
+                        );
+                    }
                 }
                 Event::Mine(Ok(v)) => {
                     let height = v.get("height").and_then(Value::as_u64).unwrap_or(0);

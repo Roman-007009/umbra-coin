@@ -24,7 +24,7 @@ use storage::Db;
 use wallet::account::Account;
 use wallet::scan::{balance, scan_account};
 use wallet::deposit;
-use wallet::send::DEFAULT_FEE_ATOMS;
+use wallet::send::{DEFAULT_FEE_ATOMS, MIN_FEE_ATOMS};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -286,7 +286,12 @@ fn send(state: &AppState, params: &Value, id: Value) -> Value {
     if amount == 0 {
         return rpc_error(id, -32602, "amount должен быть больше нуля".into());
     }
-    let fee = params.get("fee").and_then(Value::as_u64).unwrap_or(DEFAULT_FEE_ATOMS);
+    // Минимальная комиссия сети: заниженную комиссию поднимаем до минимума.
+    let fee = params
+        .get("fee")
+        .and_then(Value::as_u64)
+        .map(|f| f.max(MIN_FEE_ATOMS))
+        .unwrap_or(DEFAULT_FEE_ATOMS);
     let account = Account::from_private(priv_addr);
     let tx = match wallet::send::build_transaction(
         &state.db, &account, &recipient, amount, fee, &mut OsRng,

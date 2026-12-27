@@ -552,8 +552,8 @@ impl WalletApp {
         ui.horizontal(|ui| {
             ui.label("Сумма (UMB):");
             if ui.add(egui::TextEdit::singleline(&mut self.amount_text).desired_width(120.0).hint_text("0.00")).changed() {}
-            ui.label("Комиссия (необяз.):");
-            if ui.add(egui::TextEdit::singleline(&mut self.fee_text).desired_width(100.0).hint_text("авто")).changed() {}
+            ui.label("Комиссия (UMB):");
+            if ui.add(egui::TextEdit::singleline(&mut self.fee_text).desired_width(100.0).hint_text("авто (мин. 0.1)")).changed() {}
         });
         ui.add_space(8.0);
 
