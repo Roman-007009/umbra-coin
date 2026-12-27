@@ -1,7 +1,7 @@
 //!
 //! Usage:
 //!   umbra-node --db <chain.redb> [--rpc <addr>] [--p2p <addr>]
-//!                 [--peer <multiaddr>]... [--no-p2p] [--identity <path>]
+//!                 [--peer <multiaddr>]... [--no-p2p] [--no-seeds] [--identity <path>]
 //!
 
 use std::{net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}};
@@ -13,12 +13,17 @@ use consensus::mempool::Mempool;
 const DEFAULT_RPC: &str = "127.0.0.1:18089";
 const DEFAULT_P2P: &str = "127.0.0.1:19001";
 
+/// Seed-ноды сети (как seed-ноды в Monero): если пользователь не задал
+/// ни одного `--peer`, узел подключается к ним автоматически.
+const DEFAULT_SEEDS: &[&str] = &["/ip4/188.120.234.84/tcp/19001"];
+
 struct Args {
     db_path: PathBuf,
     rpc_addr: SocketAddr,
     p2p_addr: SocketAddr,
     peers: Vec<String>,
     no_p2p: bool,
+    no_seeds: bool,
     identity_path: PathBuf,
     mine_address: Option<String>,
     mine_interval: u64,
@@ -31,6 +36,7 @@ fn parse_args() -> Args {
     let mut p2p_addr: Option<SocketAddr> = None;
     let mut peers: Vec<String> = Vec::new();
     let mut no_p2p = false;
+    let mut no_seeds = false;
     let mut identity_path: Option<PathBuf> = None;
     let mut mine_address: Option<String> = None;
     let mut mine_interval: u64 = 60;
@@ -68,6 +74,10 @@ fn parse_args() -> Args {
                 no_p2p = true;
                 i += 1;
             }
+            "--no-seeds" => {
+                no_seeds = true;
+                i += 1;
+            }
             "--mine" => {
                 mine_address = args.get(i + 1).cloned();
                 i += 2;
@@ -99,6 +109,7 @@ fn parse_args() -> Args {
         p2p_addr: p2p_addr.unwrap_or_else(default_p2p),
         peers,
         no_p2p,
+        no_seeds,
         identity_path,
         mine_address,
         mine_interval,
@@ -151,11 +162,21 @@ async fn main() {
         let keypair = net::load_or_create_identity(&args.identity_path)
             .unwrap_or_else(|e| fail(&format!("идентичность: {}", e)));
         let mut bootstrap = Vec::new();
-        for p in &args.peers {
-            bootstrap.push(
-                net::parse_multiaddr(p)
-                    .unwrap_or_else(|e| fail(&format!("--peer {}: {}", p, e))),
-            );
+        if args.peers.is_empty() && !args.no_seeds {
+            eprintln!("P2P: peer'ы не заданы, подключаюсь к seed-нодам: {}", DEFAULT_SEEDS.join(", "));
+            for p in DEFAULT_SEEDS {
+                bootstrap.push(
+                    net::parse_multiaddr(p)
+                        .unwrap_or_else(|e| fail(&format!("seed {}: {}", p, e))),
+                );
+            }
+        } else {
+            for p in &args.peers {
+                bootstrap.push(
+                    net::parse_multiaddr(p)
+                        .unwrap_or_else(|e| fail(&format!("--peer {}: {}", p, e))),
+                );
+            }
         }
         let (handle, fut) = net::spawn(
             Arc::clone(&db),

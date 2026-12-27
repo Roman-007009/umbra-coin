@@ -14,4 +14,6 @@ eframe = { workspace = true }
 serde_json = { workspace = true }
 reqwest = { workspace = true }
 wallet = { workspace = true }
+consensus = { workspace = true }
+crypto-core = { workspace = true }
 rand = { workspace = true }

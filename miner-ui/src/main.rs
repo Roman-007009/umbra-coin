@@ -3,8 +3,11 @@
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use consensus::block::Block;
+use consensus::pow::{check_pow, target_from_difficulty};
+use crypto_core::hash::hash32x2;
 use eframe::egui;
 use serde_json::{json, Value};
 use wallet::account::Account;
@@ -21,6 +24,8 @@ enum Event {
     Info(Result<Value, String>),
     Mine(Result<Value, String>),
     Scan(Result<Value, String>),
+    Log(String),
+    Solving(bool),
 }
 
 fn spawn_rpc(tx: Sender<Event>, url: String, method: String, params: Value, kind: u8) {
@@ -60,11 +65,64 @@ fn rpc_call(url: &str, method: &str, params: Value) -> Result<Value, String> {
     resp.get("result").cloned().ok_or_else(|| "пустой ответ узла".to_string())
 }
 
+/// Модель майнинга как в Monero: узел отдаёт шаблон блока (nonce=0),
+/// майнер решает PoW локально и отправляет готовый блок обратно.
+fn mine_and_submit(url: &str, address: &str, tx: &Sender<Event>) -> Result<Value, String> {
+    let tpl = rpc_call(url, "get_block_template", json!({ "address": address }))?;
+    let block_hex = tpl
+        .get("block_hex")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "шаблон: узел не прислал block_hex")?;
+    let bytes = hex_decode(block_hex).ok_or_else(|| "шаблон: некорректный hex")?;
+    let mut block = Block::from_bytes(&bytes).map_err(|e| format!("шаблон: {e}"))?;
+    let height = tpl.get("height").and_then(Value::as_u64).unwrap_or(0);
+    let reward = tpl.get("reward_atoms").and_then(Value::as_u64).unwrap_or(0);
+    let _ = tx.send(Event::Log(format!(
+        "получен шаблон блока #{height} (сложность {}, награда {}, tx {})",
+        block.header.difficulty,
+        format_umb(reward),
+        tpl.get("txs_packed").and_then(Value::as_u64).unwrap_or(0),
+    )));
+    let _ = tx.send(Event::Solving(true));
+    match target_from_difficulty(block.header.difficulty) {
+        None => {}
+        Some(target) => {
+            let start = Instant::now();
+            let mut nonce: u64 = 0;
+            loop {
+                block.header.nonce = nonce.to_le_bytes();
+                if check_pow(&hash32x2(&block.header.to_bytes()), &target) {
+                    break;
+                }
+                nonce = nonce.wrapping_add(1);
+                if nonce % 5_000_000 == 0 {
+                    let _ = tx.send(Event::Log(format!("исканно {nonce} хэшей, продолжаем…")));
+                }
+            }
+            let _ = tx.send(Event::Log(format!(
+                "PoW решён за {:?}: nonce {nonce}",
+                start.elapsed()
+            )));
+        }
+    }
+    let _ = tx.send(Event::Solving(false));
+    rpc_call(url, "submit_block", json!({ "block_hex": hex_encode(&block.to_bytes()) }))
+}
+
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 
 fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn hex_decode(s: &str) -> Option<Vec<u8>> {
+    if s.len() % 2 != 0 {
+        return None;
+    }
+    (0..s.len() / 2)
+        .map(|i| u8::from_str_radix(s.get(i * 2..i * 2 + 2)?, 16).ok())
+        .collect()
 }
 
 fn format_umb(atoms: u64) -> String {
@@ -89,6 +147,7 @@ struct MinerApp {
     wallet_error: Option<String>,
 
     busy: bool,
+    solving: bool,
     auto_mine: bool,
     log: Vec<String>,
 
@@ -120,6 +179,7 @@ impl MinerApp {
             wallet_path,
             wallet_error: None,
             busy: false,
+            solving: false,
             auto_mine: false,
             log: Vec::new(),
             height: None,
@@ -210,9 +270,13 @@ impl MinerApp {
         let address = self.address_hex.clone();
         let url = self.rpc_url.clone();
         let tx = self.tx.clone();
-        spawn_rpc(tx, url, "mine_block".into(), json!({ "address": address }), 1);
+        std::thread::spawn(move || {
+            let result = mine_and_submit(&url, &address, &tx);
+            let _ = tx.send(Event::Mine(result));
+            let _ = tx.send(Event::Solving(false));
+        });
         self.busy = true;
-        self.push_log("отправлен запрос на майнинг блока…");
+        self.push_log("запрошен шаблон блока, дальше PoW считается локально…");
     }
 
     fn poll_events(&mut self) {
@@ -221,8 +285,12 @@ impl MinerApp {
             events.push(ev);
         }
         for ev in events {
-            self.busy = false;
+            if !matches!(ev, Event::Log(_) | Event::Solving(_)) {
+                self.busy = false;
+            }
             match ev {
+                Event::Log(s) => self.push_log(&s),
+                Event::Solving(s) => self.solving = s,
                 Event::Info(Ok(v)) => {
                     if let Some(head) = v.get("head") {
                         self.height = head.get("height").and_then(Value::as_u64);
@@ -251,10 +319,13 @@ impl MinerApp {
                     self.refresh_info();
                 }
                 Event::Mine(Err(e)) => {
+                    let rate_limited = e.contains("лимит");
                     self.last_error = Some(e.clone());
                     self.push_log(&format!("майнинг не удался: {e}"));
                     if self.auto_mine {
-                        std::thread::sleep(Duration::from_millis(500));
+                        // после ошибки делаем паузу: при лимите — долгую,
+                        // чтобы не забивать публичный шлюз повторами
+                        std::thread::sleep(Duration::from_millis(if rate_limited { 15_000 } else { 2_000 }));
                     }
                 }
                 Event::Scan(Ok(v)) => {
@@ -367,10 +438,14 @@ impl eframe::App for MinerApp {
             ui.add_space(6.0);
 
             let mine_enabled = self.account.is_some() && !self.busy;
-            let btn = egui::Button::new(
-                egui::RichText::new(if self.busy { "⏳ Майнинг…" } else { "⛏  Мајнировать блок" })
-                    .size(18.0),
-            )
+            let btn_label = if self.solving {
+                "⏳ Ищем nonce (PoW)…".to_string()
+            } else if self.busy {
+                "⏳ Майнинг…".to_string()
+            } else {
+                "⛏  Мајнировать блок".to_string()
+            };
+            let btn = egui::Button::new(egui::RichText::new(btn_label).size(18.0))
             .min_size(egui::vec2(220.0, 44.0));
             if ui.add_enabled(mine_enabled, btn).clicked() {
                 self.request_mine();

@@ -10,8 +10,13 @@ use axum::{
     routing::post,
     Json, Router,
 };
-use consensus::{mempool::Mempool, tx::Transaction};
+use consensus::block::Block;
+use consensus::mempool::Mempool;
+use consensus::tx::Transaction;
+use consensus::validate::{self, BlockContext};
+use crypto_core::hash::hash32x2;
 use crypto_core::stealth::{PrivateAddress, PublicAddress};
+use std::collections::HashSet;
 use net::P2pHandle;
 use rand::rngs::OsRng;
 use serde_json::{json, Value};
@@ -68,6 +73,8 @@ async fn handle(State(state): State<AppState>, Json(req): Json<RpcRequest>) -> i
         "get_deposits_address" => get_deposits_address(&state, &req.params, id),
         "get_deposits_payments" => get_deposits_payments(&state, &req.params, id),
         "mine_block" => mine_block(&state, &req.params, id),
+        "get_block_template" => get_block_template(&state, &req.params, id),
+        "submit_block" => submit_block(&state, &req.params, id),
         other => json!({ "jsonrpc": "2.0", "id": id,
                          "error": { "code": -32601,
                                     "message": format!("метод не найден: {}", other) } }),
@@ -609,6 +616,101 @@ fn parse_mine_target(addr_hex: &str) -> std::result::Result<crate::miner::Reward
             "address: нужно 32 байта (raw spend-pubkey) или 64 байта (view||spend), получено {n}"
         )),
     }
+}
+
+/// get_block_template {"address": "<64 hex>"} — блок-шаблон для внешнего
+/// майнера: сериализованный блок с nonce=0, сложность внутри заголовка.
+fn get_block_template(state: &AppState, params: &Value, id: Value) -> Value {
+    let addr_hex = match params.get("address").and_then(Value::as_str) {
+        Some(a) => a,
+        None => return rpc_error(id, -32602, "нужен параметр address".to_string()),
+    };
+    let target = match parse_mine_target(addr_hex) {
+        Ok(t) => t,
+        Err(msg) => return rpc_error(id, -32602, msg),
+    };
+    let mined = {
+        let mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
+        match crate::miner::build_block_template(&state.db, &mp, target, unix_now()) {
+            Ok(m) => m,
+            Err(e) => return rpc_error(id, -32000, format!("шаблон: {e}")),
+        }
+    };
+    let head_height = state.db.head().ok().flatten().map(|h| h.height).unwrap_or(0);
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "result": {
+            "block_hex": hex_encode(&mined.block.to_bytes()),
+            "height": head_height + 1,
+            "difficulty": mined.block.header.difficulty,
+            "timestamp": mined.block.header.timestamp,
+            "prev_id": hex_encode(&mined.block.header.prev_hash),
+            "reward_atoms": mined.block.miner_tx.outputs[0].amount,
+            "txs_packed": mined.packed_txs.len(),
+        }
+    })
+}
+
+/// submit_block {"block_hex": "<hex>"} — приём блока от внешнего майнера.
+fn submit_block(state: &AppState, params: &Value, id: Value) -> Value {
+    let block_hex = match params.get("block_hex").and_then(Value::as_str) {
+        Some(b) => b,
+        None => return rpc_error(id, -32602, "нужен параметр block_hex".to_string()),
+    };
+    let bytes = match hex_decode(block_hex) {
+        Some(b) => b,
+        None => return rpc_error(id, -32602, "block_hex: не hex".to_string()),
+    };
+    let block = match Block::from_bytes(&bytes) {
+        Ok(b) => b,
+        Err(e) => return rpc_error(id, -32602, format!("block_hex: {e}")),
+    };
+    let head = match state.db.head() {
+        Ok(Some(h)) => h,
+        Ok(None) => return rpc_error(id, -32000, "цепь пуста: сначала genesis".to_string()),
+        Err(e) => return rpc_error(id, -32000, format!("head: {e}")),
+    };
+    let height = head.height + 1;
+
+    let long_hash = hash32x2(&block.header.to_bytes());
+    if let Err(e) = validate::check_pow(&block.header, &long_hash) {
+        return rpc_error(id, -32000, format!("PoW: {e}"));
+    }
+    let known_ki = HashSet::new();
+    let ctx = BlockContext {
+        height,
+        head_id: &head.id,
+        head_time: head.timestamp,
+        now: unix_now(),
+        known_key_images: &known_ki,
+    };
+    if let Err(e) = validate::validate_block(&block, &ctx) {
+        return rpc_error(id, -32000, format!("блок не прошёл валидацию: {e}"));
+    }
+    if let Err(e) = state.db.apply_block(&block) {
+        return rpc_error(id, -32000, format!("применение блока: {e}"));
+    }
+    let removed = {
+        let mut mp = state.mempool.lock().unwrap_or_else(|e| e.into_inner());
+        mp.remove_txs(&block.txs)
+    };
+    if let Some(handle) = &state.p2p {
+        handle.broadcast_block(block.to_bytes());
+    }
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "result": {
+            "block_id": hex_encode(&block.block_id()),
+            "height": height,
+            "nonce": hex_encode(&block.header.nonce),
+            "timestamp": block.header.timestamp,
+            "reward_atoms": block.miner_tx.outputs[0].amount,
+            "fees_atoms": block.total_fees(),
+            "txs_packed": removed,
+        }
+    })
 }
 
 pub fn mine_block_local(state: &AppState, addr_hex: &str) -> Result<u64, String> {

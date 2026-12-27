@@ -334,7 +334,7 @@ async fn real_tx_appears_in_explorer_and_fires_webhook() {
     };
     let (headers, body) = captured.into_iter().next().unwrap();
     let sig = headers
-        .get("x-obsidian-signature")
+        .get("x-umbracoin-signature")
         .expect("заголовок подписи")
         .to_str()
         .unwrap()

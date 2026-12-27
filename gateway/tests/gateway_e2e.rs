@@ -260,7 +260,7 @@ async fn webhook_signature_dispatch() {
                 async move {
                     log.lock().unwrap().push((
                         headers
-                            .get("x-obsidian-signature")
+                            .get("x-umbracoin-signature")
                             .and_then(|v| v.to_str().ok())
                             .unwrap_or("")
                             .to_string(),
@@ -362,7 +362,7 @@ async fn webhook_tx_confirmed() {
                 async move {
                     log.lock().unwrap().push((
                         headers
-                            .get("x-obsidian-signature")
+                            .get("x-umbracoin-signature")
                             .and_then(|v| v.to_str().ok())
                             .unwrap_or("")
                             .to_string(),
@@ -485,7 +485,7 @@ async fn invoice_create_poll_and_callback() {
             "/",
             post(|headers: axum::http::HeaderMap, body: String| async move {
                 let sig = headers
-                    .get("x-obsidian-signature")
+                    .get("x-umbracoin-signature")
                     .and_then(|v| v.to_str().ok())
                     .unwrap_or("")
                     .to_string();

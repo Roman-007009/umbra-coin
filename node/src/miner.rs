@@ -150,8 +150,9 @@ fn ewma_num_for(db: &Db, head_height: u64) -> u64 {
     sum.saturating_add(BLOCK_TIME * (EWMA_WINDOW - n))
 }
 
-///
-pub fn mine_block(
+/// Собирает блок-шаблон с nonce=0 (без PoW) — для внешних майнеров
+/// (модель Monero: нода выдаёт шаблон, майнер ищет nonce локально).
+pub fn build_block_template(
     db: &Db,
     mempool: &Mempool,
     target: RewardTarget,
@@ -205,8 +206,30 @@ pub fn mine_block(
     block.header.prev_hash = head.id;
     block.header.merkle_root = merkle_root(&block.leaf_txids());
 
-    // 5. PoW.
-    block.header = solve_pow(block.header)?;
+    Ok(MinedBlock {
+        block,
+        packed_txs: packed,
+        total_fees,
+    })
+}
+
+///
+pub fn mine_block(
+    db: &Db,
+    mempool: &Mempool,
+    target: RewardTarget,
+    now: u64,
+) -> std::result::Result<MinedBlock, MineError> {
+    let head = db
+        .head()
+        .map_err(|e| MineError(format!("head: {e}")))?
+        .ok_or_else(|| MineError("цепь пуста: сначала genesis".to_string()))?;
+    let height = head.height + 1;
+
+    let mut mined = build_block_template(db, mempool, target, now)?;
+    let ts = mined.block.header.timestamp;
+
+    mined.block.header = solve_pow(mined.block.header)?;
 
     let known_ki = HashSet::new();
     let ctx = BlockContext {
@@ -216,17 +239,13 @@ pub fn mine_block(
         now: ts,
         known_key_images: &known_ki,
     };
-    validate::validate_block(&block, &ctx)
+    validate::validate_block(&mined.block, &ctx)
         .map_err(|e| MineError(format!("внутренняя валидация блока: {e}")))?;
-    let long_hash = hash32x2(&block.header.to_bytes());
-    validate::check_pow(&block.header, &long_hash)
+    let long_hash = hash32x2(&mined.block.header.to_bytes());
+    validate::check_pow(&mined.block.header, &long_hash)
         .map_err(|e| MineError(format!("внутренняя проверка PoW: {e}")))?;
 
-    Ok(MinedBlock {
-        block,
-        packed_txs: packed,
-        total_fees,
-    })
+    Ok(mined)
 }
 
 #[cfg(test)]
