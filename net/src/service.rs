@@ -349,6 +349,8 @@ async fn run(
     println!("[p2p] слушаем, peer-id = {local_peer_id}");
 
     let mut connected = 0usize;
+    // Последняя известная высота цепи каждого пира (для продолжения синка батчами).
+    let mut peer_heads: std::collections::HashMap<PeerId, u64> = std::collections::HashMap::new();
     let mut dial_idx = 0usize;
     let mut retry = tokio::time::interval(BOOTSTRAP_RETRY);
     retry.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -401,6 +403,7 @@ async fn run(
                     }
                     SwarmEvent::ConnectionClosed { peer_id, cause, num_established, .. } => {
                         connected = connected.saturating_sub(1);
+                        peer_heads.remove(&peer_id);
                         println!("[p2p] соединение с {peer_id} закрыто (cause={cause:?}, est={num_established})");
                     }
                     SwarmEvent::Behaviour(P2pEvent::Rr(request_response::Event::Message { peer, message, .. })) => {
@@ -424,7 +427,7 @@ async fn run(
                                 }
                             }
                             request_response::Message::Response { response, .. } => {
-                                handle_response(&db, &mempool, &mut swarm, peer, response);
+                                handle_response(&db, &mempool, &mut swarm, &mut peer_heads, peer, response);
                             }
                         }
                     }
@@ -574,11 +577,13 @@ fn handle_response(
     db: &Db,
     mempool: &Mutex<Mempool>,
     swarm: &mut Swarm<P2p>,
+    peer_heads: &mut std::collections::HashMap<PeerId, u64>,
     peer: PeerId,
     resp: Message,
 ) {
     match resp {
         Message::Info { height, head_id } => {
+            peer_heads.insert(peer, height);
             let our = db.head().ok().flatten().map(|h| h.height);
             let our_str = match our {
                 Some(h) => h.to_string(),
@@ -622,6 +627,20 @@ fn handle_response(
                 }
             }
             println!("[p2p] синхронизация: применено {applied}/{total}");
+            // Если после батча мы всё ещё позади известной высоты пира —
+            // запрашиваем следующий батч (синк идёт порциями по MAX_SYNC_BATCH).
+            if let Some(&peer_height) = peer_heads.get(&peer) {
+                if let Some(our) = db.head().ok().flatten().map(|h| h.height) {
+                    if peer_height > our {
+                        let start = our + 1;
+                        let count = (peer_height - our).min(MAX_SYNC_BATCH);
+                        swarm.behaviour_mut().rr.send_request(
+                            &peer,
+                            Message::GetBlocks { start, count },
+                        );
+                    }
+                }
+            }
         }
         Message::Tx(bytes) => {
             println!("[p2p] tx от пира: {} байт", bytes.len());
