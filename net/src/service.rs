@@ -38,6 +38,11 @@ const REQ_TIMEOUT: Duration = Duration::from_secs(10);
 
 const MAX_SYNC_BATCH: u64 = 500;
 
+// Как часто запрашиваем у всех подключённых пиров актуальную высоту цепи.
+// Нужно обеим сторонам соединения: GetInfo отправляется только инициатору
+// dial-соединения, а высота головы меняется независимо от того, кто позвонил.
+const INFO_REFRESH: Duration = Duration::from_secs(30);
+
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 
@@ -354,6 +359,10 @@ async fn run(
     let mut dial_idx = 0usize;
     let mut retry = tokio::time::interval(BOOTSTRAP_RETRY);
     retry.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut info_tick = tokio::time::interval(INFO_REFRESH);
+    info_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // Пропускаем первый мгновенный тик, чтобы не спамить сразу после старта.
+    info_tick.tick().await;
 
     loop {
         tokio::select! {
@@ -365,6 +374,14 @@ async fn run(
                     if let Err(e) = swarm.dial(dial_opts(addr.clone())) {
                         eprintln!("[p2p] dial {addr}: {e}");
                     }
+                }
+            }
+            _ = info_tick.tick() => {
+                // Периодический refresh высоты цепи у всех пиров: запускает
+                // догрузку батчами, если мы отстали (см. handle_response/Info).
+                let peers: Vec<PeerId> = swarm.connected_peers().copied().collect();
+                for p in peers {
+                    swarm.behaviour_mut().rr.send_request(&p, Message::GetInfo);
                 }
             }
             cmd = cmds.recv() => {
@@ -629,15 +646,20 @@ fn handle_response(
             println!("[p2p] синхронизация: применено {applied}/{total}");
             // Если после батча мы всё ещё позади известной высоты пира —
             // запрашиваем следующий батч (синк идёт порциями по MAX_SYNC_BATCH).
-            if let Some(&peer_height) = peer_heads.get(&peer) {
-                if let Some(our) = db.head().ok().flatten().map(|h| h.height) {
-                    if peer_height > our {
-                        let start = our + 1;
-                        let count = (peer_height - our).min(MAX_SYNC_BATCH);
-                        swarm.behaviour_mut().rr.send_request(
-                            &peer,
-                            Message::GetBlocks { start, count },
-                        );
+            // Только если применён хотя бы один блок: иначе при отклонении
+            // блока будем вечно перезапрашивать тот же диапазон (повтор
+            // сделает периодический GetInfo через INFO_REFRESH).
+            if applied > 0 {
+                if let Some(&peer_height) = peer_heads.get(&peer) {
+                    if let Some(our) = db.head().ok().flatten().map(|h| h.height) {
+                        if peer_height > our {
+                            let start = our + 1;
+                            let count = (peer_height - our).min(MAX_SYNC_BATCH);
+                            swarm.behaviour_mut().rr.send_request(
+                                &peer,
+                                Message::GetBlocks { start, count },
+                            );
+                        }
                     }
                 }
             }
