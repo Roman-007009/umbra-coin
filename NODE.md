@@ -8,7 +8,7 @@
 Нужен Rust (`rustup`, версия 1.101+) и доступ в интернет.
 
 ```bash
-git clone https://github.com/yakubin1roman-blip/umbra-coin.git
+git clone https://github.com/Roman-007009/umbra-coin.git
 cd umbra-coin
 cargo build --release
 ```

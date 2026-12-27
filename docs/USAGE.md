@@ -59,7 +59,7 @@ Build first (`cargo build --release`), then:
 ## Running your own node
 
 ```sh
-git clone https://github.com/yakubin1roman-blip/umbra-coin
+git clone https://github.com/Roman-007009/umbra-coin
 cd umbra-coin
 cargo build --release
 ./target/release/node --help

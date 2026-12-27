@@ -11,7 +11,7 @@ at [ceet.fun](https://ceet.fun)
 **Public RPC:** `https://ceet.fun:9443/umbra/api/rpc`
 **Guide:** [docs/USAGE.md](docs/USAGE.md) — how to get a wallet, send coins
 and run a node
-**Source:** [github.com/yakubin1roman-blip/umbra-coin](https://github.com/yakubin1roman-blip/umbra-coin)
+**Source:** [github.com/Roman-007009/umbra-coin](https://github.com/Roman-007009/umbra-coin)
 
 ## Features
 
